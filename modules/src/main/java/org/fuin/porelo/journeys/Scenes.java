@@ -43,6 +43,13 @@ final class Scenes implements RunListener {
         if (call.module() instanceof ExistingRepository) {
             play(() -> commandLine.run(Command.of("ls")
                     .in(workstation.checkout(Objects.requireNonNull(call.values().get("repository"))))).orThrow());
+        } else if (call.module() instanceof PrivateFile) {
+            play(() -> commandLine.run(Command.of("cat", Objects.requireNonNull(call.values().get("file")))
+                    .in(workstation.home())).orThrow());
+        } else if (call.module() instanceof AskAgent) {
+            play(terminal::read);
+        } else if (call.module() instanceof LeaveConsole) {
+            play(() -> commandLine.run(Command.of(workstation.porelo(), "task", "list")).orThrow());
         } else if (call.module() instanceof ChangeWaitsAtGate) {
             play(() -> {
                 commandLine.run(Command.of(workstation.porelo(), "gate", "pending")).orThrow();

@@ -12,7 +12,7 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 | Journey | Status |
 |---|---|
 | [Install Porelo](journeys/install.feature) on a PC that already runs Claude Code: Porelo is installed and checked, and its vault holds the API key of Claude Code | Implemented |
-| [First task in an existing Maven repository](journeys/first-task.feature): Porelo sets up the container for the project, an agent changes Java code and runs the tests, and the change waits at the gate | Implemented, with a real agent |
+| [First task in an existing Maven repository](journeys/work-with-agent.feature): Porelo sets up the container for the project, an agent changes Java code and runs the tests, and the change waits at the gate | Implemented, with a real agent |
 | Review the new code in IntelliJ: a person reads exactly that change in the IDE and approves it | Designed |
 
 ## Content
@@ -28,7 +28,7 @@ Requires JDK 25, Git, and Provewalk installed in the local Maven repository (`./
 
 ```sh
 ./mvnw clean verify
-./provewalk check journeys/first-task.feature
+./provewalk check journeys/work-with-agent.feature
 ```
 
 The tests need the program `script` and use small scripts in place of `porelo`, the agent, and `podman`. They prove the modules, not Porelo.
@@ -52,13 +52,13 @@ parent POM below.
 - an API key for `anthropic` in the vault. A run uses the inexpensive model `claude-haiku-5-5` and costs about a cent
 
 ```sh
-./provewalk run journeys/first-task.feature
+./provewalk run journeys/work-with-agent.feature
 ```
 
 To watch the journey as a person works through it, with the commands typed into your terminal:
 
 ```sh
-./provewalk present journeys/first-task.feature
+./provewalk present journeys/work-with-agent.feature
 ```
 
 If a run stops, fix the cause and continue it where it ended. `<run>` is the directory name below `runs`:

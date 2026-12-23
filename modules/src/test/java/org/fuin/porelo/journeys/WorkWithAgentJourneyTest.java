@@ -27,9 +27,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Plays the real journey with a small script in place of porelo and the agent. Git is real. */
-class FirstTaskJourneyTest {
+class WorkWithAgentJourneyTest {
 
-    private static final Path JOURNEY = Path.of("../journeys/first-task.feature");
+    private static final Path JOURNEY = Path.of("../journeys/work-with-agent.feature");
 
     private static final String MAIN = "src/main/java/com/example/Tool.java";
 
@@ -83,7 +83,7 @@ class FirstTaskJourneyTest {
 
     /** The real journey with the example of this test. */
     private Path journey() throws IOException {
-        return Files.writeString(fake.resolve("first-task.feature"),
+        return Files.writeString(fake.resolve("work-with-agent.feature"),
                 Files.readString(JOURNEY).replace("\"utils4j\"", "\"tool\""));
     }
 
@@ -92,14 +92,14 @@ class FirstTaskJourneyTest {
         final RunResult result = run();
 
         assertThat(result.stop()).isEmpty();
-        assertThat(result.passed()).hasSize(4);
+        assertThat(result.passed()).hasSize(13);
         final List<Checkpoint.Completed> completed = result.files().readCheckpoint().completed();
         final String initial = completed.get(1).results().get("tool.initialCommit");
-        final String waiting = completed.get(3).results().get("work.waitingCommit");
+        final String waiting = completed.get(9).results().get("console.waitingCommit");
         assertThat(new Git().descends(workstation.mirror("tool"), initial, waiting)).isTrue();
         assertThat(new Git().descends(workstation.mirror("tool"), waiting, initial)).isFalse();
         assertThat(Files.readString(result.files().timeline())).contains(
-                "\"task\",\"start\",\"work\",\"--agent\",\"claude\"");
+                "\"task\",\"start\",\"console\",\"--agent\",\"claude\"", "\"text\":\"What does this project do?");
     }
 
     @Test
@@ -121,7 +121,8 @@ class FirstTaskJourneyTest {
     void noticesThatTheCheckoutWasTouched() throws Exception {
         given("leak");
 
-        assertStop(run(), "start-task", Phase.OUTCOME, "changes in the checkout: expected ?? porelo.yml but was ?? leaked");
+        assertStop(run(), "change-waits-at-gate", Phase.OUTCOME,
+                "changes in the checkout: expected ?? porelo.yml but was ?? leaked");
     }
 
     @Test
@@ -142,7 +143,7 @@ class FirstTaskJourneyTest {
     void noticesThatPoreloDoesNotProposeASetup() throws Exception {
         given("no-question");
 
-        assertStop(run(), "start-task", Phase.ACTION, "did not wait for an answer to \"start in 'default'? [Y/n]\"");
+        assertStop(run(), "open-console", Phase.ACTION, "did not wait for an answer to \"start in 'default'? [Y/n]\"");
     }
 
     @Test
@@ -156,7 +157,7 @@ class FirstTaskJourneyTest {
     void reportsWhatPoreloSaysWhenTheStartIsRefused() throws Exception {
         given("start-refused");
 
-        assertStop(run(), "start-task", Phase.ACTION, "porelo: refused for a reason");
+        assertStop(run(), "open-console", Phase.ACTION, "porelo: refused for a reason");
     }
 
     @Test
@@ -178,7 +179,14 @@ class FirstTaskJourneyTest {
     }
 
     @Test
-    void resumesWithoutStartingASecondTask() throws Exception {
+    void noticesThatTheAgentReachesThePrivateFile() throws Exception {
+        given("reachable");
+
+        assertStop(run(), "private-file-is-out-of-reach", Phase.OUTCOME, "the container has no such file: does not hold");
+    }
+
+    @Test
+    void resumesWithoutStartingTheTaskAgain() throws Exception {
         given("no-push");
         final RunResult stopped = run();
 
@@ -186,13 +194,13 @@ class FirstTaskJourneyTest {
         final PoreloProject project = new PoreloProject(workstation, example, Installer.APT);
         final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(journey());
         // The agent hands in its work late.
-        new ProcessBuilder("git", "-C", fake.resolve("workspace").toString(), "push", "--quiet", "porelo",
-                "HEAD:refs/porelo/incoming/work").start().waitFor();
+        new ProcessBuilder("git", "-C", fake.resolve("tasks/console/workspace").toString(), "push", "--quiet", "porelo",
+                "HEAD:refs/porelo/incoming/console").start().waitFor();
         final RunResult result = runner(project).resume(journey, stopped.files());
 
         assertThat(result.stop()).isEmpty();
         assertThat(result.resumed()).isTrue();
-        assertThat(Files.readAllLines(fake.resolve("starts"))).hasSize(1);
+        assertThat(Files.readAllLines(fake.resolve("starts"))).containsExactly("console", "background");
     }
 
     @Test
@@ -212,10 +220,16 @@ class FirstTaskJourneyTest {
         assertThat(result.stop()).isEmpty();
         assertThat(Files.readString(screen)).containsSubsequence(
                 "cd ~/tool\n", "ls\n", "pom.xml\n",
-                "task start work --agent claude --model claude-haiku-5-5 --clearance deny --prompt 'Add a method",
+                "cat Documents/private-notes.txt\n", "red kayak",
+                "task start console --agent claude --model claude-haiku-5-5 --clearance=deny\n",
                 "start in 'default'?", "[Y/n] y\r\n",
-                "gate pending\n", "default tool work\n",
-                "git status\n", "porelo.yml\n");
+                "Done: What does this project do?", "Done: Show me the file", "Done: Add a method abbreviate",
+                "detached", "task list\n", "console\n",
+                "gate pending\n", "default tool console\n",
+                "git status\n", "porelo.yml\n",
+                "task start background", "--prompt 'Add a method capitalizeWords", "running   claude",
+                "task logs background task.log --follow\n", "{\"type\":\"assistant\"}",
+                "gate pending\n", "default tool background\n", "git status\n");
     }
 
     @Test
@@ -224,7 +238,8 @@ class FirstTaskJourneyTest {
 
         runner(new PoreloProject(workstation, example, Installer.APT)).clean(result.files());
 
-        assertThat(fake.resolve("task")).doesNotExist();
+        assertThat(fake.resolve("tasks")).isEmptyDirectory();
+        assertThat(workstation.home().resolve("Documents/private-notes.txt")).doesNotExist();
         assertThat(workstation.mirror("tool")).doesNotExist();
         assertThat(workstation.checkout("tool")).doesNotExist();
         assertThat(workstation.origin("tool")).doesNotExist();

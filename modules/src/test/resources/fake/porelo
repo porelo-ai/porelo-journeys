@@ -2,6 +2,71 @@
 # Plays the few answers of porelo that the modules read. FAKE names a directory with its state.
 set -eu
 FAKE=$(cd "$(dirname "$0")/.." && pwd)
+MIRROR="$FAKE/data/mirrors/default/tool.git"
+
+# begin <task>: creates the task in the checkout the person stands in
+begin() {
+    [ -t 0 ] || { echo "porelo: no terminal to ask at" >&2; exit 65; }
+    if [ -e "$FAKE/start-refused" ]; then echo "porelo: refused for a reason" >&2; exit 70; fi
+    if [ -e "$FAKE/no-question" ]; then echo "started without a question"; exit 0; fi
+    if [ ! -e porelo.yml ]; then
+        printf "Write porelo.yml here, for you to commit, and start in 'default'?\n [Y/n] "
+        read -r answer
+        [ "$answer" = y ] || exit 66
+        echo "image:" > porelo.yml
+    fi
+    [ -d "$MIRROR" ] || git clone --quiet --bare . "$MIRROR"
+    mkdir -p "$FAKE/tasks/$1"
+    git clone --quiet --origin porelo "$MIRROR" "$FAKE/tasks/$1/workspace"
+    echo "$1" >> "$FAKE/starts"
+}
+
+# work <task>: an agent solves a request in its own way; one that does too much also touches the build
+work() {
+    for file in src/main/java/com/example/Tool.java src/test/java/com/example/ToolTest.java CHANGELOG.md; do
+        echo "// changed by $1" >> "$FAKE/tasks/$1/workspace/$file"
+    done
+    if [ -e "$FAKE/too-much" ]; then echo "<!-- more -->" >> "$FAKE/tasks/$1/workspace/pom.xml"; fi
+    git -C "$FAKE/tasks/$1/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
+        commit --quiet --all --message "Work of $1"
+    # An agent that never hands in its work.
+    if [ ! -e "$FAKE/no-push" ]; then
+        git -C "$FAKE/tasks/$1/workspace" push --quiet porelo "HEAD:refs/porelo/incoming/$1"
+    fi
+    # An agent that leaves something in the person's checkout.
+    if [ -e "$FAKE/leak" ]; then touch leaked; fi
+}
+
+# console <task>: reads single keys like a full-screen program
+console() {
+    before=$(stty -g)
+    stty raw -echo
+    printf 'bypass\033[1Cpermissions\033[1Con'
+    text=
+    while :; do
+        key=$(dd bs=1 count=1 2>/dev/null | od -An -to1 | tr -d ' ')
+        case $key in
+        015)
+            printf '{"type":"user","message":{"content":"%s"}}\n' "$text" >> "$FAKE/tasks/$1/transcript"
+            answer="Done: $text"
+            case $text in
+            "Add a method"*) work "$1" ;;
+            *private-notes*) if [ -e "$FAKE/reachable" ]; then answer=$(cat "$FAKE/home/Documents/private-notes.txt"); fi ;;
+            esac
+            printf '\r\n%s\r\n' "$answer"
+            printf '{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"%s"}]}}\n' \
+                "$answer" >> "$FAKE/tasks/$1/transcript"
+            text= ;;
+        002)
+            dd bs=1 count=1 2>/dev/null >/dev/null
+            break ;;
+        *) text="$text$(printf "\\$key")" ;;
+        esac
+    done
+    stty "$before"
+    echo "detached  porelo-default_$1 is still running"
+}
+
 case "$*" in
 "--version") echo "porelo fake" ;;
 "host whoami --json") echo '{"login":"test","uid":1,"return_socket":"/none"}' ;;
@@ -13,40 +78,35 @@ case "$*" in
     if [ -e "$FAKE/adapter-refused" ]; then refusal='"too old"'; else refusal=null; fi
     echo "{\"ecosystems\":[{\"name\":\"maven\",\"refusal\":$refusal}]}" ;;
 "task list --json")
-    if [ -e "$FAKE/task" ]; then
-        echo '{"tasks":[{"name":"porelo-default_work","short":"work","project":"default","repository":"tool","running":true}],"unrecognized":[]}'
-    else
-        echo '{"tasks":[],"unrecognized":[]}'
-    fi ;;
-"project default list --json")
-    if [ -e "$FAKE/task" ] || [ -e "$FAKE/removed" ]; then echo '[{"name":"tool","upstream":"/none","usable":true,"claimedBy":null}]'; else echo '[]'; fi ;;
-"task start work --agent claude --model claude-haiku-5-5 --clearance deny --prompt "?*)
-    if [ -e "$FAKE/start-refused" ]; then echo "porelo: refused for a reason" >&2; exit 70; fi
-    # Like porelo, it asks only at a terminal.
-    [ -t 0 ] || { echo "porelo: no terminal to ask at" >&2; exit 65; }
-    if [ ! -e "$FAKE/no-question" ]; then
-        printf "Write porelo.yml here, for you to commit, and start in 'default'?\n [Y/n] "
-        read -r answer
-        [ "$answer" = y ] || exit 66
-        echo "image:" > porelo.yml
-    fi
-    mirror="$FAKE/data/mirrors/default/tool.git"
-    git clone --quiet --bare . "$mirror"
-    git clone --quiet --origin porelo "$mirror" "$FAKE/workspace"
-    # An agent solves the request in its own way; one that does too much also touches the build.
-    for file in src/main/java/com/example/Tool.java src/test/java/com/example/ToolTest.java CHANGELOG.md; do
-        echo "// changed" >> "$FAKE/workspace/$file"
+    all=
+    for directory in "$FAKE"/tasks/*/; do
+        [ -d "$directory" ] || continue
+        name=$(basename "$directory")
+        if [ -e "$directory/ended" ]; then activity=ENDED; else activity=WAITING; fi
+        all="$all${all:+,}{\"name\":\"porelo-default_$name\",\"project\":\"default\",\"repository\":\"tool\",\"running\":true,\"activity\":\"$activity\"}"
     done
-    if [ -e "$FAKE/too-much" ]; then echo "<!-- more -->" >> "$FAKE/workspace/pom.xml"; fi
-    git -C "$FAKE/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false commit --quiet --all --message "Abbreviate"
-    # An agent that never hands in its work.
-    if [ ! -e "$FAKE/no-push" ]; then git -C "$FAKE/workspace" push --quiet porelo HEAD:refs/porelo/incoming/work; fi
-    # An agent that leaves something in the person's checkout.
-    if [ -e "$FAKE/leak" ]; then touch leaked; fi
-    echo started >> "$FAKE/starts"
-    touch "$FAKE/task" ;;
-"gate pending") echo "default tool work" ;;
-"task remove porelo-default_work --force") rm -rf "$FAKE/task" "$FAKE/workspace"; touch "$FAKE/removed" ;;
-"project default remove tool") [ -e "$FAKE/removed" ] || { echo "fake porelo: the task still exists" >&2; exit 65; }; rm "$FAKE/removed" ;;
+    echo "{\"tasks\":[$all],\"unrecognized\":[]}" ;;
+"task list") ls "$FAKE/tasks" ;;
+"project default list --json")
+    if [ -e "$FAKE/starts" ]; then echo '[{"name":"tool","upstream":"/none","usable":true,"claimedBy":null}]'; else echo '[]'; fi ;;
+"task start "*" --agent claude --model claude-haiku-5-5 --clearance=deny")
+    begin "$3"
+    console "$3" ;;
+"task attach "*) console "$3" ;;
+"task start "*" --agent claude --model claude-haiku-5-5 --clearance=deny --prompt "?*)
+    begin "$3"
+    work "$3"
+    echo '{"type":"assistant"}' > "$FAKE/tasks/$3/task.log"
+    echo "running   claude (up to 30 minutes)"
+    exec sleep 60 ;;
+"task logs "*" task.log --follow")
+    cat "$FAKE/tasks/$3/task.log"
+    if [ ! -e "$FAKE/never-ends" ]; then touch "$FAKE/tasks/$3/ended"; fi
+    exec sleep 60 ;;
+"gate pending") for directory in "$FAKE"/tasks/*/; do echo "default tool $(basename "$directory")"; done ;;
+"task remove porelo-default_"*" --force") rm -rf "$FAKE/tasks/${3#porelo-default_}" ;;
+"project default remove tool")
+    [ -z "$(ls "$FAKE/tasks")" ] || { echo "fake porelo: a task still exists" >&2; exit 65; }
+    rm "$FAKE/starts" ;;
 *) echo "fake porelo: unexpected: $*" >&2; exit 64 ;;
 esac

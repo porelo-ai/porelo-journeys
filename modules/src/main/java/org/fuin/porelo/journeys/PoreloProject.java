@@ -19,6 +19,9 @@ public final class PoreloProject implements Project {
     /** Where the person works on a repository. */
     static final String CHECKOUT = "checkout";
 
+    /** A file in the person's home directory. */
+    static final String PRIVATE_FILE = "private-file";
+
     /** A repository in Porelo's project {@code default}, with its mirror at the gate. */
     static final String REPOSITORY = "repository";
 
@@ -53,7 +56,13 @@ public final class PoreloProject implements Project {
                 new TakeSignInOver(),
                 new EnvironmentIsReady(),
                 new ExistingRepository(workstation, example),
-                new StartTask(workstation, example),
+                new PrivateFile(workstation),
+                new OpenConsole(workstation, example),
+                new AskAgent(),
+                new PrivateFileIsOutOfReach(workstation),
+                new LeaveConsole(),
+                new StartUnattended(workstation, example),
+                new FollowLog(),
                 new ChangeWaitsAtGate(workstation, example));
     }
 
@@ -85,6 +94,7 @@ public final class PoreloProject implements Project {
                 .surface("cli", InstallationSurface.class,
                         timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
                 .cleaner(ORIGIN, cleanup::removeOrigin)
+                .cleaner(PRIVATE_FILE, cleanup::removePrivateFile)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)
                 .cleaner(REPOSITORY, cleanup::removeRepository)
                 .cleaner(TASK, cleanup::removeTask)

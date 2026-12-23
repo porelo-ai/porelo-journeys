@@ -68,7 +68,7 @@ final class ChangeWaitsAtGate implements Module {
                         () -> context.reader(TaskContainer.class).tests(task, example.testClass())
                                 .filter(tests -> tests.tests() > 0 && tests.failed() == 0).isPresent()))
                 .and(Outcome.lasting(Condition.equal("commit in the checkout", initial, () -> git.head(checkout))))
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", "?? " + StartTask.SETUP,
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", "?? " + StartedTask.SETUP,
                         () -> git.changes(checkout))))
                 .and(Outcome.temporary(Condition.equal("branches in the origin",
                         Map.of("refs/heads/main", initial),

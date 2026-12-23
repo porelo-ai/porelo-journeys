@@ -110,6 +110,16 @@ public final class Porelo {
         return tasks().stream().filter(task -> task.container().equals(workstation.container(name))).findFirst();
     }
 
+    /** Whether the agent of an unattended task has finished its request. */
+    boolean agentHasFinished(String name) throws IOException, InterruptedException, CommandFailedException {
+        for (final JsonNode entry : required(json("task", "list", "--json"), "tasks")) {
+            if (required(entry, "name").asText().equals(workstation.container(name))) {
+                return required(entry, "activity").asText().equals("ENDED");
+            }
+        }
+        return false;
+    }
+
     /** Names of the repositories in {@code default}. */
     List<String> repositories() throws IOException, InterruptedException, CommandFailedException {
         final List<String> names = new ArrayList<>();

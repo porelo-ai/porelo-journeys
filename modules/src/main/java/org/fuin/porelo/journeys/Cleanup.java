@@ -42,6 +42,10 @@ final class Cleanup {
         delete(workstation.checkout(repository));
     }
 
+    void removePrivateFile(String file) throws IOException {
+        Files.deleteIfExists(workstation.home().resolve(file));
+    }
+
     void removeOrigin(String repository) throws IOException {
         delete(workstation.origin(repository));
     }

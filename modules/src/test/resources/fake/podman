@@ -1,10 +1,15 @@
 #!/bin/sh
-# Plays the container of the task "work".
+# Plays the containers of the tasks.
 set -eu
 FAKE=$(cd "$(dirname "$0")/.." && pwd)
+[ "$1 $2 $3" = "exec --user agent" ] || { echo "fake podman: unexpected: $*" >&2; exit 64; }
+TASK=${4#porelo-default_}
+shift 4
 case "$*" in
-"exec porelo-default_work java -version") echo 'openjdk version "25.0.5" 2026-10-20' >&2 ;;
-"exec porelo-default_work cat /workspace/target/surefire-reports/TEST-com.example.ToolTest.xml")
+"java -version") echo 'openjdk version "25.0.5" 2026-10-20' >&2 ;;
+"test -e "*) [ -e "$FAKE/reachable" ] ;;
+"sh -c cat /home/agent/.claude/projects/"*) cat "$FAKE/tasks/$TASK/transcript" ;;
+"cat /workspace/target/surefire-reports/TEST-com.example.ToolTest.xml")
     if [ -e "$FAKE/no-tests" ]; then echo "cat: No such file or directory" >&2; exit 1; fi
     failures=0
     if [ -e "$FAKE/red-tests" ]; then failures=1; fi
