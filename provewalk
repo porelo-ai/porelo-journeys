@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the provewalk command with the modules of this repository. Build first: ./mvnw package
+here=$(cd "$(dirname "$0")" && pwd)
+exec java -cp "$here/modules/target/lib/*" org.fuin.provewalk.cli.Main "$@"

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs what the modules send into the container in a plain directory instead.
+set -eu
+FAKE=$(cd "$(dirname "$0")/.." && pwd)
+[ "$1" = exec ] && shift
+[ "$1" = --interactive ] && shift
+[ "$1 $2 $3" = "--user agent porelo-default_work" ] || { echo "fake podman: unexpected: $*" >&2; exit 125; }
+shift 3
+export PORELO_TASK_REF=refs/porelo/incoming/work
+case "$1" in
+git) shift 3; exec git -C "$FAKE/workspace" "$@" ;;
+sh)
+    script=$(printf '%s\n' "$3" | sed "s#/workspace#$FAKE/workspace#")
+    # An agent that never hands in its work.
+    if [ -e "$FAKE/no-push" ]; then script=$(printf '%s\n' "$script" | grep -v 'git push'); fi
+    # An agent that leaves something in the person's checkout.
+    if [ -e "$FAKE/leak" ]; then touch "$FAKE/home/greeting/leaked"; fi
+    exec sh -ec "$script" ;;
+*) echo "fake podman: unexpected: $*" >&2; exit 125 ;;
+esac

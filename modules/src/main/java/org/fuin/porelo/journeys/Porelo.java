@@ -1,0 +1,106 @@
+package org.fuin.porelo.journeys;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.fuin.provewalk.surface.cli.Command;
+import org.fuin.provewalk.surface.cli.CommandFailedException;
+import org.fuin.provewalk.surface.cli.CommandLine;
+import org.fuin.provewalk.surface.cli.CommandResult;
+
+/** Reads Porelo's state through its JSON output. */
+public final class Porelo {
+
+    /**
+     * A task on this machine.
+     *
+     * @param container Name of its container.
+     * @param project Its project.
+     * @param repository Repository it works on.
+     * @param running Whether it is running.
+     */
+    public record Task(String container, String project, String repository, boolean running) {
+    }
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final CommandLine commandLine = CommandLine.unrecorded();
+
+    private final Workstation workstation;
+
+    Porelo(Workstation workstation) {
+        this.workstation = workstation;
+    }
+
+    /** Installed version. */
+    String version() throws IOException, InterruptedException, CommandFailedException {
+        return run("--version").orThrow().out().strip();
+    }
+
+    /** Whether the daemon of this account answers. */
+    boolean daemonAnswers() throws IOException, InterruptedException, CommandFailedException {
+        return run("host", "whoami", "--json").exitCode() == 0;
+    }
+
+    /** Whether the vault exists and is open. */
+    boolean vaultIsOpen() throws IOException, InterruptedException, CommandFailedException {
+        // The exit code says the same, but a missing command would not be told apart from a shut vault.
+        return required(JSON.readTree(run("vault", "status", "--json").out()), "open").asBoolean();
+    }
+
+    /** Whether an agent is installed and the vault holds its credential. */
+    boolean agentIsSignedIn(String agent) throws IOException, InterruptedException, CommandFailedException {
+        for (final JsonNode entry : required(json("agents", "--json"), "agents")) {
+            if (required(entry, "name").asText().equals(agent)) {
+                return required(entry, "signed_in").asBoolean();
+            }
+        }
+        return false;
+    }
+
+    /** All tasks of this account, running or not. */
+    List<Task> tasks() throws IOException, InterruptedException, CommandFailedException {
+        final List<Task> tasks = new ArrayList<>();
+        for (final JsonNode entry : required(json("task", "list", "--json"), "tasks")) {
+            tasks.add(new Task(required(entry, "name").asText(), required(entry, "project").asText(),
+                    entry.path("repository").asText(), required(entry, "running").asBoolean()));
+        }
+        return tasks;
+    }
+
+    /** The task with this short name in {@code default}. */
+    Optional<Task> task(String name) throws IOException, InterruptedException, CommandFailedException {
+        return tasks().stream().filter(task -> task.container().equals(workstation.container(name))).findFirst();
+    }
+
+    /** Names of the repositories in {@code default}. */
+    List<String> repositories() throws IOException, InterruptedException, CommandFailedException {
+        final List<String> names = new ArrayList<>();
+        for (final JsonNode entry : json("project", "default", "list", "--json")) {
+            names.add(required(entry, "name").asText());
+        }
+        return names;
+    }
+
+    private JsonNode json(String... arguments) throws IOException, InterruptedException, CommandFailedException {
+        return JSON.readTree(run(arguments).orThrow().out());
+    }
+
+    /** A renamed field must fail here instead of being read as "no". */
+    private static JsonNode required(JsonNode node, String field) throws IOException {
+        final JsonNode value = node.get(field);
+        if (value == null) {
+            throw new IOException("Porelo's answer has no field \"" + field + "\"");
+        }
+        return value;
+    }
+
+    private CommandResult run(String... arguments) throws IOException, InterruptedException, CommandFailedException {
+        final List<String> words = new ArrayList<>(List.of(workstation.porelo()));
+        words.addAll(List.of(arguments));
+        return commandLine.run(Command.of(words.toArray(String[]::new)));
+    }
+}

@@ -1,0 +1,59 @@
+package org.fuin.porelo.journeys;
+
+import org.fuin.provewalk.core.Bindings;
+import org.fuin.provewalk.core.ModuleCatalog;
+import org.fuin.provewalk.core.Project;
+
+/** Everything Provewalk needs for journeys through Porelo. */
+public final class PoreloProject implements Project {
+
+    /** The bare repository that plays the person's remote. */
+    static final String ORIGIN = "origin";
+
+    /** Where the person works on a repository. */
+    static final String CHECKOUT = "checkout";
+
+    /** A repository in Porelo's project {@code default}, with its mirror at the gate. */
+    static final String REPOSITORY = "repository";
+
+    /** A task in Porelo's project {@code default}. */
+    static final String TASK = "task";
+
+    private final Workstation workstation;
+
+    /** Uses the account this process runs in. */
+    public PoreloProject() {
+        this(Workstation.current());
+    }
+
+    PoreloProject(Workstation workstation) {
+        this.workstation = workstation;
+    }
+
+    @Override
+    public ModuleCatalog modules() {
+        return ModuleCatalog.of(
+                new EnvironmentIsReady(),
+                new ExistingRepository(workstation),
+                new StartTask(workstation),
+                new AgentDeliversChange(workstation),
+                new ChangeWaitsAtGate(workstation));
+    }
+
+    @Override
+    public Bindings bindings() {
+        final Git git = new Git();
+        final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation));
+        return Bindings.builder()
+                .reader(Porelo.class, new Porelo(workstation))
+                .reader(Git.class, git)
+                .reader(Gate.class, new Gate(workstation, git))
+                .reader(TaskContainer.class, new TaskContainer(workstation))
+                .surface("cli", TaskSurface.class, timeline -> new CliTasks(timeline, workstation))
+                .cleaner(ORIGIN, cleanup::removeOrigin)
+                .cleaner(CHECKOUT, cleanup::removeCheckout)
+                .cleaner(REPOSITORY, cleanup::removeRepository)
+                .cleaner(TASK, cleanup::removeTask)
+                .build();
+    }
+}

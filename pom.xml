@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.fuin</groupId>
+        <artifactId>pom</artifactId>
+        <version>2.0.2</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>org.fuin.porelo.journeys</groupId>
+    <artifactId>porelo-journeys</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>Porelo Journeys</name>
+    <description>End-to-end journeys for Porelo, built with Provewalk (Parent)</description>
+    <url>https://github.com/porelo-ai/porelo-journeys/</url>
+
+    <scm child.scm.url.inherit.append.path="false"
+         child.scm.connection.inherit.append.path="false"
+         child.scm.developerConnection.inherit.append.path="false">
+        <url>https://github.com/porelo-ai/porelo-journeys/</url>
+        <connection>scm:git:https://github.com/porelo-ai/porelo-journeys.git</connection>
+        <developerConnection>scm:git:git@github.com:porelo-ai/porelo-journeys.git</developerConnection>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/porelo-ai/porelo-journeys/issues</url>
+    </issueManagement>
+
+    <modules>
+        <!-- Stands alone on purpose: it plays an existing project that knows nothing of this repository. -->
+        <module>examples/greeting</module>
+        <module>modules</module>
+    </modules>
+
+    <properties>
+        <java.release.version>21</java.release.version>
+
+        <org-fuin-bom.version>1.0.2</org-fuin-bom.version>
+
+        <provewalk.version>0.1.0-SNAPSHOT</provewalk.version>
+
+        <!-- Compile-time null safety (JSpecify + NullAway via Error Prone) -->
+        <error-prone.version>2.50.0</error-prone.version>
+        <nullaway.version>0.13.6</nullaway.version>
+    </properties>
+
+    <dependencyManagement>
+
+        <dependencies>
+
+            <dependency>
+                <groupId>org.fuin</groupId>
+                <artifactId>bom</artifactId>
+                <version>${org-fuin-bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.fuin.provewalk</groupId>
+                <artifactId>provewalk-core</artifactId>
+                <version>${provewalk.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.fuin.provewalk</groupId>
+                <artifactId>provewalk-surface-cli</artifactId>
+                <version>${provewalk.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.fuin.provewalk</groupId>
+                <artifactId>provewalk-cli</artifactId>
+                <version>${provewalk.version}</version>
+            </dependency>
+
+        </dependencies>
+
+    </dependencyManagement>
+
+    <build>
+
+        <pluginManagement>
+
+            <plugins>
+
+                <!-- Merges with the release configuration inherited from the fuin.org parent POM. -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <compilerArgs>
+                            <arg>-XDcompilePolicy=simple</arg>
+                            <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
+                            <arg>--should-stop=ifError=FLOW</arg>
+                            <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepExcludedPaths:.*/src/test/.* -XepOpt:NullAway:OnlyNullMarked=true</arg>
+                        </compilerArgs>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>com.google.errorprone</groupId>
+                                <artifactId>error_prone_core</artifactId>
+                                <version>${error-prone.version}</version>
+                            </path>
+                            <path>
+                                <groupId>com.uber.nullaway</groupId>
+                                <artifactId>nullaway</artifactId>
+                                <version>${nullaway.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+
+            </plugins>
+
+        </pluginManagement>
+
+    </build>
+
+</project>

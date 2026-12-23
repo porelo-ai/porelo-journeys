@@ -1,0 +1,15 @@
+.*
+!.gitignore
+!.agents
+!.claude
+.claude/*
+!.claude/skills
+!.gitattributes
+!.gitkeep
+!.editorconfig
+!.github
+!.mvn
+target
+*.log
+*.iml
+/runs/

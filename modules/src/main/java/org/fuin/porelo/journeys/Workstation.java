@@ -1,0 +1,51 @@
+package org.fuin.porelo.journeys;
+
+import java.nio.file.Path;
+import java.util.Optional;
+
+/**
+ * The machine and account on which a journey runs.
+ *
+ * @param home Directory in which the person keeps their projects.
+ * @param poreloData Porelo's data directory.
+ * @param porelo Program {@code porelo}.
+ * @param podman Program {@code podman}.
+ */
+public record Workstation(Path home, Path poreloData, String porelo, String podman) {
+
+    /** Name of Porelo's built-in project. */
+    static final String PROJECT = "default";
+
+    /** The account this process runs in. */
+    static Workstation current() {
+        final Path home = Path.of(System.getProperty("user.home"));
+        final Path data = Optional.ofNullable(System.getenv("XDG_DATA_HOME")).filter(value -> !value.isBlank())
+                .map(Path::of).orElse(home.resolve(".local/share"));
+        return new Workstation(home, data.resolve("porelo"), "porelo", "podman");
+    }
+
+    /** Where the person works on a repository. */
+    Path checkout(String repository) {
+        return home.resolve(repository);
+    }
+
+    /** The bare repository that plays the person's remote. */
+    Path origin(String repository) {
+        return home.resolve("origins").resolve(repository + ".git");
+    }
+
+    /** Directory with the gate's mirrors of all repositories in {@code default}. */
+    Path mirrors() {
+        return poreloData.resolve("mirrors").resolve(PROJECT);
+    }
+
+    /** The gate's mirror of a repository in {@code default}. It is internal to Porelo. */
+    Path mirror(String repository) {
+        return mirrors().resolve(repository + ".git");
+    }
+
+    /** The container of a task in {@code default}. */
+    String container(String task) {
+        return "porelo-" + PROJECT + "_" + task;
+    }
+}

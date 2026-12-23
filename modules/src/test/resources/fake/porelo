@@ -1,0 +1,30 @@
+#!/bin/sh
+# Plays the few answers of porelo that the modules read. FAKE names a directory with its state.
+set -eu
+FAKE=$(cd "$(dirname "$0")/.." && pwd)
+case "$*" in
+"--version") echo "porelo fake" ;;
+"host whoami --json") echo '{"login":"test","uid":1,"return_socket":"/none"}' ;;
+"vault status --json")
+    if [ -e "$FAKE/vault-shut" ]; then echo '{"exists":true,"open":false,"path":"/none"}'; exit 3; fi
+    echo '{"exists":true,"open":true,"path":"/none"}' ;;
+"agents --json") echo '{"vault":"open","agents":[{"name":"stub","credential":"provider-a","signed_in":true}]}' ;;
+"task list --json")
+    if [ -e "$FAKE/task" ]; then
+        echo '{"tasks":[{"name":"porelo-default_work","short":"work","project":"default","repository":"greeting","running":true}],"unrecognized":[]}'
+    else
+        echo '{"tasks":[],"unrecognized":[]}'
+    fi ;;
+"project default list --json")
+    if [ -e "$FAKE/task" ] || [ -e "$FAKE/removed" ]; then echo '[{"name":"greeting","upstream":"/none","usable":true,"claimedBy":null}]'; else echo '[]'; fi ;;
+"task start work --agent stub --detach --clearance deny")
+    if [ -e "$FAKE/start-refused" ]; then echo "porelo: refused for a reason" >&2; exit 70; fi
+    mirror="$FAKE/data/mirrors/default/greeting.git"
+    git clone --quiet --bare . "$mirror"
+    git clone --quiet --origin porelo "$mirror" "$FAKE/workspace"
+    echo started >> "$FAKE/starts"
+    touch "$FAKE/task" ;;
+"task remove porelo-default_work --force") rm -rf "$FAKE/task" "$FAKE/workspace"; touch "$FAKE/removed" ;;
+"project default remove greeting") [ -e "$FAKE/removed" ] || { echo "fake porelo: the task still exists" >&2; exit 65; } ;;
+*) echo "fake porelo: unexpected: $*" >&2; exit 64 ;;
+esac

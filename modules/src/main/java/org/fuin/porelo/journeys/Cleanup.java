@@ -1,0 +1,68 @@
+package org.fuin.porelo.journeys;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+import org.fuin.provewalk.surface.cli.Command;
+import org.fuin.provewalk.surface.cli.CommandFailedException;
+import org.fuin.provewalk.surface.cli.CommandLine;
+
+/** Removes what a journey created. Everything may already be gone. */
+final class Cleanup {
+
+    private final Workstation workstation;
+
+    private final Porelo porelo;
+
+    Cleanup(Workstation workstation, Porelo porelo) {
+        this.workstation = workstation;
+        this.porelo = porelo;
+    }
+
+    void removeTask(String task) throws IOException, InterruptedException, CommandFailedException {
+        if (porelo.task(task).isPresent()) {
+            // What waits at the gate would otherwise keep the task.
+            run("task", "remove", workstation.container(task), "--force");
+        }
+    }
+
+    /** Porelo keeps the mirror when a repository is removed, so it is deleted here. */
+    void removeRepository(String repository) throws IOException, InterruptedException, CommandFailedException {
+        if (porelo.repositories().contains(repository)) {
+            run("project", Workstation.PROJECT, "remove", repository);
+        }
+        delete(workstation.mirror(repository));
+    }
+
+    void removeCheckout(String repository) throws IOException {
+        delete(workstation.checkout(repository));
+    }
+
+    void removeOrigin(String repository) throws IOException {
+        delete(workstation.origin(repository));
+    }
+
+    private void run(String... arguments) throws IOException, InterruptedException, CommandFailedException {
+        final String[] words = Stream.concat(Stream.of(workstation.porelo()), Stream.of(arguments))
+                .toArray(String[]::new);
+        CommandLine.unrecorded().run(Command.of(words)).orThrow();
+    }
+
+    /** Deletes a directory with its content. Links are deleted, not followed. */
+    private static void delete(Path directory) throws IOException {
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        final List<Path> all;
+        try (Stream<Path> files = Files.walk(directory)) {
+            all = files.sorted(Comparator.reverseOrder()).toList();
+        }
+        for (final Path file : all) {
+            Files.delete(file);
+        }
+    }
+}
