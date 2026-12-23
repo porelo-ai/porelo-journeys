@@ -4,34 +4,37 @@ steps:
   - step: a PC on which Claude Code is signed in with "an API key" and Porelo is not installed
     bubble: Claude Code already runs here
     speech: >
-      Claude Code already runs on this PC, signed in with an API key. Until now it works directly on our computer, with
-      our files and our key. With Porelo, it gets a container of its own, and we decide what comes out of it.
+      I already have Claude Code installed on this PC, and I'm signed in with an API key. So far, it runs directly on my
+      computer and can potentially access everything that I can. With Porelo, we lock Claude Code in a container and
+      decide what it is allowed to do.
   - step: the person adds the package source on cli
     bubble: Add Porelo's package source
     speech: >
-      First, we tell Ubuntu where to find Porelo. We download the key that signs its packages and compare its
-      fingerprint. From this source, Ubuntu now accepts only packages signed with it.
+      First, we need to tell Ubuntu where to find Porelo. To do that, we download the key that signs its packages and
+      compare its fingerprint. From this source, Ubuntu now accepts only packages signed with it. Don't worry, you don't
+      have to type anything by hand. You can also copy the commands from our website.
   - step: the person installs "porelo*" on cli
     bubble: Install everything at once
     speech: >
-      One command installs everything. The asterisk stands for all of Porelo's packages, including the ones for Claude
-      Code and for Maven. This takes about a minute, so we skip ahead.
+      We simply install all of Porelo's packages, so that everything we might need later is already there. This takes
+      about a minute, so we skip ahead.
   - step: the person sets up the account on cli
     bubble: The vault keeps your keys
     speech: >
-      Now we set up our account, and Porelo creates the vault. That is an encrypted store on our own PC for keys and
-      sign-ins. We choose a passphrase that opens it, and we remember it well, because nobody can recover it.
+      Now we set up Porelo and create a vault. That is an encrypted store on our own PC for keys and sign-ins. We choose
+      a passphrase that opens it, and we remember it well, because nobody can recover it.
   - step: the person checks the PC on cli
     bubble: Green is fine
     speech: >
-      Porelo doctor checks whether everything is in place. The network block is still unknown, because it can only be
-      tested after the first task. KeePassXC is not installed either; we need it later, for a project with its own SSH
-      key.
+      With Porelo doctor, you check whether everything is ready. You can ignore the warnings about the network block and
+      KeePassXC for now. One will sort itself out in a moment, and the other we only need later, for a project with its
+      own SSH key.
   - step: the person takes the sign-in of "claude" into the vault on cli
     bubble: Copy the key into the vault
     speech: >
-      Claude Code already has a key, so we copy it into the vault. Later, the agent in the container never sees this
-      key. It gets a stand-in that is valid for one task only, and Porelo swaps it for the real key on the way out.
+      Claude Code's key is already on this computer, so we copy it into the vault. This is really important: the agent
+      in the container never gets to see this key. It gets a dummy that is valid for one task only, and Porelo swaps it
+      for the real one on the way out.
   - step: the environment is ready
     bubble: Ready for the first task
     speech: >

@@ -4,36 +4,39 @@ steps:
   - step: a PC on which Claude Code is signed in with "an API key" and Porelo is not installed
     bubble: Claude Code läuft hier schon
     speech: >
-      Auf diesem PC läuft bereits Claude Code, angemeldet mit einem API-Key. Bisher arbeitet es direkt auf unserem
-      Rechner, mit unseren Dateien und unserem Schlüssel. Mit Porelo bekommt es einen eigenen Container, und wir
-      entscheiden, was dort herauskommt.
+      Auf diesem PC habe ich bereits Claude Code installiert und bin mit einem API-Key angemeldet.
+      Bisher läuft es also direkt auf meinem Rechner und hat potentiell Zugriff auf alles, was ich auch darf.
+      Mit Porelo sperren wir Claude Code in einen Container und entscheiden, was erlaubt ist.
   - step: the person adds the package source on cli
     bubble: Paketquelle von Porelo eintragen
     speech: >
-      Zuerst sagen wir Ubuntu, wo es Porelo findet. Wir laden den Schlüssel, mit dem die Pakete signiert sind, und
-      vergleichen seinen Fingerabdruck. Ab jetzt nimmt Ubuntu von dort nur Pakete an, die damit signiert sind.
+      Zuerst müssen wir Ubuntu sagen, wo es Porelo findet. Dazu laden wir den Schlüssel, mit dem die Pakete signiert
+      sind, und vergleichen seinen Fingerabdruck. Ab jetzt nimmt Ubuntu von dort nur Pakete an, die damit signiert sind.
+      Keine Angst, Du musst nichts von Hand eintippen. Die Befehle findest Du auch auf unserer Webseite zum Kopieren.
   - step: the person installs "porelo*" on cli
     bubble: Alles auf einmal installieren
     speech: >
-      Ein einziger Befehl installiert alles. Das Sternchen steht für sämtliche Pakete von Porelo, auch für die zu
-      Claude Code und Maven. Das dauert etwa eine Minute, deshalb spulen wir vor.
+      Wir installieren einfach alle Pakete von Porelo, dann ist später alles da, was wir brauchen könnten.
+      Das dauert etwa eine Minute, deshalb spulen wir vor.
   - step: the person sets up the account on cli
-    bubble: Der Vault verwahrt deine Schlüssel
+    bubble: Der Vault verwahrt Deine Schlüssel
     speech: >
-      Jetzt richten wir unser Konto ein, und Porelo legt den Vault an. Das ist ein verschlüsselter Speicher auf unserem
-      eigenen PC, für Schlüssel und Anmeldungen. Wir wählen eine Passphrase, die ihn öffnet, und merken sie uns gut, denn
-      niemand kann sie wiederherstellen.
+      Jetzt richten wir Porelo ein und legen einen Vault an. Das ist ein verschlüsselter Speicher auf unserem
+      eigenen PC, für Schlüssel und Anmeldungen. Wir wählen eine Passphrase, die ihn öffnet, und merken sie uns gut,
+      denn niemand kann sie wiederherstellen.
   - step: the person checks the PC on cli
     bubble: Grün heißt in Ordnung
     speech: >
-      Porelo doctor prüft, ob alles bereit ist. Die Netzwerksperre ist noch unbekannt, denn sie lässt sich erst nach dem
-      ersten Task testen. Auch KeePassXC fehlt; das brauchen wir erst später, für ein Projekt mit eigenem SSH-Schlüssel.
+      Mit dem Porelo doctor prüfst Du, ob alles bereit ist. Die Warnung mit der Netzwerksperre und KeePassXC kannst Du
+      erst mal ignorieren. Das entsteht gleich von alleine oder wir brauchen es erst später, für ein Projekt mit
+      eigenem SSH-Schlüssel.
   - step: the person takes the sign-in of "claude" into the vault on cli
     bubble: Den Schlüssel in den Vault kopieren
     speech: >
-      Claude Code hat schon einen Schlüssel, also kopieren wir ihn in den Vault. Der Agent im Container bekommt diesen
-      Schlüssel später nie zu sehen. Er erhält einen Ersatz, der nur für einen Task gilt, und Porelo tauscht ihn auf dem
-      Weg nach draußen gegen den echten.
+      Der Schlüssel von Claude Code liegt ja schon auf dem Rechner, also kopieren wir ihn in den Vault.
+      Ganz wichtig: Der Agent im Container bekommt diesen Schlüssel nie zu sehen.
+      Er erhält einen Dummy, der nur für einen Task gilt, und Porelo tauscht ihn auf dem Weg nach draußen gegen den
+      echten.
   - step: the environment is ready
     bubble: Bereit für den ersten Task
     speech: >
