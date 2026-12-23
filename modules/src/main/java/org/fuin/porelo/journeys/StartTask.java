@@ -1,7 +1,6 @@
 package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.fuin.provewalk.core.Condition;
@@ -11,15 +10,10 @@ import org.fuin.provewalk.core.Module;
 import org.fuin.provewalk.core.Outcome;
 import org.fuin.provewalk.core.Step;
 
-/** A person starts an agent on a repository they have checked out. */
-@Step(value = "the person starts task {task} in {repository} on {surface}", surface = TaskSurface.class)
+/** A person gives an agent a request for a repository they have checked out. */
+@Step(value = "the person starts task {task} in {repository} on {surface} with the request {request}",
+        surface = TaskSurface.class)
 final class StartTask implements Module {
-
-    /**
-     * A detached start returns before the workspace is cloned from the gate. Porelo's own acceptance tests allow the
-     * same time for it.
-     */
-    private static final Duration WORKSPACE_LIMIT = Duration.ofMinutes(2);
 
     private final Workstation workstation;
 
@@ -49,7 +43,7 @@ final class StartTask implements Module {
         context.saveResult(Results.repository(task), repository);
         context.creates(PoreloProject.REPOSITORY, repository);
         context.creates(PoreloProject.TASK, task);
-        context.surface(TaskSurface.class).start(task, workstation.checkout(repository));
+        context.surface(TaskSurface.class).start(task, workstation.checkout(repository), context.value("request"));
     }
 
     @Override
@@ -61,10 +55,6 @@ final class StartTask implements Module {
                 new Porelo.Task(workstation.container(task), Workstation.PROJECT, repository, true);
         return Outcome.temporary(Condition.equal("task", Optional.of(expected), () -> porelo.task(task)))
                 .and(Outcome.lasting(
-                        Condition.equal("repositories in default", List.of(repository), porelo::repositories)))
-                .and(Outcome.temporary(Condition.equal("commit in the task's workspace",
-                        Optional.of(context.result(Results.initialCommit(repository))),
-                        () -> context.reader(TaskContainer.class).workspaceHead(task)))
-                        .within(WORKSPACE_LIMIT));
+                        Condition.equal("repositories in default", List.of(repository), porelo::repositories)));
     }
 }

@@ -16,13 +16,8 @@ final class Results {
         return task + ".repository";
     }
 
-    /** The change the agent of a task delivered. */
-    static String change(String task) {
-        return task + ".change";
-    }
-
-    /** The commit the agent of a task delivered. */
-    static String deliveredCommit(String task) {
-        return task + ".deliveredCommit";
+    /** The commit of a task that was seen waiting at the gate. */
+    static String waitingCommit(String task) {
+        return task + ".waitingCommit";
     }
 }

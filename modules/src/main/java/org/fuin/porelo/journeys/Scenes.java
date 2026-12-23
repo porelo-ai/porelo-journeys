@@ -39,14 +39,6 @@ final class Scenes implements RunListener {
     }
 
     @Override
-    public void moduleStarted(Call call) {
-        if (call.module() instanceof AgentDeliversChange) {
-            play(() -> terminal.note("The agent works in its own container and hands in its change."
-                    + " (Scripted agent for demonstration)"));
-        }
-    }
-
-    @Override
     public void modulePassed(Call call, Duration duration) {
         if (call.module() instanceof ExistingRepository) {
             play(() -> commandLine.run(Command.of("git", "ls-files")

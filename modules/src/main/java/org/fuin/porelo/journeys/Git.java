@@ -12,6 +12,7 @@ import java.util.TreeSet;
 import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
+import org.fuin.provewalk.surface.cli.CommandResult;
 
 /** Reads Git repositories without changing them. */
 public final class Git {
@@ -40,12 +41,13 @@ public final class Git {
         return Optional.ofNullable(refs(repository, ref).get(ref));
     }
 
-    /** The parents of a commit. */
-    List<String> parents(Path repository, String commit)
+    /** Whether a commit has another one in its history. */
+    boolean descends(Path repository, String ancestor, String commit)
             throws IOException, InterruptedException, CommandFailedException {
-        final String line = git(repository, "rev-list", "--parents", "-n", "1", commit).strip();
-        final List<String> commits = List.of(line.split(" "));
-        return commits.subList(1, commits.size());
+        final CommandResult result = commandLine.run(Command.of(
+                "git", "-C", repository.toString(), "merge-base", "--is-ancestor", ancestor, commit));
+        // 1 is the answer "no"; anything else means that Git could not tell.
+        return result.exitCode() != 1 && result.orThrow().exitCode() == 0;
     }
 
     /** The files that differ between two commits. */

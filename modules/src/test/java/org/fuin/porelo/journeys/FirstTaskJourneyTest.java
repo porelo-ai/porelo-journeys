@@ -11,7 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import org.fuin.provewalk.core.Checkpoint;
 import org.fuin.provewalk.core.Journey;
 import org.fuin.provewalk.core.JourneyReader;
@@ -25,7 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Plays the real journey with small scripts in place of porelo and podman. Git is real. */
+/** Plays the real journey with a small script in place of porelo and the agent. Git is real. */
 class FirstTaskJourneyTest {
 
     private static final Path JOURNEY = Path.of("../journeys/first-task.feature");
@@ -38,7 +37,7 @@ class FirstTaskJourneyTest {
     @BeforeEach
     void installFakes() throws IOException {
         Files.createDirectory(fake.resolve("home"));
-        workstation = new Workstation(fake.resolve("home"), fake.resolve("data"), install("porelo"), install("podman"));
+        workstation = new Workstation(fake.resolve("home"), fake.resolve("data"), install("porelo"));
     }
 
     @Test
@@ -46,22 +45,29 @@ class FirstTaskJourneyTest {
         final RunResult result = run();
 
         assertThat(result.stop()).isEmpty();
-        assertThat(result.passed()).hasSize(5);
+        assertThat(result.passed()).hasSize(4);
         final List<Checkpoint.Completed> completed = result.files().readCheckpoint().completed();
         final String initial = completed.get(1).results().get("greeting.initialCommit");
-        final Map<String, String> delivered = completed.get(3).results();
-        assertThat(delivered).containsEntry("work.change", "greet-by-name");
-        assertThat(new Git().parents(workstation.mirror("greeting"), delivered.get("work.deliveredCommit")))
-                .containsExactly(initial);
+        final String waiting = completed.get(3).results().get("work.waitingCommit");
+        assertThat(new Git().descends(workstation.mirror("greeting"), initial, waiting)).isTrue();
+        assertThat(new Git().descends(workstation.mirror("greeting"), waiting, initial)).isFalse();
         assertThat(Files.readString(result.files().timeline())).contains(
-                "\"task\",\"start\",\"work\",\"--agent\",\"stub\",\"--detach\",\"--clearance\",\"deny\"");
+                "\"task\",\"start\",\"work\",\"--agent\",\"claude\"");
     }
 
     @Test
     void saysThatNoChangeIsWaitingIfTheAgentDoesNotPush() throws Exception {
         given("no-push");
 
-        assertStop(run(), "agent-delivers-change", Phase.OUTCOME, "a commit waits at the gate: does not hold");
+        assertStop(run(), "change-waits-at-gate", Phase.OUTCOME, "a commit waits at the gate: does not hold");
+    }
+
+    @Test
+    void noticesThatTheAgentChangedMoreThanTheCode() throws Exception {
+        given("too-much");
+
+        assertStop(run(), "change-waits-at-gate", Phase.OUTCOME,
+                "files outside src that the waiting commit changes: expected [] but was [pom.xml]");
     }
 
     @Test
@@ -100,9 +106,9 @@ class FirstTaskJourneyTest {
         Files.delete(fake.resolve("no-push"));
         final PoreloProject project = new PoreloProject(workstation);
         final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(JOURNEY);
-        // The commit that was never pushed is still in the workspace.
-        new ProcessBuilder("git", "-C", fake.resolve("workspace").toString(), "reset", "--quiet", "--hard", "HEAD~1")
-                .start().waitFor();
+        // The agent hands in its work late.
+        new ProcessBuilder("git", "-C", fake.resolve("workspace").toString(), "push", "--quiet", "porelo",
+                "HEAD:refs/porelo/incoming/work").start().waitFor();
         final RunResult result = runner(project).resume(journey, stopped.files());
 
         assertThat(result.stop()).isEmpty();
@@ -127,11 +133,9 @@ class FirstTaskJourneyTest {
         assertThat(result.stop()).isEmpty();
         assertThat(Files.readString(screen)).containsSubsequence(
                 "cd ~/greeting\n", "git ls-files\n", "src/main/java/com/example/Greeting.java\n",
-                "task start work --agent stub --detach --clearance deny\n",
-                "Scripted agent for demonstration",
+                "task start work --agent claude --model claude-haiku-5-5 --clearance deny --prompt 'Let Greeting",
                 "gate pending\n", "default greeting work\n",
-                "git status\n", "working tree clean")
-                .doesNotContain("podman");
+                "git status\n", "working tree clean");
     }
 
     @Test

@@ -13,8 +13,7 @@ import org.fuin.provewalk.core.Step;
 @Step("the environment is ready")
 final class EnvironmentIsReady implements Module {
 
-    /** The scripted agent. */
-    static final String AGENT = "stub";
+    static final String AGENT = "claude";
 
     @Override
     public ModuleKind kind() {

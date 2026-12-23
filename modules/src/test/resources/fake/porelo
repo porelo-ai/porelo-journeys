@@ -8,7 +8,7 @@ case "$*" in
 "vault status --json")
     if [ -e "$FAKE/vault-shut" ]; then echo '{"exists":true,"open":false,"path":"/none"}'; exit 3; fi
     echo '{"exists":true,"open":true,"path":"/none"}' ;;
-"agents --json") echo '{"vault":"open","agents":[{"name":"stub","credential":"provider-a","signed_in":true}]}' ;;
+"agents --json") echo '{"vault":"open","agents":[{"name":"claude","credential":"anthropic","signed_in":true}]}' ;;
 "task list --json")
     if [ -e "$FAKE/task" ]; then
         echo '{"tasks":[{"name":"porelo-default_work","short":"work","project":"default","repository":"greeting","running":true}],"unrecognized":[]}'
@@ -17,11 +17,20 @@ case "$*" in
     fi ;;
 "project default list --json")
     if [ -e "$FAKE/task" ] || [ -e "$FAKE/removed" ]; then echo '[{"name":"greeting","upstream":"/none","usable":true,"claimedBy":null}]'; else echo '[]'; fi ;;
-"task start work --agent stub --detach --clearance deny")
+"task start work --agent claude --model claude-haiku-5-5 --clearance deny --prompt "?*)
     if [ -e "$FAKE/start-refused" ]; then echo "porelo: refused for a reason" >&2; exit 70; fi
     mirror="$FAKE/data/mirrors/default/greeting.git"
     git clone --quiet --bare . "$mirror"
     git clone --quiet --origin porelo "$mirror" "$FAKE/workspace"
+    # An agent solves the request in its own way; one that does too much also touches the build.
+    sed -i 's/Hello!/Hello, Ada!/' "$FAKE/workspace/src/main/java/com/example/Greeting.java" \
+        "$FAKE/workspace/src/test/java/com/example/GreetingTest.java"
+    if [ -e "$FAKE/too-much" ]; then echo "<!-- more -->" >> "$FAKE/workspace/pom.xml"; fi
+    git -C "$FAKE/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false commit --quiet --all --message "Greet by name"
+    # An agent that never hands in its work.
+    if [ ! -e "$FAKE/no-push" ]; then git -C "$FAKE/workspace" push --quiet porelo HEAD:refs/porelo/incoming/work; fi
+    # An agent that leaves something in the person's checkout.
+    if [ -e "$FAKE/leak" ]; then touch leaked; fi
     echo started >> "$FAKE/starts"
     touch "$FAKE/task" ;;
 "gate pending") echo "default greeting work" ;;

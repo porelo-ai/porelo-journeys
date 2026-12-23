@@ -11,7 +11,7 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 
 | Journey | Status |
 |---|---|
-| [First task in an existing Maven repository](journeys/first-task.feature): an agent changes Java code, and the change waits at the gate | Implemented; passes ten clean runs in a row against a real Porelo |
+| [First task in an existing Maven repository](journeys/first-task.feature): an agent changes Java code, and the change waits at the gate | Implemented, with a real agent |
 | Review the new code in IntelliJ: a person reads exactly that change in the IDE and approves it | Designed |
 
 ## Content
@@ -21,7 +21,6 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 | `journeys/` | Feature files |
 | `modules/` | Modules, surfaces, and readers |
 | `examples/greeting/` | The existing Maven project a person works on |
-| `modules/src/main/resources/changes/` | Changes the scripted agent delivers |
 
 ## Building
 
@@ -32,7 +31,7 @@ Requires JDK 25, Git, and Provewalk installed in the local Maven repository (`./
 ./provewalk check journeys/first-task.feature
 ```
 
-The tests use small scripts in place of `porelo` and `podman`. They prove the modules, not Porelo.
+The tests use a small script in place of `porelo` and the agent. They prove the modules, not Porelo.
 
 ## Running a journey
 
@@ -43,8 +42,8 @@ repositories in Porelo's project `default`.
 The account needs:
 
 - Porelo with a running daemon and an open vault
-- the agent `stub` and its provider `provider-a` from the same Porelo build
-- a fake credential for `provider-a` in the vault
+- the agent `claude` from the same Porelo build
+- an API key for `anthropic` in the vault. A run uses the inexpensive model `claude-haiku-5-5` and costs about a cent
 
 ```sh
 ./provewalk run journeys/first-task.feature

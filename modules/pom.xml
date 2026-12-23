@@ -61,14 +61,6 @@
             <scope>test</scope>
         </dependency>
 
-        <dependency>
-            <groupId>org.junit.platform</groupId>
-            <artifactId>junit-platform-launcher</artifactId>
-            <!-- Belongs to the JUnit version of the fuin.org BOM, which does not manage the launcher. -->
-            <version>1.12.2</version>
-            <scope>test</scope>
-        </dependency>
-
     </dependencies>
 
     <build>

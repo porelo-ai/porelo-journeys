@@ -42,7 +42,6 @@ public final class PoreloProject implements Project {
                 new EnvironmentIsReady(),
                 new ExistingRepository(workstation),
                 new StartTask(workstation),
-                new AgentDeliversChange(workstation),
                 new ChangeWaitsAtGate(workstation));
     }
 
@@ -68,7 +67,6 @@ public final class PoreloProject implements Project {
                 .reader(Porelo.class, new Porelo(workstation))
                 .reader(Git.class, git)
                 .reader(Gate.class, new Gate(workstation, git))
-                .reader(TaskContainer.class, new TaskContainer(workstation))
                 .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
                 .cleaner(ORIGIN, cleanup::removeOrigin)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)

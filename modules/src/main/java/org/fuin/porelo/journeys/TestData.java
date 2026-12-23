@@ -7,13 +7,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 
-/** Example repositories and prepared changes. */
+/** Example repositories. */
 final class TestData {
 
     private static final List<String> GREETING = List.of(
             "pom.xml", "src/main/java/com/example/Greeting.java", "src/test/java/com/example/GreetingTest.java");
+
+    /** The class of the example and its test. */
+    static final Set<String> JAVA_FILES = Set.of(
+            "src/main/java/com/example/Greeting.java", "src/test/java/com/example/GreetingTest.java");
 
     private TestData() {
     }
@@ -28,19 +31,6 @@ final class TestData {
             Files.createDirectories(path.resolve(".."));
             Files.writeString(path, resource("examples/" + name + "/" + file));
         }
-    }
-
-    /** Returns a prepared change as a Git patch. */
-    static String change(String name) throws IOException {
-        return resource("changes/" + name + ".patch");
-    }
-
-    /** The files a patch changes. */
-    static Set<String> changedFiles(String patch) {
-        final Set<String> files = new TreeSet<>();
-        patch.lines().filter(line -> line.startsWith("diff --git a/"))
-                .forEach(line -> files.add(line.substring(line.indexOf(" b/") + 3)));
-        return files;
     }
 
     private static String resource(String name) throws IOException {

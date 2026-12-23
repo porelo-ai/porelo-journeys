@@ -8,8 +8,11 @@ import org.fuin.provewalk.surface.cli.CommandLine;
 /** Works with tasks on the command line. */
 final class CliTasks implements TaskSurface {
 
-    /** Includes building the task image. Porelo's own acceptance tests allow the same time for it. */
-    private static final Duration START_LIMIT = Duration.ofMinutes(10);
+    /** Enough for the request of the journeys, and inexpensive. */
+    static final String MODEL = "claude-haiku-5-5";
+
+    /** Building the task image and the agent's work take about a minute. The rest is for a slow machine or model. */
+    private static final Duration LIMIT = Duration.ofMinutes(15);
 
     private final CommandLine commandLine;
 
@@ -20,14 +23,11 @@ final class CliTasks implements TaskSurface {
         this.workstation = workstation;
     }
 
-    /**
-     * A person types only {@code porelo task start <task>}. The options select the scripted agent, return without
-     * opening a session, and block unexpected connections without asking.
-     */
+    /** A person may leave out the model. Unexpected connections are blocked without asking. */
     @Override
-    public void start(String task, Path checkout) throws Exception {
+    public void start(String task, Path checkout, String request) throws Exception {
         commandLine.run(Command.of(workstation.porelo(), "task", "start", task,
-                "--agent", EnvironmentIsReady.AGENT, "--detach", "--clearance", "deny")
-                .in(checkout).within(START_LIMIT)).orThrow();
+                "--agent", EnvironmentIsReady.AGENT, "--model", MODEL, "--clearance", "deny", "--prompt", request)
+                .in(checkout).within(LIMIT)).orThrow();
     }
 }
