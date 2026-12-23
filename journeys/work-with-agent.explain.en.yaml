@@ -27,7 +27,8 @@ steps:
       speech: >
         Don't be alarmed: the warning at the top is intended. Porelo sets up Claude Code so that it works without
         asking, even when it deletes files. Directly on my computer, that would be dangerous. In the container, it
-        can only affect its own copy of the project, not my files.
+        can only affect its own copy of the project, not my files. And on the network, too, it only reaches what I
+        have allowed.
     bubble: Ask as usual
     speech: >
       Here you work with Claude Code the way you know it. I simply ask what the project does.

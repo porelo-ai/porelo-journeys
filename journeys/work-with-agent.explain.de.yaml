@@ -28,7 +28,8 @@ steps:
       speech: >
         Nicht erschrecken: Der Warnhinweis hier oben ist Absicht. Porelo stellt Claude Code so ein, dass es ohne
         Rückfragen arbeitet, sogar wenn es Dateien löscht. Direkt auf meinem Rechner wäre das gefährlich. Im
-        Container kann es aber nur seine eigene Kopie des Projekts treffen, nicht meine Dateien.
+        Container kann es aber nur seine eigene Kopie des Projekts treffen, nicht meine Dateien. Und auch im Netz
+        erreicht es nur, was ich erlaubt habe.
     bubble: Fragen wie gewohnt
     speech: >
       Hier arbeitest Du mit Claude Code, wie Du es kennst. Ich frage einfach mal, was das Projekt macht.
