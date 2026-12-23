@@ -9,6 +9,7 @@ steps:
       Mit Porelo sperren wir Claude Code in einen Container und entscheiden, was erlaubt ist.
   - step: the person adds the package source on cli
     bubble: Paketquelle von Porelo eintragen
+    typing: 3
     speech: >
       Zuerst müssen wir Ubuntu sagen, wo es Porelo findet. Dazu laden wir den Schlüssel, mit dem die Pakete signiert
       sind, und vergleichen seinen Fingerabdruck. Ab jetzt nimmt Ubuntu von dort nur Pakete an, die damit signiert sind.

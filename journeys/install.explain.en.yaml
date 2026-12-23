@@ -9,6 +9,7 @@ steps:
       decide what it is allowed to do.
   - step: the person adds the package source on cli
     bubble: Add Porelo's package source
+    typing: 3
     speech: >
       First, we need to tell Ubuntu where to find Porelo. To do that, we download the key that signs its packages and
       compare its fingerprint. From this source, Ubuntu now accepts only packages signed with it. Don't worry, you don't
