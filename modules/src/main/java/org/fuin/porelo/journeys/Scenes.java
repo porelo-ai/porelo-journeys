@@ -74,7 +74,9 @@ final class Scenes implements RunListener {
 
     private void waitingChange(Call call) throws IOException, InterruptedException, CommandFailedException {
         show(workstation.poreloCommand("gate", "pending"));
-        show(Command.of("git", "status"));
+        // A journey can begin with this step, before the person has gone to the checkout.
+        final String repository = new Porelo(workstation).task(value(call, "task")).orElseThrow().repository();
+        show(Command.of("git", "status").in(workstation.checkout(repository)));
     }
 
     private void show(Command command) throws IOException, InterruptedException, CommandFailedException {

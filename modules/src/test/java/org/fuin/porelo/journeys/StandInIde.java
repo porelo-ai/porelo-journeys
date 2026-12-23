@@ -18,6 +18,7 @@ import org.fuin.provewalk.surface.intellij.Dialog;
 import org.fuin.provewalk.surface.intellij.Ide;
 import org.fuin.provewalk.surface.intellij.IdeUi;
 import org.fuin.provewalk.surface.intellij.Row;
+import org.fuin.provewalk.surface.intellij.Viewer;
 
 /** Plays the IDE with Porelo's plugin. What it shows comes from Git, and an approval really moves the commit. */
 final class StandInIde implements IdeProgram {
@@ -68,13 +69,13 @@ final class StandInIde implements IdeProgram {
     }
 
     @Override
-    public Ide start(Path project, Timeline timeline) throws IOException {
+    public Ide start(Path project, Timeline timeline, Viewer viewer) throws IOException {
         starts++;
         open++;
         Files.createDirectories(workstation.ide());
         Files.createDirectories(project.resolve(".idea"));
         Files.writeString(project.resolve(".git/info/exclude"), ".idea\n");
-        return new Ide(new Window(project), timeline, workstation.cache().resolve("screenshots"), Duration.ZERO);
+        return new Ide(new Window(project), timeline, workstation.cache().resolve("screenshots"), viewer, Duration.ZERO);
     }
 
     private final class Window implements IdeUi {
@@ -125,6 +126,7 @@ final class StandInIde implements IdeProgram {
         @Override
         public List<Control> controls(String name) {
             return read(() -> switch (name) {
+                case "IdeFrameImpl" -> shown(true, name, "");
                 case IdeReview.WAITING -> shown(waiting, name, "");
                 case IdeReview.REVIEW -> shown(review, name, "");
                 case IdeReview.HEADER -> shown(review, name, "Work " + TASK + " " + incoming().substring(0, 12));
@@ -202,6 +204,11 @@ final class StandInIde implements IdeProgram {
         }
 
         /** Every place belongs to what was looked at last, as only the journey's own order makes sense. */
+        @Override
+        public void pointAt(Point point) {
+            // Nobody sees the pointer.
+        }
+
         @Override
         public void click(Point point) {
             if (question) {

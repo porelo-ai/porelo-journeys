@@ -11,6 +11,7 @@ import org.fuin.provewalk.core.Timeline;
 import org.fuin.provewalk.surface.intellij.Ide;
 import org.fuin.provewalk.surface.intellij.IdeFailedException;
 import org.fuin.provewalk.surface.intellij.Row;
+import org.fuin.provewalk.surface.intellij.Viewer;
 import org.jspecify.annotations.Nullable;
 
 /** Reviews in the IDE. Porelo's plugin gives its controls fixed names; the views of the IDE itself have none. */
@@ -73,11 +74,14 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
 
     private final Timeline timeline;
 
+    private final Viewer viewer;
+
     private @Nullable Ide open;
 
-    IdeReview(IdeProgram program, Timeline timeline) {
+    IdeReview(IdeProgram program, Timeline timeline, Viewer viewer) {
         this.program = program;
         this.timeline = timeline;
+        this.viewer = viewer;
     }
 
     @Override
@@ -85,9 +89,10 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
         if (open != null) {
             throw new IllegalStateException("The IDE is already open");
         }
-        final Ide ide = program.start(checkout, timeline);
+        final Ide ide = program.start(checkout, timeline, viewer);
         open = ide;
         ide.awaitReady(START_LIMIT);
+        ide.read();
     }
 
     @Override
@@ -99,6 +104,8 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
     public void openReview(Review review) throws Exception {
         final Ide ide = ideWith(review.checkout());
         ide.invokeAction(SHOW_WAITING);
+        ide.await(WAITING, LIMIT);
+        ide.read();
         ide.clickRow(WAITING, LIMIT, "the change of \"" + review.task() + "\"", row -> isChange(row, review));
         ide.await(REVIEW, LIMIT);
         ide.await(HEADER, LIMIT, "names commit " + review.commit(),
@@ -108,6 +115,7 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
         ide.await(DIFFERENCE, LIMIT, "shows what the commit adds to " + review.file(),
                 difference -> review.isIn(difference.text()));
         ide.screenshot("review-of-" + review.task());
+        ide.read();
     }
 
     @Override
@@ -144,6 +152,7 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
             throw new IdeFailedException("Expected the suggested branch " + Review.branch(review.task()) + " but was " + branch);
         }
         ide.screenshot("approval-of-" + review.task());
+        ide.read();
         ide.click(OK, LIMIT);
         ide.awaitGone(OK, LIMIT);
         // It closes by itself once the change was passed on. Another question would mean that it was not.
@@ -163,6 +172,7 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
         ide.clickText(COMMITS, branch, LIMIT);
         ide.await(COMMIT, LIMIT, "names a commit", commit -> HASH.matcher(commit.text()).lookingAt());
         ide.screenshot("branch-" + branch.replace('/', '-'));
+        ide.read();
     }
 
     @Override

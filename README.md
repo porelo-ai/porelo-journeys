@@ -67,6 +67,9 @@ parent POM below.
 ./provewalk run journeys/review-in-intellij.feature
 ```
 
+With `present` instead of `run`, it also records the screen of the IDE as `porelo-journeys/screen.mkv` in the cache folder of
+the account. That needs `ffmpeg`.
+
 It saves pictures in `porelo-journeys/screenshots` in the cache folder of the account. The approval cannot be taken back, so another run needs a new
 change. `clean` for this run removes only what the IDE left; clean the run with the agent as well.
 

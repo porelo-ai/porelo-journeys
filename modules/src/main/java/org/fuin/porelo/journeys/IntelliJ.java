@@ -11,6 +11,7 @@ import org.fuin.provewalk.core.Timeline;
 import org.fuin.provewalk.surface.intellij.Ide;
 import org.fuin.provewalk.surface.intellij.IdeInstallation;
 import org.fuin.provewalk.surface.intellij.RunningIde;
+import org.fuin.provewalk.surface.intellij.Viewer;
 
 /**
  * IntelliJ IDEA as it is installed on the PC, with a configuration of its own for every start.
@@ -42,8 +43,9 @@ record IntelliJ(IdeInstallation installation, Path plugin, Path directory, Path 
     }
 
     @Override
-    public Ide start(Path project, Timeline timeline) throws Exception {
-        return new Ide(RunningIde.start(installation, List.of(plugin), REMEMBERED, project, directory, timeline), timeline, screenshots);
+    public Ide start(Path project, Timeline timeline, Viewer viewer) throws Exception {
+        return new Ide(RunningIde.start(installation, List.of(plugin), REMEMBERED, project, directory, timeline, viewer), timeline,
+                screenshots, viewer);
     }
 
     private static boolean isInstalled(String program) {

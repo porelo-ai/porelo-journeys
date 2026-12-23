@@ -1,5 +1,6 @@
 package org.fuin.porelo.journeys;
 
+import java.time.Duration;
 import java.util.Optional;
 import java.util.function.Function;
 import org.fuin.provewalk.core.Bindings;
@@ -9,6 +10,7 @@ import org.fuin.provewalk.core.Project;
 import org.fuin.provewalk.core.Timeline;
 import org.fuin.provewalk.surface.cli.CommandLine;
 import org.fuin.provewalk.surface.cli.VisibleTerminal;
+import org.fuin.provewalk.surface.intellij.Viewer;
 
 /** Everything Provewalk needs for journeys through Porelo. */
 public final class PoreloProject implements Project {
@@ -86,20 +88,21 @@ public final class PoreloProject implements Project {
 
     @Override
     public Bindings bindings() {
-        return bindings(CommandLine::recordedIn);
+        return bindings(CommandLine::recordedIn, Viewer.NOBODY);
     }
 
     @Override
     public Optional<Presentation> presentation() {
-        return Optional.of(presentation(VisibleTerminal.ofThisProcess(workstation.home(), VisibleTerminal.Pace.VIEWER)));
+        return Optional.of(presentation(VisibleTerminal.ofThisProcess(workstation.home(), VisibleTerminal.Pace.VIEWER),
+                Viewer.of(System.out, workstation.cache().resolve("screen.mkv"), Duration.ofMillis(700), Duration.ofSeconds(4))));
     }
 
-    Presentation presentation(VisibleTerminal terminal) {
-        return new Presentation(bindings(timeline -> CommandLine.recordedIn(timeline).visibleIn(terminal)),
+    Presentation presentation(VisibleTerminal terminal, Viewer viewer) {
+        return new Presentation(bindings(timeline -> CommandLine.recordedIn(timeline).visibleIn(terminal), viewer),
                 new Scenes(terminal, workstation));
     }
 
-    private Bindings bindings(Function<Timeline, CommandLine> commandLine) {
+    private Bindings bindings(Function<Timeline, CommandLine> commandLine, Viewer viewer) {
         final Git git = new Git();
         final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation));
         return Bindings.builder()
@@ -111,7 +114,7 @@ public final class PoreloProject implements Project {
                 .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
                 .surface("cli", InstallationSurface.class,
                         timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
-                .surface("ide", ReviewSurface.class, timeline -> new IdeReview(ide, timeline))
+                .surface("ide", ReviewSurface.class, timeline -> new IdeReview(ide, timeline, viewer))
                 .cleaner(IDE, name -> cleanup.removeIde())
                 .cleaner(IDE_SETTINGS, cleanup::removeIdeSettings)
                 .cleaner(ORIGIN, cleanup::removeOrigin)
