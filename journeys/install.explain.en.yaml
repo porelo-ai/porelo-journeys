@@ -1,0 +1,38 @@
+journey: install
+title: Install Porelo on a PC that already runs Claude Code
+steps:
+  - step: a PC on which Claude Code is signed in with "an API key" and Porelo is not installed
+    bubble: Claude Code already runs here
+    speech: >
+      Claude Code already runs on this PC, signed in with an API key. Until now it works directly on our computer, with
+      our files and our key. With Porelo, it gets a container of its own, and we decide what comes out of it.
+  - step: the person adds the package source on cli
+    bubble: Add Porelo's package source
+    speech: >
+      First, we tell Ubuntu where to find Porelo. We download the key that signs its packages and compare its
+      fingerprint. From this source, Ubuntu now accepts only packages signed with it.
+  - step: the person installs "porelo*" on cli
+    bubble: Install everything at once
+    speech: >
+      One command installs everything. The asterisk stands for all of Porelo's packages, including the ones for Claude
+      Code and for Maven. This takes about a minute, so we skip ahead.
+  - step: the person sets up the account on cli
+    bubble: The vault keeps your keys
+    speech: >
+      Now we set up our account, and Porelo creates the vault. That is an encrypted store on our own PC for keys and
+      sign-ins. We choose a passphrase that opens it, and we remember it well, because nobody can recover it.
+  - step: the person checks the PC on cli
+    bubble: Green is fine
+    speech: >
+      Porelo doctor checks whether everything is in place. The network block is still unknown, because it can only be
+      tested after the first task. KeePassXC is not installed either; we need it later, for a project with its own SSH
+      key.
+  - step: the person takes the sign-in of "claude" into the vault on cli
+    bubble: Copy the key into the vault
+    speech: >
+      Claude Code already has a key, so we copy it into the vault. Later, the agent in the container never sees this
+      key. It gets a stand-in that is valid for one task only, and Porelo swaps it for the real key on the way out.
+  - step: the environment is ready
+    bubble: Ready for the first task
+    speech: >
+      That's it. Porelo is installed, and the vault holds our key. Next, we give the agent its first task.
