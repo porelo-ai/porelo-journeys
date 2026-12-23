@@ -26,9 +26,8 @@ steps:
   - step: the person checks the PC on cli
     bubble: Green is fine
     speech: >
-      With Porelo doctor, you check whether everything is ready. You can ignore the warnings about the network block and
-      KeePassXC for now. One will sort itself out in a moment, and the other we only need later, for a project with its
-      own SSH key.
+      With Porelo doctor, you check whether everything is ready. You can ignore the warning about the network block for
+      now, it goes away with the first task. We only need KeePassXC later, for a project with its own SSH key.
   - step: the person takes the sign-in of "claude" into the vault on cli
     bubble: Copy the key into the vault
     speech: >

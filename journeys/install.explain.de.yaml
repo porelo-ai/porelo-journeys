@@ -27,9 +27,9 @@ steps:
   - step: the person checks the PC on cli
     bubble: Grün heißt in Ordnung
     speech: >
-      Mit dem Porelo doctor prüfst Du, ob alles bereit ist. Die Warnungen zur Netzwerksperre und zu KeePassXC kannst Du
-      erst mal ignorieren. Das eine erledigt sich gleich von alleine, das andere brauchen wir erst später, für ein
-      Projekt mit eigenem SSH-Schlüssel.
+      Mit dem Porelo doctor prüfst Du, ob alles bereit ist. Die Warnung zur Netzwerksperre kannst Du erst mal
+      ignorieren, sie erledigt sich mit dem ersten Task. KeePassXC brauchen wir erst später, für ein Projekt mit
+      eigenem SSH-Schlüssel.
   - step: the person takes the sign-in of "claude" into the vault on cli
     bubble: Den Schlüssel in den Vault kopieren
     speech: >
