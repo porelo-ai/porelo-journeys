@@ -69,6 +69,7 @@ steps:
   - step: the change of "background" waits at the gate
     bubble: Du entscheidest, was übernommen wird
     speech: >
-      Auch diese Änderung wartet am Gate. Mit Konsole arbeitest Du direkt mit dem Agenten zusammen.
+      Am Gate warten jetzt zwei Änderungen. Die erste kommt vom Task mit der Konsole. Er läuft noch, und ich habe
+      seine Änderung noch nicht freigegeben. Die zweite ist gerade dazugekommen. Mit Konsole arbeitest Du direkt mit dem Agenten zusammen.
       Unbeaufsichtigt gibst Du ihm eine Aufgabe und schaust später nach dem Ergebnis. In beiden Fällen
       entscheidest Du, was in Dein Repository kommt.

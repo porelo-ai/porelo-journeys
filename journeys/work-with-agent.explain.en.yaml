@@ -67,5 +67,7 @@ steps:
   - step: the change of "background" waits at the gate
     bubble: You decide what gets in
     speech: >
-      This change waits at the gate, too. With the console, you work together with the agent. Unattended, you give
-      it a task and look at the result later. Either way, you decide what gets into your repository.
+      Two changes are waiting at the gate now. The first one comes from the task with the console. It is still
+      running, and I have not approved its change yet. The second one has just been added. With the console, you
+      work together with the agent. Unattended, you give it a task and look at the result later. Either way, you
+      decide what gets into your repository.
