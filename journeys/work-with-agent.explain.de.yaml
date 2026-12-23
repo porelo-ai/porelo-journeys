@@ -23,6 +23,12 @@ steps:
       die ich einfach annehme. Beim ersten Mal wird dann der Container gebaut, das spulen wir vor. Danach siehst
       Du die gewohnte Konsole von Claude Code.
   - step: 'the person asks the agent of "console" on cli: "What does this project do? Answer in two sentences."'
+    before:
+      bubble: Der Warnhinweis ist Absicht
+      speech: >
+        Nicht erschrecken: Der Warnhinweis hier oben ist Absicht. Porelo stellt Claude Code so ein, dass es ohne
+        Rückfragen arbeitet, sogar wenn es Dateien löscht. Direkt auf meinem Rechner wäre das gefährlich. Im
+        Container kann es aber nur seine eigene Kopie des Projekts treffen, nicht meine Dateien.
     bubble: Fragen wie gewohnt
     speech: >
       Hier arbeitest Du mit Claude Code, wie Du es kennst. Ich frage einfach mal, was das Projekt macht.
@@ -37,8 +43,8 @@ steps:
   - step: 'the person asks the agent of "console" on cli: "Add a method abbreviate to Utils4J that shortens a text to a maximum length and ends it with three dots. Add tests, run them, then commit and push."'
     bubble: Eine echte Aufgabe
     speech: >
-      Nun eine richtige Aufgabe: eine neue Methode, mit Tests, Commit und Push. Claude Code muss dabei nicht bei
-      jedem Schritt um Erlaubnis fragen, denn es arbeitet ja nur in seinem Container.
+      Nun eine richtige Aufgabe: eine neue Methode, mit Tests, Commit und Push. Jetzt zahlt sich aus, dass Claude
+      Code nicht bei jedem Schritt um Erlaubnis fragen muss.
   - step: the person leaves the console of "console" on cli
     bubble: Konsole verlassen, der Task läuft weiter
     speech: >

@@ -22,6 +22,12 @@ steps:
       Now I start a task. Porelo looks at the project and proposes a suitable setup, which I simply accept. The
       first time, the container is built, so we skip ahead. After that, you see Claude Code's usual console.
   - step: 'the person asks the agent of "console" on cli: "What does this project do? Answer in two sentences."'
+    before:
+      bubble: The warning is intended
+      speech: >
+        Don't be alarmed: the warning at the top is intended. Porelo sets up Claude Code so that it works without
+        asking, even when it deletes files. Directly on my computer, that would be dangerous. In the container, it
+        can only affect its own copy of the project, not my files.
     bubble: Ask as usual
     speech: >
       Here you work with Claude Code the way you know it. I simply ask what the project does.
@@ -36,8 +42,8 @@ steps:
   - step: 'the person asks the agent of "console" on cli: "Add a method abbreviate to Utils4J that shortens a text to a maximum length and ends it with three dots. Add tests, run them, then commit and push."'
     bubble: A real task
     speech: >
-      Now a proper task: a new method, with tests, a commit, and a push. Claude Code does not have to ask for
-      permission at every step, because it only works in its container.
+      Now a proper task: a new method, with tests, a commit, and a push. This is where it pays off that Claude
+      Code does not have to ask for permission at every step.
   - step: the person leaves the console of "console" on cli
     bubble: Leave the console, the task goes on
     speech: >
