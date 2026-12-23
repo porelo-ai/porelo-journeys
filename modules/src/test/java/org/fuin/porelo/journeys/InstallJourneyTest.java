@@ -44,7 +44,8 @@ class InstallJourneyTest {
             try (InputStream in = getClass().getResourceAsStream("/fake/" + program)) {
                 Files.write(bin.resolve(program), in.readAllBytes());
             }
-            assertThat(bin.resolve(program).toFile().setExecutable(true)).isTrue();
+            assertThat(bin.resolve(program).toFile().setExecutable(true)).as("the small program can be started")
+                    .isTrue();
         }
         final Path source = fake.resolve("porelo.list");
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"), source,
@@ -59,8 +60,8 @@ class InstallJourneyTest {
     void leavesAnAccountThatIsReadyForTheFirstTask() throws Exception {
         final RunResult result = run();
 
-        assertThat(result.stop()).isEmpty();
-        assertThat(result.passed()).hasSize(7);
+        assertThat(result.stop()).as("the account is ready").isEmpty();
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(7);
     }
 
     @Test
@@ -68,15 +69,16 @@ class InstallJourneyTest {
         final RunResult result = run();
 
         final String passphrase = Files.readString(workstation.passphrase());
-        assertThat(passphrase).hasSize(24);
-        assertThat(Files.getPosixFilePermissions(workstation.passphrase())).hasSize(2);
-        assertThat(Files.readString(result.files().timeline())).contains("(secret)")
+        assertThat(passphrase).as("long enough for a test vault").hasSize(24);
+        assertThat(Files.getPosixFilePermissions(workstation.passphrase())).as("only the owner may read and write")
+                .hasSize(2);
+        assertThat(Files.readString(result.files().timeline())).as("the timeline").contains("(secret)")
                 .doesNotContain(passphrase, "key-of-the-person");
     }
 
     @Test
     void refusesAPcThatAlreadyHasPorelo() throws Exception {
-        assertThat(run().stop()).isEmpty();
+        assertThat(run().stop()).as("the first installation").isEmpty();
 
         assertStop(run(), "pc-without-porelo", Phase.OUTCOME, "installed packages of Porelo: expected [] but was [porelo,");
     }
@@ -118,7 +120,7 @@ class InstallJourneyTest {
                 "sign-in of Claude Code: expected Optional[an API key] but was Optional[a subscription]");
         journey = Files.writeString(fake.resolve("install.feature"),
                 Files.readString(JOURNEY).replace("\"an API key\"", "\"a subscription\""));
-        assertThat(run().stop()).isEmpty();
+        assertThat(run().stop()).as("the journey that names the subscription").isEmpty();
     }
 
     @Test
@@ -149,10 +151,11 @@ class InstallJourneyTest {
                 StandardCharsets.UTF_8)) {
             final Presentation presentation = project.presentation(new VisibleTerminal(out,
                     Redirect.appendTo(screen.toFile()), workstation.home(), VisibleTerminal.Pace.NONE));
-            assertThat(play(presentation.bindings(), presentation.scenes()).stop()).isEmpty();
+            assertThat(play(presentation.bindings(), presentation.scenes()).stop()).as("the presentation").isEmpty();
         }
 
-        assertThat(Files.readString(screen)).containsSubsequence("$\u001b[0m echo source | tee ", "apt install 'porelo*'\n",
+        assertThat(Files.readString(screen)).as("what is typed and answered")
+                .containsSubsequence("$\u001b[0m echo source | tee ", "apt install 'porelo*'\n",
                 "Continue? [Y/n] y\r\n", "porelo setup\n", "New vault passphrase again:", "Ready:",
                 "porelo doctor\n", "porelo vault import claude\n", "imported")
                 .doesNotContain(Files.readString(workstation.passphrase()));
@@ -169,8 +172,8 @@ class InstallJourneyTest {
 
     private static void assertStop(RunResult result, String module, Phase phase, String reason) {
         final RunResult.Stop stop = result.stop().orElseThrow();
-        assertThat(stop.call().moduleId()).isEqualTo(module);
-        assertThat(stop.phase()).isEqualTo(phase);
-        assertThat(stop.reason()).contains(reason);
+        assertThat(stop.call().moduleId()).as("where it stopped").isEqualTo(module);
+        assertThat(stop.phase()).as("in which phase it stopped").isEqualTo(phase);
+        assertThat(stop.reason()).as("why it stopped").contains(reason);
     }
 }

@@ -82,7 +82,7 @@ class WorkWithAgentJourneyTest {
     private static void git(Path directory, String... arguments) throws Exception {
         final List<String> words = new ArrayList<>(List.of("git", "-C", directory.toString()));
         words.addAll(List.of(arguments));
-        assertThat(new ProcessBuilder(words).inheritIO().start().waitFor()).isZero();
+        assertThat(new ProcessBuilder(words).inheritIO().start().waitFor()).as("git worked").isZero();
     }
 
     /** The real journey with the example of this test. */
@@ -95,14 +95,16 @@ class WorkWithAgentJourneyTest {
     void changeWaitsAtTheGateAndTouchesNothingElse() throws Exception {
         final RunResult result = run();
 
-        assertThat(result.stop()).isEmpty();
-        assertThat(result.passed()).hasSize(13);
+        assertThat(result.stop()).as("both changes wait").isEmpty();
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(13);
         final List<Checkpoint.Completed> completed = result.files().readCheckpoint().completed();
         final String initial = completed.get(1).results().get("tool.initialCommit");
         final String waiting = new Git().ref(workstation.mirror("tool"), "refs/porelo/incoming/console").orElseThrow();
-        assertThat(new Git().descends(workstation.mirror("tool"), initial, waiting)).isTrue();
-        assertThat(new Git().descends(workstation.mirror("tool"), waiting, initial)).isFalse();
-        assertThat(Files.readString(result.files().timeline())).contains(
+        assertThat(new Git().descends(workstation.mirror("tool"), initial, waiting))
+                .as("the change builds on the person's commit")
+                .isTrue();
+        assertThat(new Git().descends(workstation.mirror("tool"), waiting, initial)).as("there is a change").isFalse();
+        assertThat(Files.readString(result.files().timeline())).as("what the person typed").contains(
                 "\"task\",\"start\",\"console\",\"--agent\",\"claude\"", "\"text\":\"What does this project do?");
     }
 
@@ -172,12 +174,12 @@ class WorkWithAgentJourneyTest {
 
         given("adapter-refused");
         assertStop(run(), "environment-is-ready", Phase.OUTCOME, "Porelo recognizes Maven projects: does not hold");
-        assertThat(workstation.checkout("tool")).doesNotExist();
+        assertThat(workstation.checkout("tool")).as("nothing was cloned").doesNotExist();
     }
 
     @Test
     void refusesLeftoversOfAnEarlierRun() throws Exception {
-        assertThat(run().stop()).isEmpty();
+        assertThat(run().stop()).as("the first run").isEmpty();
 
         assertStop(run(), "environment-is-ready", Phase.OUTCOME, "tasks of this account: expected [] but was [Task[");
     }
@@ -221,7 +223,7 @@ class WorkWithAgentJourneyTest {
     void acceptsATaskThatDeclaresItsWorkDone() throws Exception {
         given("declares-done");
 
-        assertThat(run().stop()).isEmpty();
+        assertThat(run().stop()).as("a declared end is an end").isEmpty();
     }
 
     @Test
@@ -237,9 +239,10 @@ class WorkWithAgentJourneyTest {
                 "HEAD:refs/porelo/incoming/console").start().waitFor();
         final RunResult result = runner(project).resume(journey, stopped.files());
 
-        assertThat(result.stop()).isEmpty();
-        assertThat(result.resumed()).isTrue();
-        assertThat(Files.readAllLines(fake.resolve("starts"))).containsExactly("console", "background");
+        assertThat(result.stop()).as("the change came late").isEmpty();
+        assertThat(result.resumed()).as("not a clean run").isTrue();
+        assertThat(Files.readAllLines(fake.resolve("starts"))).as("no task was started twice")
+                .containsExactly("console", "background");
     }
 
     @Test
@@ -256,8 +259,8 @@ class WorkWithAgentJourneyTest {
                     .run(journey).get(0);
         }
 
-        assertThat(result.stop()).isEmpty();
-        assertThat(Files.readString(screen)).containsSubsequence(
+        assertThat(result.stop()).as("the presentation").isEmpty();
+        assertThat(Files.readString(screen)).as("what is typed and answered").containsSubsequence(
                 "cd ~/tool\n", "ls\n", "pom.xml\n",
                 "cat Documents/private-notes.txt\n", "red kayak",
                 "task start console --agent claude --model claude-haiku-5-5 --clearance=deny\n",
@@ -278,11 +281,11 @@ class WorkWithAgentJourneyTest {
 
         runner(new PoreloProject(workstation, example, Installer.APT)).clean(result.files());
 
-        assertThat(fake.resolve("tasks")).isEmptyDirectory();
-        assertThat(workstation.home().resolve("Documents/private-notes.txt")).doesNotExist();
-        assertThat(workstation.mirror("tool")).doesNotExist();
-        assertThat(workstation.checkout("tool")).doesNotExist();
-        assertThat(workstation.origin("tool")).doesNotExist();
+        assertThat(fake.resolve("tasks")).as("no task is left").isEmptyDirectory();
+        assertThat(workstation.home().resolve("Documents/private-notes.txt")).as("the private file").doesNotExist();
+        assertThat(workstation.mirror("tool")).as("the mirror at the gate").doesNotExist();
+        assertThat(workstation.checkout("tool")).as("the checkout").doesNotExist();
+        assertThat(workstation.origin("tool")).as("the origin").doesNotExist();
     }
 
     private Runner runner(PoreloProject project) {
@@ -304,14 +307,14 @@ class WorkWithAgentJourneyTest {
         try (InputStream in = getClass().getResourceAsStream("/fake/" + program)) {
             Files.write(file, in.readAllBytes());
         }
-        assertThat(file.toFile().setExecutable(true)).isTrue();
+        assertThat(file.toFile().setExecutable(true)).as("the small program can be started").isTrue();
         return file.toString();
     }
 
     private static void assertStop(RunResult result, String module, Phase phase, String reason) {
         final RunResult.Stop stop = result.stop().orElseThrow();
-        assertThat(stop.call().moduleId()).isEqualTo(module);
-        assertThat(stop.phase()).isEqualTo(phase);
-        assertThat(stop.reason()).contains(reason);
+        assertThat(stop.call().moduleId()).as("where it stopped").isEqualTo(module);
+        assertThat(stop.phase()).as("in which phase it stopped").isEqualTo(phase);
+        assertThat(stop.reason()).as("why it stopped").contains(reason);
     }
 }

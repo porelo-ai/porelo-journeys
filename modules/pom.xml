@@ -67,6 +67,17 @@
 
         <plugins>
 
+            <!-- The Git settings of the person who builds must not change what the tests see. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <GIT_CONFIG_GLOBAL>/dev/null</GIT_CONFIG_GLOBAL>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+
             <!-- Everything the provewalk script needs lies in target/lib. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

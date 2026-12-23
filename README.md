@@ -20,7 +20,8 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 | Path | Content |
 |---|---|
 | `journeys/` | Feature files |
-| `modules/` | Modules, surfaces, and readers |
+| [`modules/`](modules/README.md) | Modules, surfaces, and readers |
+| [`doc/pilot.md`](doc/pilot.md) | The pilot in five stages: from a command line test to a narrated video |
 
 ## Building
 
