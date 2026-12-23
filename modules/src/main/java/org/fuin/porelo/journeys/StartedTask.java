@@ -12,8 +12,8 @@ import org.fuin.provewalk.core.Outcome;
 /** What the ways to start a task have in common. */
 final class StartedTask {
 
-    /** The setup Porelo writes into the checkout, for the person to commit. */
-    static final String SETUP = "porelo.yml";
+    /** The only change in the checkout, as Git names it: the setup that Porelo writes there, for the person to commit. */
+    static final String SETUP_ADDED = "?? porelo.yml";
 
     private final Workstation workstation;
 
@@ -60,7 +60,7 @@ final class StartedTask {
                                 .map(Porelo.Task::repository)))
                 .and(Outcome.temporary(Condition.equal("Java version in the container", Optional.of(example.java()),
                         () -> context.reader(TaskContainer.class).java(task))))
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", "?? " + SETUP,
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", SETUP_ADDED,
                         () -> context.reader(Git.class).changes(checkout(context)))))
                 .and(Outcome.lasting(
                         Condition.equal("repositories in default", List.of(repository), porelo::repositories)));

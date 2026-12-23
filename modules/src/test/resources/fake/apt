@@ -5,11 +5,14 @@ FAKE=$(cd "$(dirname "$0")/.." && pwd)
 case "$1" in
 list)
     if [ -e "$FAKE/list-broken" ]; then echo "dpkg-query: error: the database is locked" >&2; exit 2; fi
+    if [ -e "$FAKE/half-installed" ]; then echo "porelo installed"; exit 0; fi
     if [ -e "$FAKE/bin/porelo" ]; then printf 'porelo installed\nporelo-agent-claude installed\nporelo-ecosystem-maven installed\nporelo-mcp deinstall\n'; fi ;;
 install)
     printf 'Installing: %s\nContinue? [Y/n] ' "$2"
     read -r answer
     [ "$answer" = y ] || exit 1
+    if [ -e "$FAKE/connection-breaks" ]; then touch "$FAKE/half-installed"; echo "E: Failed to fetch" >&2; exit 100; fi
+    rm -f "$FAKE/half-installed"
     cp "$FAKE/bin/new-porelo" "$FAKE/bin/porelo" ;;
 *) echo "fake apt: unexpected: $*" >&2; exit 64 ;;
 esac

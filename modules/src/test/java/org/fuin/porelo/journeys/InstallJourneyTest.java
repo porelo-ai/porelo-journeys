@@ -89,6 +89,19 @@ class InstallJourneyTest {
     }
 
     @Test
+    void resumesAnInstallationThatBrokeHalfway() throws Exception {
+        Files.createFile(fake.resolve("connection-breaks"));
+        final RunResult stopped = run();
+        assertStop(stopped, "install-porelo", Phase.ACTION, "E: Failed to fetch");
+        Files.delete(fake.resolve("connection-breaks"));
+
+        final RunResult result = new Runner(project.bindings(), fake.resolve("runs"), RunListener.NONE)
+                .resume(new JourneyReader(project.modules(), project.bindings()).read(journey), stopped.files());
+
+        assertThat(result.stop()).as("the package manager installs what is still missing").isEmpty();
+    }
+
+    @Test
     void refusesAPcOnWhichClaudeCodeIsNotSignedIn() throws Exception {
         Files.writeString(workstation.home().resolve(".claude.json"), "{\"hasCompletedOnboarding\":true}");
 

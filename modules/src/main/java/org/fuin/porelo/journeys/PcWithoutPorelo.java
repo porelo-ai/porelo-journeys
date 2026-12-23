@@ -64,7 +64,7 @@ final class PcWithoutPorelo implements Module {
     private static void write(Path file) throws IOException {
         final byte[] random = new byte[12];
         new SecureRandom().nextBytes(random);
-        Files.createDirectories(file.resolve(".."));
+        Workstation.createDirectoryOf(file);
         Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
         Files.writeString(file, HexFormat.of().formatHex(random));
     }

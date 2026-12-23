@@ -25,7 +25,7 @@ final class StartUnattended implements Module {
 
     @Override
     public Entry entry(Context context) {
-        return started.entry(context, "?? " + StartedTask.SETUP);
+        return started.entry(context, StartedTask.SETUP_ADDED);
     }
 
     @Override

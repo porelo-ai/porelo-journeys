@@ -16,7 +16,7 @@ final class InstallPorelo implements Module {
     /** What a first task with Claude Code in a Maven project needs. */
     private static final List<String> NEEDED = List.of("porelo", "porelo-agent-claude", "porelo-ecosystem-maven");
 
-    /** The package manager itself skips what is already installed. */
+    /** The package manager skips what an installation that broke halfway has already brought. */
     @Override
     public boolean repeatable() {
         return true;
@@ -24,8 +24,8 @@ final class InstallPorelo implements Module {
 
     @Override
     public Entry entry(Context context) {
-        return Entry.require(Condition.equal("installed packages of Porelo", List.of(),
-                () -> context.reader(Pc.class).packages()));
+        final Pc pc = context.reader(Pc.class);
+        return Entry.require("a package that a first task needs is missing", () -> !installed(pc).equals(NEEDED));
     }
 
     @Override
@@ -37,6 +37,10 @@ final class InstallPorelo implements Module {
     public Outcome outcome(Context context) {
         final Pc pc = context.reader(Pc.class);
         return Outcome.lasting(Condition.equal("installed packages that a first task needs", NEEDED,
-                () -> pc.packages().stream().filter(NEEDED::contains).toList()));
+                () -> installed(pc)));
+    }
+
+    private static List<String> installed(Pc pc) throws Exception {
+        return pc.packages().stream().filter(NEEDED::contains).toList();
     }
 }

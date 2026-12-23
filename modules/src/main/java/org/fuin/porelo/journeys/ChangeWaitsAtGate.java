@@ -55,27 +55,32 @@ final class ChangeWaitsAtGate implements Module {
                         () -> git.descends(mirror, initial, gate.waiting(repository, task).orElseThrow())))
                 // How the agent solves the request is its own choice, but the class and its test are part of it.
                 .and(Outcome.temporary(Condition.equal("Java files of the request that the waiting commit changes",
-                        example.changed(), () -> changed(git, mirror, initial, gate.waiting(repository, task), true))))
+                        example.changed(), () -> requested(changed(git, mirror, initial, gate.waiting(repository, task))))))
                 .and(Outcome.temporary(Condition.equal("files the request does not ask for that the waiting commit changes", Set.of(),
-                        () -> changed(git, mirror, initial, gate.waiting(repository, task), false))))
+                        () -> unasked(changed(git, mirror, initial, gate.waiting(repository, task))))))
                 .and(Outcome.temporary("the tests of the request passed in the container",
                         () -> context.reader(TaskContainer.class).tests(task, example.testClass())
                                 .filter(tests -> tests.tests() > 0 && tests.failed() == 0).isPresent()))
                 .and(Outcome.lasting(Condition.equal("commit in the checkout", initial, () -> git.head(checkout))))
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", "?? " + StartedTask.SETUP,
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", StartedTask.SETUP_ADDED,
                         () -> git.changes(checkout))))
                 .and(Outcome.temporary(Condition.equal("branches in the origin",
                         Map.of("refs/heads/main", initial),
                         () -> git.branches(workstation.origin(repository)))));
     }
 
-    /** Changed files that belong to the request, or those that it does not ask for. */
-    private Set<String> changed(Git git, Path mirror, String initial, Optional<String> waiting, boolean expected)
-            throws Exception {
-        return git.changedFiles(mirror, initial, waiting.orElseThrow()).stream()
-                .filter(file -> expected
-                        ? example.changed().contains(file)
-                        : !file.startsWith("src/") && !Example.DESCRIPTIONS.contains(file))
+    private static Set<String> changed(Git git, Path mirror, String initial, Optional<String> waiting) throws Exception {
+        return git.changedFiles(mirror, initial, waiting.orElseThrow());
+    }
+
+    /** Files that belong to the request. */
+    private Set<String> requested(Set<String> changed) {
+        return changed.stream().filter(example.changed()::contains).collect(Collectors.toSet());
+    }
+
+    /** Files that have nothing to do with the request. */
+    private static Set<String> unasked(Set<String> changed) {
+        return changed.stream().filter(file -> !file.startsWith("src/") && !Example.DESCRIPTIONS.contains(file))
                 .collect(Collectors.toSet());
     }
 }

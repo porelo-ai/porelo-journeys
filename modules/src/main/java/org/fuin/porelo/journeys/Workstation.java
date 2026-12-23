@@ -1,7 +1,9 @@
 package org.fuin.porelo.journeys;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Optional;
 import org.fuin.provewalk.surface.cli.Command;
 
@@ -26,6 +28,11 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
                 .map(Path::of).orElse(home.resolve(".local/share"));
         return new Workstation(home, data.resolve("porelo"),
                 Path.of("/etc/apt/sources.list.d/porelo.list"), "porelo", "podman");
+    }
+
+    /** Creates the directory in which a file will lie. */
+    static void createDirectoryOf(Path file) throws IOException {
+        Files.createDirectories(Objects.requireNonNull(file.getParent(), "The file system itself is no file"));
     }
 
     /** Where the person works on a repository. */

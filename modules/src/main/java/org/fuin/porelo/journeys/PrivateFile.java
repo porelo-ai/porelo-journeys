@@ -38,7 +38,7 @@ final class PrivateFile implements Module {
     public void act(Context context) throws Exception {
         context.creates(PoreloProject.PRIVATE_FILE, context.value("file"));
         final Path file = file(context);
-        Files.createDirectories(file.resolveSibling("."));
+        Workstation.createDirectoryOf(file);
         Files.writeString(file, CONTENT + "\n");
     }
 

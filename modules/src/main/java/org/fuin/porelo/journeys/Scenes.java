@@ -3,9 +3,11 @@ package org.fuin.porelo.journeys;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Objects;
 import org.fuin.provewalk.core.Call;
 import org.fuin.provewalk.core.Journey;
+import org.fuin.provewalk.core.Module;
 import org.fuin.provewalk.core.RunListener;
 import org.fuin.provewalk.core.Variant;
 import org.fuin.provewalk.surface.cli.Command;
@@ -18,7 +20,7 @@ final class Scenes implements RunListener {
 
     @FunctionalInterface
     private interface Scene {
-        void show() throws IOException, InterruptedException, CommandFailedException;
+        void show(Call call) throws IOException, InterruptedException, CommandFailedException;
     }
 
     private final VisibleTerminal terminal;
@@ -26,6 +28,14 @@ final class Scenes implements RunListener {
     private final CommandLine commandLine;
 
     private final Workstation workstation;
+
+    /** What the viewer sees after a module has passed. Most modules show enough while they act. */
+    private final Map<Class<? extends Module>, Scene> scenes = Map.of(
+            ExistingRepository.class, this::checkout,
+            PrivateFile.class, this::privateFile,
+            AskAgent.class, this::answer,
+            LeaveConsole.class, this::runningTasks,
+            ChangeWaitsAtGate.class, this::waitingChange);
 
     Scenes(VisibleTerminal terminal, Workstation workstation) {
         this.terminal = terminal;
@@ -40,28 +50,45 @@ final class Scenes implements RunListener {
 
     @Override
     public void modulePassed(Call call, Duration duration) {
-        if (call.module() instanceof ExistingRepository) {
-            play(() -> commandLine.run(Command.of("ls")
-                    .in(workstation.checkout(Objects.requireNonNull(call.values().get("repository"))))).orThrow());
-        } else if (call.module() instanceof PrivateFile) {
-            play(() -> commandLine.run(Command.of("cat", Objects.requireNonNull(call.values().get("file")))
-                    .in(workstation.home())).orThrow());
-        } else if (call.module() instanceof AskAgent) {
-            play(terminal::read);
-        } else if (call.module() instanceof LeaveConsole) {
-            play(() -> commandLine.run(workstation.poreloCommand("task", "list")).orThrow());
-        } else if (call.module() instanceof ChangeWaitsAtGate) {
-            play(() -> {
-                commandLine.run(workstation.poreloCommand("gate", "pending")).orThrow();
-                commandLine.run(Command.of("git", "status")).orThrow();
-            });
+        final Scene scene = scenes.get(call.module().getClass());
+        if (scene != null) {
+            play(scene, call);
         }
     }
 
+    private void checkout(Call call) throws IOException, InterruptedException, CommandFailedException {
+        show(Command.of("ls").in(workstation.checkout(value(call, "repository"))));
+    }
+
+    private void privateFile(Call call) throws IOException, InterruptedException, CommandFailedException {
+        show(Command.of("cat", value(call, "file")).in(workstation.home()));
+    }
+
+    private void answer(Call call) throws InterruptedException {
+        terminal.read();
+    }
+
+    private void runningTasks(Call call) throws IOException, InterruptedException, CommandFailedException {
+        show(workstation.poreloCommand("task", "list"));
+    }
+
+    private void waitingChange(Call call) throws IOException, InterruptedException, CommandFailedException {
+        show(workstation.poreloCommand("gate", "pending"));
+        show(Command.of("git", "status"));
+    }
+
+    private void show(Command command) throws IOException, InterruptedException, CommandFailedException {
+        commandLine.run(command).orThrow();
+    }
+
+    private static String value(Call call, String parameter) {
+        return Objects.requireNonNull(call.values().get(parameter), parameter);
+    }
+
     /** A scene that fails ends the presentation: what the viewer sees would no longer be true. */
-    private static void play(Scene scene) {
+    private static void play(Scene scene, Call call) {
         try {
-            scene.show();
+            scene.show(call);
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         } catch (InterruptedException ex) {

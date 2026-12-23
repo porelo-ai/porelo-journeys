@@ -61,7 +61,7 @@ class WorkWithAgentJourneyTest {
         final Path source = Files.createDirectory(fake.resolve("source"));
         git(source, "init", "--quiet", "--initial-branch=main");
         for (final String file : List.of("pom.xml", "CHANGELOG.md", MAIN, TEST)) {
-            Files.createDirectories(source.resolve(file).resolve(".."));
+            Workstation.createDirectoryOf(source.resolve(file));
             Files.writeString(source.resolve(file), "first\n");
         }
         git(source, "add", "--all");
