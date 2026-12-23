@@ -41,7 +41,7 @@ final class Scenes implements RunListener {
     @Override
     public void modulePassed(Call call, Duration duration) {
         if (call.module() instanceof ExistingRepository) {
-            play(() -> commandLine.run(Command.of("git", "ls-files")
+            play(() -> commandLine.run(Command.of("ls")
                     .in(workstation.checkout(Objects.requireNonNull(call.values().get("repository"))))).orThrow());
         } else if (call.module() instanceof ChangeWaitsAtGate) {
             play(() -> {

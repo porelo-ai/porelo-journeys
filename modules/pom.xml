@@ -65,19 +65,6 @@
 
     <build>
 
-        <resources>
-            <resource>
-                <directory>src/main/resources</directory>
-            </resource>
-            <resource>
-                <directory>../examples</directory>
-                <targetPath>examples</targetPath>
-                <excludes>
-                    <exclude>*/target/**</exclude>
-                </excludes>
-            </resource>
-        </resources>
-
         <plugins>
 
             <!-- Everything the provewalk script needs lies in target/lib. -->

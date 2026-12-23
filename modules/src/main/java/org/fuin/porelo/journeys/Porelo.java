@@ -61,6 +61,16 @@ public final class Porelo {
         return false;
     }
 
+    /** Whether an adapter that recognizes projects of this build tool is installed and accepted by Porelo. */
+    boolean recognizes(String buildTool) throws IOException, InterruptedException, CommandFailedException {
+        for (final JsonNode entry : required(json("ecosystems", "--json"), "ecosystems")) {
+            if (required(entry, "name").asText().equals(buildTool)) {
+                return required(entry, "refusal").isNull();
+            }
+        }
+        return false;
+    }
+
     /** All tasks of this account, running or not. */
     List<Task> tasks() throws IOException, InterruptedException, CommandFailedException {
         final List<Task> tasks = new ArrayList<>();

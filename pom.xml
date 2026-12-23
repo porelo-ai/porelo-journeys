@@ -36,8 +36,6 @@
     </issueManagement>
 
     <modules>
-        <!-- Stands alone on purpose: it plays an existing project that knows nothing of this repository. -->
-        <module>examples/greeting</module>
         <module>modules</module>
     </modules>
 

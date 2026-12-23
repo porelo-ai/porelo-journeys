@@ -44,6 +44,7 @@ final class EnvironmentIsReady implements Module {
                 .and(Outcome.lasting("the vault is open", porelo::vaultIsOpen))
                 .and(Outcome.lasting("agent \"" + AGENT + "\" is installed and signed in",
                         () -> porelo.agentIsSignedIn(AGENT)))
+                .and(Outcome.lasting("Porelo recognizes Maven projects", () -> porelo.recognizes("maven")))
                 .and(Outcome.temporary(Condition.equal("tasks of this account", List.of(), porelo::tasks)))
                 .and(Outcome.temporary(
                         Condition.equal("repositories in default", List.of(), porelo::repositories)))

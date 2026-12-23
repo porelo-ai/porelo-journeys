@@ -1,0 +1,13 @@
+#!/bin/sh
+# Plays the container of the task "work".
+set -eu
+FAKE=$(cd "$(dirname "$0")/.." && pwd)
+case "$*" in
+"exec porelo-default_work java -version") echo 'openjdk version "25.0.5" 2026-10-20' >&2 ;;
+"exec porelo-default_work cat /workspace/target/surefire-reports/TEST-com.example.ToolTest.xml")
+    if [ -e "$FAKE/no-tests" ]; then echo "cat: No such file or directory" >&2; exit 1; fi
+    failures=0
+    if [ -e "$FAKE/red-tests" ]; then failures=1; fi
+    printf '<?xml version="1.0"?>\n<testsuite name="com.example.ToolTest" time="0.1" tests="3" errors="0" skipped="0" failures="%s">\n' $failures ;;
+*) echo "fake podman: unexpected: $*" >&2; exit 64 ;;
+esac

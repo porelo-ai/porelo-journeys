@@ -11,7 +11,7 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 
 | Journey | Status |
 |---|---|
-| [First task in an existing Maven repository](journeys/first-task.feature): an agent changes Java code, and the change waits at the gate | Implemented, with a real agent |
+| [First task in an existing Maven repository](journeys/first-task.feature): Porelo sets up the container for the project, an agent changes Java code and runs the tests, and the change waits at the gate | Implemented, with a real agent |
 | Review the new code in IntelliJ: a person reads exactly that change in the IDE and approves it | Designed |
 
 ## Content
@@ -20,7 +20,6 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 |---|---|
 | `journeys/` | Feature files |
 | `modules/` | Modules, surfaces, and readers |
-| `examples/greeting/` | The existing Maven project a person works on |
 
 ## Building
 
@@ -31,18 +30,19 @@ Requires JDK 25, Git, and Provewalk installed in the local Maven repository (`./
 ./provewalk check journeys/first-task.feature
 ```
 
-The tests use a small script in place of `porelo` and the agent. They prove the modules, not Porelo.
+The tests need the program `script` and use small scripts in place of `porelo`, the agent, and `podman`. They prove the modules, not Porelo.
 
 ## Running a journey
 
-**Only on an account that is used for nothing else.** The journey creates `~/greeting` and `~/origins/greeting.git`,
-starts a task, and leaves everything in place. The preflight check refuses an account that already has tasks or
+**Only on an account that is used for nothing else.** The journey clones the public library
+[utils4j](https://github.com/fuinorg/utils4j) to `~/utils4j`, with `~/origins/utils4j.git` as its `origin`, starts a task, and leaves everything in place. The preflight check refuses an account that already has tasks or
 repositories in Porelo's project `default`.
 
 The account needs:
 
 - Porelo with a running daemon and an open vault
-- the agent `claude` from the same Porelo build
+- the agent `claude` and the ecosystem adapter `maven`, both from builds that fit this Porelo
+- `utils4j` built once with Maven, so that its parent POM is in the local Maven repository. Porelo reads the Java version from it
 - an API key for `anthropic` in the vault. A run uses the inexpensive model `claude-haiku-5-5` and costs about a cent
 
 ```sh
@@ -67,5 +67,5 @@ To remove the task, the repository in Porelo, the checkout, and the origin of a 
 ./provewalk clean <run>
 ```
 
-The task image stays, because Porelo uses it for every task in `default`. `podman rmi localhost/porelo/default` removes
-it.
+The task images stay, so the next run starts faster. `podman rmi localhost/porelo/default_utils4j
+localhost/porelo/default` removes them.

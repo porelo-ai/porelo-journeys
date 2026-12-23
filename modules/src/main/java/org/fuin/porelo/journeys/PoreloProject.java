@@ -27,22 +27,25 @@ public final class PoreloProject implements Project {
 
     private final Workstation workstation;
 
+    private final Example example;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
-        this(Workstation.current());
+        this(Workstation.current(), Example.UTILS4J);
     }
 
-    PoreloProject(Workstation workstation) {
+    PoreloProject(Workstation workstation, Example example) {
         this.workstation = workstation;
+        this.example = example;
     }
 
     @Override
     public ModuleCatalog modules() {
         return ModuleCatalog.of(
                 new EnvironmentIsReady(),
-                new ExistingRepository(workstation),
-                new StartTask(workstation),
-                new ChangeWaitsAtGate(workstation));
+                new ExistingRepository(workstation, example),
+                new StartTask(workstation, example),
+                new ChangeWaitsAtGate(workstation, example));
     }
 
     @Override
@@ -67,6 +70,7 @@ public final class PoreloProject implements Project {
                 .reader(Porelo.class, new Porelo(workstation))
                 .reader(Git.class, git)
                 .reader(Gate.class, new Gate(workstation, git))
+                .reader(TaskContainer.class, new TaskContainer(workstation))
                 .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
                 .cleaner(ORIGIN, cleanup::removeOrigin)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)

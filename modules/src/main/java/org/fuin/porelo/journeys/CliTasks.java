@@ -11,7 +11,7 @@ final class CliTasks implements TaskSurface {
     /** Enough for the request of the journeys, and inexpensive. */
     static final String MODEL = "claude-haiku-5-5";
 
-    /** Building the task image and the agent's work take about a minute. The rest is for a slow machine or model. */
+    /** Building the task image and the agent's work take about two minutes. The rest is for a slow machine or model. */
     private static final Duration LIMIT = Duration.ofMinutes(15);
 
     private final CommandLine commandLine;
@@ -28,6 +28,6 @@ final class CliTasks implements TaskSurface {
     public void start(String task, Path checkout, String request) throws Exception {
         commandLine.run(Command.of(workstation.porelo(), "task", "start", task,
                 "--agent", EnvironmentIsReady.AGENT, "--model", MODEL, "--clearance", "deny", "--prompt", request)
-                .in(checkout).within(LIMIT)).orThrow();
+                .in(checkout).within(LIMIT).answering("start in 'default'? [Y/n]", "y")).orThrow();
     }
 }

@@ -11,14 +11,20 @@ import org.fuin.provewalk.core.Outcome;
 import org.fuin.provewalk.core.Step;
 
 /** A person gives an agent a request for a repository they have checked out. */
-@Step(value = "the person starts task {task} in {repository} on {surface} with the request {request}",
+@Step(value = "the person starts task {task} in {repository} on {surface} with the request {request} and accepts the proposed setup",
         surface = TaskSurface.class)
 final class StartTask implements Module {
 
+    /** The setup Porelo writes into the checkout, for the person to commit. */
+    static final String SETUP = "porelo.yml";
+
     private final Workstation workstation;
 
-    StartTask(Workstation workstation) {
+    private final Example example;
+
+    StartTask(Workstation workstation, Example example) {
         this.workstation = workstation;
+        this.example = example;
     }
 
     /** The entry shows that there is no such task, and Porelo refuses a second one with the same name. */
@@ -54,6 +60,10 @@ final class StartTask implements Module {
         final Porelo.Task expected =
                 new Porelo.Task(workstation.container(task), Workstation.PROJECT, repository, true);
         return Outcome.temporary(Condition.equal("task", Optional.of(expected), () -> porelo.task(task)))
+                .and(Outcome.temporary(Condition.equal("Java version in the container", Optional.of(example.java()),
+                        () -> context.reader(TaskContainer.class).java(task))))
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", "?? " + SETUP,
+                        () -> context.reader(Git.class).changes(workstation.checkout(repository)))))
                 .and(Outcome.lasting(
                         Condition.equal("repositories in default", List.of(repository), porelo::repositories)));
     }

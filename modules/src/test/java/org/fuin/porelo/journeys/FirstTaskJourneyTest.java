@@ -10,7 +10,9 @@ import java.lang.ProcessBuilder.Redirect;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.fuin.provewalk.core.Checkpoint;
 import org.fuin.provewalk.core.Journey;
 import org.fuin.provewalk.core.JourneyReader;
@@ -29,15 +31,59 @@ class FirstTaskJourneyTest {
 
     private static final Path JOURNEY = Path.of("../journeys/first-task.feature");
 
+    private static final String MAIN = "src/main/java/com/example/Tool.java";
+
+    private static final String TEST = "src/test/java/com/example/ToolTest.java";
+
     @TempDir
     private Path fake;
 
     private Workstation workstation;
 
+    private Example example;
+
     @BeforeEach
-    void installFakes() throws IOException {
+    void installFakes() throws Exception {
         Files.createDirectory(fake.resolve("home"));
-        workstation = new Workstation(fake.resolve("home"), fake.resolve("data"), install("porelo"));
+        workstation = new Workstation(fake.resolve("home"), fake.resolve("data"), install("porelo"), install("podman"));
+        Files.createDirectories(workstation.mavenRepository());
+        Files.createFile(workstation.mavenRepository().resolve("parent.pom"));
+        example = example();
+    }
+
+    /** A public repository whose main branch has moved on since the state that the journey uses. */
+    private Example example() throws Exception {
+        final Path source = Files.createDirectory(fake.resolve("source"));
+        git(source, "init", "--quiet", "--initial-branch=main");
+        for (final String file : List.of("pom.xml", "CHANGELOG.md", MAIN, TEST)) {
+            Files.createDirectories(source.resolve(file).resolve(".."));
+            Files.writeString(source.resolve(file), "first\n");
+        }
+        git(source, "add", "--all");
+        commit(source, "First");
+        final String commit = new Git().head(source);
+        commit(source, "Later", "--allow-empty");
+        return new Example("tool", source.toString(), commit, List.of("parent.pom"), "25", Set.of(MAIN, TEST),
+                "com.example.ToolTest");
+    }
+
+    private static void commit(Path directory, String message, String... options) throws Exception {
+        final List<String> words = new ArrayList<>(List.of("-c", "user.name=Test", "-c", "user.email=test@example.com",
+                "-c", "commit.gpgsign=false", "commit", "--quiet", "--message", message));
+        words.addAll(List.of(options));
+        git(directory, words.toArray(String[]::new));
+    }
+
+    private static void git(Path directory, String... arguments) throws Exception {
+        final List<String> words = new ArrayList<>(List.of("git", "-C", directory.toString()));
+        words.addAll(List.of(arguments));
+        assertThat(new ProcessBuilder(words).inheritIO().start().waitFor()).isZero();
+    }
+
+    /** The real journey with the example of this test. */
+    private Path journey() throws IOException {
+        return Files.writeString(fake.resolve("first-task.feature"),
+                Files.readString(JOURNEY).replace("\"utils4j\"", "\"tool\""));
     }
 
     @Test
@@ -47,10 +93,10 @@ class FirstTaskJourneyTest {
         assertThat(result.stop()).isEmpty();
         assertThat(result.passed()).hasSize(4);
         final List<Checkpoint.Completed> completed = result.files().readCheckpoint().completed();
-        final String initial = completed.get(1).results().get("greeting.initialCommit");
+        final String initial = completed.get(1).results().get("tool.initialCommit");
         final String waiting = completed.get(3).results().get("work.waitingCommit");
-        assertThat(new Git().descends(workstation.mirror("greeting"), initial, waiting)).isTrue();
-        assertThat(new Git().descends(workstation.mirror("greeting"), waiting, initial)).isFalse();
+        assertThat(new Git().descends(workstation.mirror("tool"), initial, waiting)).isTrue();
+        assertThat(new Git().descends(workstation.mirror("tool"), waiting, initial)).isFalse();
         assertThat(Files.readString(result.files().timeline())).contains(
                 "\"task\",\"start\",\"work\",\"--agent\",\"claude\"");
     }
@@ -67,14 +113,42 @@ class FirstTaskJourneyTest {
         given("too-much");
 
         assertStop(run(), "change-waits-at-gate", Phase.OUTCOME,
-                "files outside src that the waiting commit changes: expected [] but was [pom.xml]");
+                "files the request does not ask for that the waiting commit changes: expected [] but was [pom.xml]");
     }
 
     @Test
     void noticesThatTheCheckoutWasTouched() throws Exception {
         given("leak");
 
-        assertStop(run(), "change-waits-at-gate", Phase.OUTCOME, "changes in the checkout: expected  but was ?? leaked");
+        assertStop(run(), "start-task", Phase.OUTCOME, "changes in the checkout: expected ?? porelo.yml but was ?? leaked");
+    }
+
+    @Test
+    void noticesThatTheTestsDidNotRunOrFailed() throws Exception {
+        given("no-tests");
+        final RunResult result = run();
+        assertStop(result, "change-waits-at-gate", Phase.OUTCOME,
+                "the tests of the request passed in the container: does not hold");
+        runner(new PoreloProject(workstation, example)).clean(result.files());
+        Files.delete(fake.resolve("no-tests"));
+
+        given("red-tests");
+        assertStop(run(), "change-waits-at-gate", Phase.OUTCOME,
+                "the tests of the request passed in the container: does not hold");
+    }
+
+    @Test
+    void noticesThatPoreloDoesNotProposeASetup() throws Exception {
+        given("no-question");
+
+        assertStop(run(), "start-task", Phase.ACTION, "did not wait for an answer to \"start in 'default'? [Y/n]\"");
+    }
+
+    @Test
+    void refusesAProjectThatWasNeverBuilt() throws Exception {
+        Files.delete(workstation.mavenRepository().resolve("parent.pom"));
+
+        assertStop(run(), "existing-repository", Phase.ENTRY, "the person has built the project before");
     }
 
     @Test
@@ -88,7 +162,11 @@ class FirstTaskJourneyTest {
     void refusesAnAccountThatIsNotReady() throws Exception {
         given("vault-shut");
         assertStop(run(), "environment-is-ready", Phase.OUTCOME, "the vault is open: does not hold");
-        assertThat(workstation.checkout("greeting")).doesNotExist();
+        Files.delete(fake.resolve("vault-shut"));
+
+        given("adapter-refused");
+        assertStop(run(), "environment-is-ready", Phase.OUTCOME, "Porelo recognizes Maven projects: does not hold");
+        assertThat(workstation.checkout("tool")).doesNotExist();
     }
 
     @Test
@@ -104,8 +182,8 @@ class FirstTaskJourneyTest {
         final RunResult stopped = run();
 
         Files.delete(fake.resolve("no-push"));
-        final PoreloProject project = new PoreloProject(workstation);
-        final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(JOURNEY);
+        final PoreloProject project = new PoreloProject(workstation, example);
+        final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(journey());
         // The agent hands in its work late.
         new ProcessBuilder("git", "-C", fake.resolve("workspace").toString(), "push", "--quiet", "porelo",
                 "HEAD:refs/porelo/incoming/work").start().waitFor();
@@ -119,35 +197,36 @@ class FirstTaskJourneyTest {
     @Test
     void viewerSeesTheCommandsOfThePersonAndTheirAnswers() throws Exception {
         final Path screen = fake.resolve("screen");
-        final PoreloProject project = new PoreloProject(workstation);
+        final PoreloProject project = new PoreloProject(workstation, example);
         final RunResult result;
         try (PrintStream out = new PrintStream(new FileOutputStream(screen.toFile(), true), true,
                 StandardCharsets.UTF_8)) {
             final Presentation presentation = project.presentation(new VisibleTerminal(out,
                     Redirect.appendTo(screen.toFile()), workstation.home(), VisibleTerminal.Pace.NONE));
-            final Journey journey = new JourneyReader(project.modules(), presentation.bindings()).read(JOURNEY);
+            final Journey journey = new JourneyReader(project.modules(), presentation.bindings()).read(journey());
             result = new Runner(presentation.bindings(), fake.resolve("runs"), presentation.scenes())
                     .run(journey).get(0);
         }
 
         assertThat(result.stop()).isEmpty();
         assertThat(Files.readString(screen)).containsSubsequence(
-                "cd ~/greeting\n", "git ls-files\n", "src/main/java/com/example/Greeting.java\n",
-                "task start work --agent claude --model claude-haiku-5-5 --clearance deny --prompt 'Let Greeting",
-                "gate pending\n", "default greeting work\n",
-                "git status\n", "working tree clean");
+                "cd ~/tool\n", "ls\n", "pom.xml\n",
+                "task start work --agent claude --model claude-haiku-5-5 --clearance deny --prompt 'Add a method",
+                "start in 'default'?", "[Y/n] y\r\n",
+                "gate pending\n", "default tool work\n",
+                "git status\n", "porelo.yml\n");
     }
 
     @Test
     void cleanupLeavesNothingBehind() throws Exception {
         final RunResult result = run();
 
-        runner(new PoreloProject(workstation)).clean(result.files());
+        runner(new PoreloProject(workstation, example)).clean(result.files());
 
         assertThat(fake.resolve("task")).doesNotExist();
-        assertThat(workstation.mirror("greeting")).doesNotExist();
-        assertThat(workstation.checkout("greeting")).doesNotExist();
-        assertThat(workstation.origin("greeting")).doesNotExist();
+        assertThat(workstation.mirror("tool")).doesNotExist();
+        assertThat(workstation.checkout("tool")).doesNotExist();
+        assertThat(workstation.origin("tool")).doesNotExist();
     }
 
     private Runner runner(PoreloProject project) {
@@ -155,8 +234,8 @@ class FirstTaskJourneyTest {
     }
 
     private RunResult run() throws Exception {
-        final PoreloProject project = new PoreloProject(workstation);
-        final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(JOURNEY);
+        final PoreloProject project = new PoreloProject(workstation, example);
+        final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(journey());
         return runner(project).run(journey).get(0);
     }
 

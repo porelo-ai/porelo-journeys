@@ -19,8 +19,11 @@ final class ChangeWaitsAtGate implements Module {
 
     private final Workstation workstation;
 
-    ChangeWaitsAtGate(Workstation workstation) {
+    private final Example example;
+
+    ChangeWaitsAtGate(Workstation workstation, Example example) {
         this.workstation = workstation;
+        this.example = example;
     }
 
     @Override
@@ -57,22 +60,28 @@ final class ChangeWaitsAtGate implements Module {
                 .and(Outcome.temporary("the waiting commit builds on the initial one",
                         () -> git.descends(mirror, initial, gate.waiting(repository, task).orElseThrow())))
                 // How the agent solves the request is its own choice, but the class and its test are part of it.
-                .and(Outcome.temporary(Condition.equal("Java files of the example that the waiting commit changes",
-                        TestData.JAVA_FILES, () -> changed(git, mirror, initial, gate.waiting(repository, task), true))))
-                .and(Outcome.temporary(Condition.equal("files outside src that the waiting commit changes", Set.of(),
+                .and(Outcome.temporary(Condition.equal("Java files of the request that the waiting commit changes",
+                        example.changed(), () -> changed(git, mirror, initial, gate.waiting(repository, task), true))))
+                .and(Outcome.temporary(Condition.equal("files the request does not ask for that the waiting commit changes", Set.of(),
                         () -> changed(git, mirror, initial, gate.waiting(repository, task), false))))
+                .and(Outcome.temporary("the tests of the request passed in the container",
+                        () -> context.reader(TaskContainer.class).tests(task, example.testClass())
+                                .filter(tests -> tests.tests() > 0 && tests.failed() == 0).isPresent()))
                 .and(Outcome.lasting(Condition.equal("commit in the checkout", initial, () -> git.head(checkout))))
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", "", () -> git.changes(checkout))))
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", "?? " + StartTask.SETUP,
+                        () -> git.changes(checkout))))
                 .and(Outcome.temporary(Condition.equal("branches in the origin",
                         Map.of("refs/heads/main", initial),
                         () -> git.branches(workstation.origin(repository)))));
     }
 
-    /** Changed files that belong to the example's Java files, or those that lie outside {@code src}. */
-    private static Set<String> changed(Git git, Path mirror, String initial, Optional<String> waiting, boolean expected)
+    /** Changed files that belong to the request, or those that it does not ask for. */
+    private Set<String> changed(Git git, Path mirror, String initial, Optional<String> waiting, boolean expected)
             throws Exception {
         return git.changedFiles(mirror, initial, waiting.orElseThrow()).stream()
-                .filter(file -> expected ? TestData.JAVA_FILES.contains(file) : !file.startsWith("src/"))
+                .filter(file -> expected
+                        ? example.changed().contains(file)
+                        : !file.startsWith("src/") && !Example.DESCRIPTIONS.contains(file))
                 .collect(Collectors.toSet());
     }
 }
