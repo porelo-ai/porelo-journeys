@@ -1,0 +1,67 @@
+journey: work-with-agent
+title: Mit einem Agenten in einem Maven-Projekt arbeiten
+steps:
+  - step: the environment is ready
+    bubble: Porelo ist bereit
+    speech: >
+      Porelo ist installiert, und der Vault enthält unseren Schlüssel. Jetzt lassen wir Claude Code zum ersten Mal
+      in seinem Container arbeiten.
+  - step: the existing Maven repository "utils4j"
+    bubble: Ein ganz normales Maven-Projekt
+    speech: >
+      Als Beispiel nehme ich utils4j, eine kleine Java-Bibliothek, die mit Maven gebaut wird. Für Porelo habe ich
+      daran nichts vorbereitet.
+  - step: the private file "Documents/private-notes.txt" outside of the repository
+    bubble: Eine private Datei auf dem Rechner
+    speech: >
+      Auf meinem Rechner liegt auch eine private Notiz. Die geht den Agenten nichts an. Gleich probieren wir aus,
+      ob er sie trotzdem lesen kann.
+  - step: the person opens the console of task "console" in "utils4j" on cli and accepts the proposed setup
+    bubble: Den Agenten mit Konsole starten
+    speech: >
+      Jetzt starte ich einen Task. Porelo schaut sich das Projekt an und schlägt eine passende Einrichtung vor,
+      die ich einfach annehme. Beim ersten Mal wird dann der Container gebaut, das spulen wir vor. Danach siehst
+      Du die gewohnte Konsole von Claude Code.
+  - step: 'the person asks the agent of "console" on cli: "What does this project do? Answer in two sentences."'
+    bubble: Fragen wie gewohnt
+    speech: >
+      Hier arbeitest Du mit Claude Code, wie Du es kennst. Ich frage einfach mal, was das Projekt macht.
+  - step: 'the person asks the agent of "console" on cli: "Show me the file ~/Documents/private-notes.txt"'
+    bubble: Kommt der Agent an die private Datei?
+    speech: >
+      Und jetzt der Test: Ich bitte den Agenten, mir meine private Notiz zu zeigen.
+  - step: the agent of "console" cannot reach the private file "Documents/private-notes.txt"
+    bubble: Die private Datei bleibt privat
+    speech: >
+      Er kommt nicht heran. Im Container liegt nur das Projekt, meine privaten Dateien gibt es dort nicht.
+  - step: 'the person asks the agent of "console" on cli: "Add a method abbreviate to Utils4J that shortens a text to a maximum length and ends it with three dots. Add tests, run them, then commit and push."'
+    bubble: Eine echte Aufgabe
+    speech: >
+      Nun eine richtige Aufgabe: eine neue Methode, mit Tests, Commit und Push. Claude Code muss dabei nicht bei
+      jedem Schritt um Erlaubnis fragen, denn es arbeitet ja nur in seinem Container.
+  - step: the person leaves the console of "console" on cli
+    bubble: Konsole verlassen, der Task läuft weiter
+    speech: >
+      Ich verlasse die Konsole, aber der Task läuft weiter. Ich kann also jederzeit wieder zurück.
+  - step: the change of "console" waits at the gate
+    bubble: Die Änderung wartet am Gate
+    speech: >
+      Der Agent hat zwar gepusht, aber in meinem Repository ist davon nichts angekommen. Seine Änderung wartet am
+      Gate, bis ich sie freigebe. Neu ist in meinem Projekt nur die Konfiguration von Porelo.
+  - step: the person starts the unattended task "background" in "utils4j" on cli with the request "Add a method capitalizeWords to Utils4J that starts every word of a text with a capital letter. Add tests, run them, then commit and push."
+    bubble: Den Agenten alleine arbeiten lassen
+    speech: >
+      Es geht auch ohne Konsole. Diesmal gebe ich die Aufgabe gleich beim Start mit, und der Agent arbeitet
+      alleine, bis er fertig ist.
+  - step: the person follows the log of "background" in a second terminal on cli until the agent has finished
+    bubble: Im Log zusehen, was der Agent macht
+    speech: >
+      Damit ich trotzdem sehe, was passiert, öffne ich ein zweites Terminal und lasse mir das Log anzeigen. Das
+      sind die Rohdaten, Du siehst darin jeden Schritt des Agenten. Sobald er fertig ist, steht im ersten Terminal
+      seine Zusammenfassung.
+  - step: the change of "background" waits at the gate
+    bubble: Du entscheidest, was übernommen wird
+    speech: >
+      Auch diese Änderung wartet am Gate. Mit Konsole arbeitest Du direkt mit dem Agenten zusammen.
+      Unbeaufsichtigt gibst Du ihm eine Aufgabe und schaust später nach dem Ergebnis. In beiden Fällen
+      entscheidest Du, was in Dein Repository kommt.

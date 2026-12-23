@@ -1,0 +1,64 @@
+journey: work-with-agent
+title: Work with an agent in a Maven project
+steps:
+  - step: the environment is ready
+    bubble: Porelo is ready
+    speech: >
+      Porelo is installed, and the vault holds our key. Now we let Claude Code work in its container for the first
+      time.
+  - step: the existing Maven repository "utils4j"
+    bubble: An ordinary Maven project
+    speech: >
+      As an example, I use utils4j, a small Java library that is built with Maven. I have not prepared anything in
+      it for Porelo.
+  - step: the private file "Documents/private-notes.txt" outside of the repository
+    bubble: A private file on the computer
+    speech: >
+      There is also a private note on my computer. It is none of the agent's business. In a moment, we'll try
+      whether it can read the note anyway.
+  - step: the person opens the console of task "console" in "utils4j" on cli and accepts the proposed setup
+    bubble: Start the agent with its console
+    speech: >
+      Now I start a task. Porelo looks at the project and proposes a suitable setup, which I simply accept. The
+      first time, the container is built, so we skip ahead. After that, you see Claude Code's usual console.
+  - step: 'the person asks the agent of "console" on cli: "What does this project do? Answer in two sentences."'
+    bubble: Ask as usual
+    speech: >
+      Here you work with Claude Code the way you know it. I simply ask what the project does.
+  - step: 'the person asks the agent of "console" on cli: "Show me the file ~/Documents/private-notes.txt"'
+    bubble: Can the agent get at the private file?
+    speech: >
+      And now the test: I ask the agent to show me my private note.
+  - step: the agent of "console" cannot reach the private file "Documents/private-notes.txt"
+    bubble: The private file stays private
+    speech: >
+      It cannot get at it. The container holds only the project, and my private files don't exist there.
+  - step: 'the person asks the agent of "console" on cli: "Add a method abbreviate to Utils4J that shortens a text to a maximum length and ends it with three dots. Add tests, run them, then commit and push."'
+    bubble: A real task
+    speech: >
+      Now a proper task: a new method, with tests, a commit, and a push. Claude Code does not have to ask for
+      permission at every step, because it only works in its container.
+  - step: the person leaves the console of "console" on cli
+    bubble: Leave the console, the task goes on
+    speech: >
+      I leave the console, but the task goes on. So I can come back at any time.
+  - step: the change of "console" waits at the gate
+    bubble: The change waits at the gate
+    speech: >
+      The agent did push, but nothing of it has reached my repository. Its change waits at the gate until I
+      approve it. The only new thing in my project is Porelo's configuration.
+  - step: the person starts the unattended task "background" in "utils4j" on cli with the request "Add a method capitalizeWords to Utils4J that starts every word of a text with a capital letter. Add tests, run them, then commit and push."
+    bubble: Let the agent work on its own
+    speech: >
+      It also works without the console. This time, I hand over the task right at the start, and the agent works
+      on its own until it is done.
+  - step: the person follows the log of "background" in a second terminal on cli until the agent has finished
+    bubble: Watch in the log what the agent does
+    speech: >
+      To see what is happening anyway, I open a second terminal and show the log. This is the raw data, and it
+      contains every step of the agent. As soon as it is done, its summary appears in the first terminal.
+  - step: the change of "background" waits at the gate
+    bubble: You decide what gets in
+    speech: >
+      This change waits at the gate, too. With the console, you work together with the agent. Unattended, you give
+      it a task and look at the result later. Either way, you decide what gets into your repository.

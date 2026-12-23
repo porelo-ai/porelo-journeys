@@ -271,7 +271,7 @@ class WorkWithAgentJourneyTest {
         }
 
         assertThat(result.stop()).as("the presentation").isEmpty();
-        assertThat(Files.readString(screen)).as("what is typed and answered").containsSubsequence(
+        assertThat(shown(screen)).as("what is typed and answered").containsSubsequence(
                 "cd ~/tool\n", "ls\n", "pom.xml\n",
                 "cat Documents/private-notes.txt\n", "red kayak",
                 "task start console --agent claude --model claude-haiku-5-5 --clearance=deny\n",
@@ -327,5 +327,10 @@ class WorkWithAgentJourneyTest {
         assertThat(stop.call().moduleId()).as("where it stopped").isEqualTo(module);
         assertThat(stop.phase()).as("in which phase it stopped").isEqualTo(phase);
         assertThat(stop.reason()).as("why it stopped").contains(reason);
+    }
+
+    /** Without the marks for a recording, which no terminal shows. */
+    private static String shown(Path screen) throws IOException {
+        return Files.readString(screen).replaceAll("\u001b]7391;[^\u0007]*\u0007", "");
     }
 }

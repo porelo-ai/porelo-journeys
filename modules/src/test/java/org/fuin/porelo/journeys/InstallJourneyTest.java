@@ -154,7 +154,7 @@ class InstallJourneyTest {
             assertThat(play(presentation.bindings(), presentation.scenes()).stop()).as("the presentation").isEmpty();
         }
 
-        assertThat(Files.readString(screen)).as("what is typed and answered")
+        assertThat(shown(screen)).as("what is typed and answered")
                 .containsSubsequence("$\u001b[0m echo source | tee ", "apt install 'porelo*'\n",
                 "Continue? [Y/n] y\r\n", "porelo setup\n", "New vault passphrase again:", "Ready:",
                 "porelo doctor\n", "porelo vault import claude\n", "imported")
@@ -175,5 +175,10 @@ class InstallJourneyTest {
         assertThat(stop.call().moduleId()).as("where it stopped").isEqualTo(module);
         assertThat(stop.phase()).as("in which phase it stopped").isEqualTo(phase);
         assertThat(stop.reason()).as("why it stopped").contains(reason);
+    }
+
+    /** Without the marks for a recording, which no terminal shows. */
+    private static String shown(Path screen) throws IOException {
+        return Files.readString(screen).replaceAll("\u001b]7391;[^\u0007]*\u0007", "");
     }
 }
