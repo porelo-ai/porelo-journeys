@@ -10,7 +10,7 @@ import org.fuin.provewalk.surface.cli.CommandLine;
 import org.fuin.provewalk.surface.cli.Session;
 
 /** Works with an agent on the command line. */
-final class CliTasks implements TaskSurface {
+final class CliTasks implements TaskSurface, AutoCloseable {
 
     /** Enough for the requests of the journeys, and inexpensive. */
     static final String MODEL = "claude-haiku-5-5";
@@ -92,6 +92,17 @@ final class CliTasks implements TaskSurface {
         start.backTo("Back in the first terminal");
         start.end().orThrow();
         starts.remove(task);
+    }
+
+    /** Closes the terminals that a stopped run leaves open. The task of a console goes on; an unattended agent ends. */
+    @Override
+    public void close() throws Exception {
+        for (final Session session : consoles.values()) {
+            session.close();
+        }
+        for (final Session session : starts.values()) {
+            session.close();
+        }
     }
 
     private Command start(String task) {

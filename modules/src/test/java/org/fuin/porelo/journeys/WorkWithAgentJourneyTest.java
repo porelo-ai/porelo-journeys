@@ -210,6 +210,17 @@ class WorkWithAgentJourneyTest {
     }
 
     @Test
+    void closesTheConsoleWhenTheRunStops() throws Exception {
+        given("container-gone");
+
+        assertStop(run(), "ask-agent", Phase.OUTCOME, "running containers");
+
+        assertThat(ProcessHandle.current().descendants().filter(ProcessHandle::isAlive)
+                .map(process -> process.info().commandLine().orElse(""))
+                .filter(line -> line.contains(fake.toString()))).as("processes of this run").isEmpty();
+    }
+
+    @Test
     void passesOnWhatPoreloSaysWhenItCannotAnswer() throws Exception {
         given("daemon-refuses");
         assertStop(run(), "environment-is-ready", Phase.OUTCOME, "the daemon refuses: disk full");
