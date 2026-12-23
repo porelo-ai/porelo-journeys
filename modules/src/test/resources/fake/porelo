@@ -24,6 +24,7 @@ case "$*" in
     git clone --quiet --origin porelo "$mirror" "$FAKE/workspace"
     echo started >> "$FAKE/starts"
     touch "$FAKE/task" ;;
+"gate pending") echo "default greeting work" ;;
 "task remove porelo-default_work --force") rm -rf "$FAKE/task" "$FAKE/workspace"; touch "$FAKE/removed" ;;
 "project default remove greeting") [ -e "$FAKE/removed" ] || { echo "fake porelo: the task still exists" >&2; exit 65; } ;;
 *) echo "fake porelo: unexpected: $*" >&2; exit 64 ;;

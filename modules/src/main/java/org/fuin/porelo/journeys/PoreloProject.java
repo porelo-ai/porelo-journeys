@@ -1,8 +1,14 @@
 package org.fuin.porelo.journeys;
 
+import java.util.Optional;
+import java.util.function.Function;
 import org.fuin.provewalk.core.Bindings;
 import org.fuin.provewalk.core.ModuleCatalog;
+import org.fuin.provewalk.core.Presentation;
 import org.fuin.provewalk.core.Project;
+import org.fuin.provewalk.core.Timeline;
+import org.fuin.provewalk.surface.cli.CommandLine;
+import org.fuin.provewalk.surface.cli.VisibleTerminal;
 
 /** Everything Provewalk needs for journeys through Porelo. */
 public final class PoreloProject implements Project {
@@ -42,6 +48,20 @@ public final class PoreloProject implements Project {
 
     @Override
     public Bindings bindings() {
+        return bindings(CommandLine::recordedIn);
+    }
+
+    @Override
+    public Optional<Presentation> presentation() {
+        return Optional.of(presentation(VisibleTerminal.ofThisProcess(workstation.home(), VisibleTerminal.Pace.VIEWER)));
+    }
+
+    Presentation presentation(VisibleTerminal terminal) {
+        return new Presentation(bindings(timeline -> CommandLine.recordedIn(timeline).visibleIn(terminal)),
+                new Scenes(terminal, workstation));
+    }
+
+    private Bindings bindings(Function<Timeline, CommandLine> commandLine) {
         final Git git = new Git();
         final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation));
         return Bindings.builder()
@@ -49,7 +69,7 @@ public final class PoreloProject implements Project {
                 .reader(Git.class, git)
                 .reader(Gate.class, new Gate(workstation, git))
                 .reader(TaskContainer.class, new TaskContainer(workstation))
-                .surface("cli", TaskSurface.class, timeline -> new CliTasks(timeline, workstation))
+                .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
                 .cleaner(ORIGIN, cleanup::removeOrigin)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)
                 .cleaner(REPOSITORY, cleanup::removeRepository)

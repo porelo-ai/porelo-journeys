@@ -50,6 +50,12 @@ The account needs:
 ./provewalk run journeys/first-task.feature
 ```
 
+To watch the journey as a person works through it, with the commands typed into your terminal:
+
+```sh
+./provewalk present journeys/first-task.feature
+```
+
 If a run stops, fix the cause and continue it where it ended. `<run>` is the directory name below `runs`:
 
 ```sh

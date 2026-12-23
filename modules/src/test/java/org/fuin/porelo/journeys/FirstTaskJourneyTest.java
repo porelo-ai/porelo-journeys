@@ -2,8 +2,12 @@ package org.fuin.porelo.journeys;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
+import java.lang.ProcessBuilder.Redirect;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -12,9 +16,11 @@ import org.fuin.provewalk.core.Checkpoint;
 import org.fuin.provewalk.core.Journey;
 import org.fuin.provewalk.core.JourneyReader;
 import org.fuin.provewalk.core.Phase;
+import org.fuin.provewalk.core.Presentation;
 import org.fuin.provewalk.core.RunListener;
 import org.fuin.provewalk.core.RunResult;
 import org.fuin.provewalk.core.Runner;
+import org.fuin.provewalk.surface.cli.VisibleTerminal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -102,6 +108,30 @@ class FirstTaskJourneyTest {
         assertThat(result.stop()).isEmpty();
         assertThat(result.resumed()).isTrue();
         assertThat(Files.readAllLines(fake.resolve("starts"))).hasSize(1);
+    }
+
+    @Test
+    void viewerSeesTheCommandsOfThePersonAndTheirAnswers() throws Exception {
+        final Path screen = fake.resolve("screen");
+        final PoreloProject project = new PoreloProject(workstation);
+        final RunResult result;
+        try (PrintStream out = new PrintStream(new FileOutputStream(screen.toFile(), true), true,
+                StandardCharsets.UTF_8)) {
+            final Presentation presentation = project.presentation(new VisibleTerminal(out,
+                    Redirect.appendTo(screen.toFile()), workstation.home(), VisibleTerminal.Pace.NONE));
+            final Journey journey = new JourneyReader(project.modules(), presentation.bindings()).read(JOURNEY);
+            result = new Runner(presentation.bindings(), fake.resolve("runs"), presentation.scenes())
+                    .run(journey).get(0);
+        }
+
+        assertThat(result.stop()).isEmpty();
+        assertThat(Files.readString(screen)).containsSubsequence(
+                "cd ~/greeting\n", "git ls-files\n", "src/main/java/com/example/Greeting.java\n",
+                "task start work --agent stub --detach --clearance deny\n",
+                "Scripted agent for demonstration",
+                "gate pending\n", "default greeting work\n",
+                "git status\n", "working tree clean")
+                .doesNotContain("podman");
     }
 
     @Test

@@ -2,7 +2,6 @@ package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
 import java.time.Duration;
-import org.fuin.provewalk.core.Timeline;
 import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandLine;
 
@@ -16,8 +15,8 @@ final class CliTasks implements TaskSurface {
 
     private final Workstation workstation;
 
-    CliTasks(Timeline timeline, Workstation workstation) {
-        this.commandLine = CommandLine.recordedIn(timeline);
+    CliTasks(CommandLine commandLine, Workstation workstation) {
+        this.commandLine = commandLine;
         this.workstation = workstation;
     }
 

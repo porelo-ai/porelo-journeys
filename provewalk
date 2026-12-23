@@ -1,4 +1,6 @@
 #!/bin/sh
 # Runs the provewalk command with the modules of this repository. Build first: ./mvnw package
 here=$(cd "$(dirname "$0")" && pwd)
+# A presentation is in English, whatever the language of the account is.
+[ "${1:-}" != present ] || export LC_ALL=C.UTF-8
 exec java -cp "$here/modules/target/lib/*" org.fuin.provewalk.cli.Main "$@"
