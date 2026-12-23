@@ -19,6 +19,12 @@ public final class PoreloProject implements Project {
     /** Where the person works on a repository. */
     static final String CHECKOUT = "checkout";
 
+    /** The IDE's own files for a journey. */
+    static final String IDE = "ide";
+
+    /** What the IDE writes into a checkout. */
+    static final String IDE_SETTINGS = "ide-settings";
+
     /** A file in the person's home directory. */
     static final String PRIVATE_FILE = "private-file";
 
@@ -34,12 +40,19 @@ public final class PoreloProject implements Project {
 
     private final Installer installer;
 
+    private final IdeProgram ide;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
         this(Workstation.current(), Example.UTILS4J, Installer.APT);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer) {
+        this(workstation, example, installer, IntelliJ.on(workstation));
+    }
+
+    PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide) {
+        this.ide = ide;
         this.workstation = workstation;
         this.example = example;
         this.installer = installer;
@@ -63,7 +76,12 @@ public final class PoreloProject implements Project {
                 new LeaveConsole(),
                 new StartUnattended(workstation, example),
                 new FollowLog(),
-                new ChangeWaitsAtGate(workstation, example));
+                new ChangeWaitsAtGate(workstation, example),
+                new OpenProject(workstation, ide),
+                new OpenReview(workstation, example),
+                new ApproveChange(workstation, example),
+                new LookAtBranch(workstation),
+                new ChangeIsOnBranch(workstation));
     }
 
     @Override
@@ -93,6 +111,9 @@ public final class PoreloProject implements Project {
                 .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
                 .surface("cli", InstallationSurface.class,
                         timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
+                .surface("ide", ReviewSurface.class, timeline -> new IdeReview(ide, timeline))
+                .cleaner(IDE, name -> cleanup.removeIde())
+                .cleaner(IDE_SETTINGS, cleanup::removeIdeSettings)
                 .cleaner(ORIGIN, cleanup::removeOrigin)
                 .cleaner(PRIVATE_FILE, cleanup::removePrivateFile)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)

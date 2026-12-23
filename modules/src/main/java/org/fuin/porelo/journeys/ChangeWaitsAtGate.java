@@ -36,16 +36,35 @@ final class ChangeWaitsAtGate implements Module {
         return Entry.none();
     }
 
+    /** Nobody acts: the change must stay where it is. If the journey begins here, later modules still need to know it. */
     @Override
-    public void act(Context context) {
-        // Nobody acts: the change must stay where it is.
+    public void act(Context context) throws Exception {
+        final String task = context.value("task");
+        final String repository = repository(context);
+        if (context.findResult(Results.repository(task)).isEmpty()) {
+            context.saveResult(Results.repository(task), repository);
+        }
+        if (context.findResult(Results.initialCommit(repository)).isEmpty()) {
+            context.saveResult(Results.initialCommit(repository), initialCommit(context, repository));
+        }
+    }
+
+    private static String repository(Context context) throws Exception {
+        final String task = context.value("task");
+        final Optional<String> known = context.findResult(Results.repository(task));
+        return known.isPresent() ? known.get() : context.reader(Porelo.class).task(task).map(Porelo.Task::repository)
+                .orElseThrow(() -> new IllegalStateException("There is no task \"" + task + "\""));
+    }
+
+    private String initialCommit(Context context, String repository) {
+        return context.findResult(Results.initialCommit(repository)).orElseGet(example::commit);
     }
 
     @Override
     public Outcome outcome(Context context) throws Exception {
         final String task = context.value("task");
-        final String repository = context.result(Results.repository(task));
-        final String initial = context.result(Results.initialCommit(repository));
+        final String repository = repository(context);
+        final String initial = initialCommit(context, repository);
         final Path mirror = workstation.mirror(repository);
         final Path checkout = workstation.checkout(repository);
         final Git git = context.reader(Git.class);

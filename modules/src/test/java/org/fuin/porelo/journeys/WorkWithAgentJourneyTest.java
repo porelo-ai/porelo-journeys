@@ -32,9 +32,9 @@ class WorkWithAgentJourneyTest {
 
     private static final Path JOURNEY = Path.of("../journeys/work-with-agent.feature");
 
-    private static final String MAIN = "src/main/java/com/example/Tool.java";
+    static final String MAIN = "src/main/java/com/example/Tool.java";
 
-    private static final String TEST = "src/test/java/com/example/ToolTest.java";
+    static final String TEST = "src/test/java/com/example/ToolTest.java";
 
     @TempDir
     private Path fake;
@@ -49,15 +49,15 @@ class WorkWithAgentJourneyTest {
     void installFakes() throws Exception {
         Files.createDirectory(fake.resolve("home"));
         workstation = new Workstation(fake.resolve("home"), fake.resolve("data"),
-                fake.resolve("porelo.list"), install("porelo"), install("podman"));
+                fake.resolve("porelo.list"), install(fake, "porelo"), install(fake, "podman"));
         Files.createDirectories(workstation.mavenRepository());
         Files.createFile(workstation.mavenRepository().resolve("parent.pom"));
-        example = example();
+        example = example(fake);
         sentences = Files.readString(JOURNEY);
     }
 
     /** A public repository whose main branch has moved on since the state that the journey uses. */
-    private Example example() throws Exception {
+    static Example example(Path fake) throws Exception {
         final Path source = Files.createDirectory(fake.resolve("source"));
         git(source, "init", "--quiet", "--initial-branch=main");
         for (final String file : List.of("pom.xml", "CHANGELOG.md", MAIN, TEST)) {
@@ -72,14 +72,14 @@ class WorkWithAgentJourneyTest {
                 "com.example.ToolTest");
     }
 
-    private static void commit(Path directory, String message, String... options) throws Exception {
+    static void commit(Path directory, String message, String... options) throws Exception {
         final List<String> words = new ArrayList<>(List.of("-c", "user.name=Test", "-c", "user.email=test@example.com",
                 "-c", "commit.gpgsign=false", "commit", "--quiet", "--message", message));
         words.addAll(List.of(options));
         git(directory, words.toArray(String[]::new));
     }
 
-    private static void git(Path directory, String... arguments) throws Exception {
+    static void git(Path directory, String... arguments) throws Exception {
         final List<String> words = new ArrayList<>(List.of("git", "-C", directory.toString()));
         words.addAll(List.of(arguments));
         assertThat(new ProcessBuilder(words).inheritIO().start().waitFor()).as("git worked").isZero();
@@ -313,16 +313,16 @@ class WorkWithAgentJourneyTest {
         Files.createFile(fake.resolve(situation));
     }
 
-    private String install(String program) throws IOException {
+    static String install(Path fake, String program) throws IOException {
         final Path file = Files.createDirectories(fake.resolve("bin")).resolve(program);
-        try (InputStream in = getClass().getResourceAsStream("/fake/" + program)) {
+        try (InputStream in = WorkWithAgentJourneyTest.class.getResourceAsStream("/fake/" + program)) {
             Files.write(file, in.readAllBytes());
         }
         assertThat(file.toFile().setExecutable(true)).as("the small program can be started").isTrue();
         return file.toString();
     }
 
-    private static void assertStop(RunResult result, String module, Phase phase, String reason) {
+    static void assertStop(RunResult result, String module, Phase phase, String reason) {
         final RunResult.Stop stop = result.stop().orElseThrow();
         assertThat(stop.call().moduleId()).as("where it stopped").isEqualTo(module);
         assertThat(stop.phase()).as("in which phase it stopped").isEqualTo(phase);

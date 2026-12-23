@@ -60,6 +60,21 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         return home.resolve(".m2/repository");
     }
 
+    /** What journeys need or create besides the person's own files. */
+    Path cache() {
+        return home.resolve(".cache/porelo-journeys");
+    }
+
+    /** Configuration, caches, and logs of the IDE that a journey starts. */
+    Path ide() {
+        return cache().resolve("ide");
+    }
+
+    /** What the IDE keeps in a checkout. */
+    Path ideSettings(String repository) {
+        return checkout(repository).resolve(".idea");
+    }
+
     /** Directory with the gate's mirrors of all repositories in {@code default}. */
     Path mirrors() {
         return poreloData.resolve("mirrors").resolve(PROJECT);

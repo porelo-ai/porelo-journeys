@@ -25,6 +25,11 @@ record Example(String name, String source, String commit, List<String> parents, 
             Set.of("src/main/java/org/fuin/utils4j/Utils4J.java", "src/test/java/org/fuin/utils4j/Utils4JTest.java"),
             "org.fuin.utils4j.Utils4JTest");
 
+    /** The class that the journey's requests are about. */
+    String mainClass() {
+        return changed.stream().filter(file -> file.startsWith("src/main/")).findFirst().orElseThrow();
+    }
+
     /** Files outside {@code src} in which an agent may describe its change. */
     static final Set<String> DESCRIPTIONS = Set.of("CHANGELOG.md", "README.md");
 }

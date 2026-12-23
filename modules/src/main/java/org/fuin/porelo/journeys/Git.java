@@ -2,6 +2,7 @@ package org.fuin.porelo.journeys;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +32,31 @@ public final class Git {
     /** All branches with their commits. */
     Map<String, String> branches(Path repository) throws IOException, InterruptedException, CommandFailedException {
         return refs(repository, "refs/heads/");
+    }
+
+    /** The names of all branches. */
+    Set<String> branchNames(Path repository) throws IOException, InterruptedException, CommandFailedException {
+        final Set<String> names = new TreeSet<>();
+        branches(repository).keySet().forEach(ref -> names.add(ref.substring("refs/heads/".length())));
+        return names;
+    }
+
+    /** The newest commit of a branch. */
+    Optional<String> branch(Path repository, String name)
+            throws IOException, InterruptedException, CommandFailedException {
+        return ref(repository, "refs/heads/" + name);
+    }
+
+    /** The branch that is checked out. */
+    String currentBranch(Path checkout) throws IOException, InterruptedException, CommandFailedException {
+        return git(checkout, "symbolic-ref", "--short", "HEAD").strip();
+    }
+
+    /** The lines that a file has in one commit and did not have in another. */
+    List<String> addedLines(Path repository, String from, String to, String file)
+            throws IOException, InterruptedException, CommandFailedException {
+        return git(repository, "diff", "--unified=0", "--no-color", "--no-ext-diff", from, to, "--", file).lines()
+                .filter(line -> line.startsWith("+") && !line.startsWith("+++")).map(line -> line.substring(1)).toList();
     }
 
     /** The commit a full ref points to. */

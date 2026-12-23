@@ -13,7 +13,7 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 |---|---|
 | [Install Porelo](journeys/install.feature) on a PC that already runs Claude Code: Porelo is installed and checked, and its vault holds the API key of Claude Code | Implemented |
 | [Work with an agent in an existing Maven repository](journeys/work-with-agent.feature): first in the console of the agent, then unattended with its log in a second terminal. Porelo sets up the container, a private file stays out of reach, and both changes wait at the gate | Implemented, with a real agent |
-| Review the new code in IntelliJ: a person reads exactly that change in the IDE and approves it | Designed |
+| [Review the new code in IntelliJ](journeys/review-in-intellij.feature): a person reads exactly that change in the IDE, approves it, and looks at its new branch. Nothing is pushed | Implemented, not yet run as a whole |
 
 ## Content
 
@@ -32,7 +32,8 @@ Requires JDK 25, Git, and Provewalk installed in the local Maven repository (`./
 ./provewalk check journeys/work-with-agent.feature
 ```
 
-The tests need the program `script` and use small scripts in place of `porelo`, the agent, and `podman`. They prove the modules, not Porelo.
+The tests need the program `script` and use small scripts in place of `porelo`, the agent, and `podman`,
+and a stand-in for the IDE. They prove the modules, not Porelo.
 
 ## Running a journey
 
@@ -55,6 +56,19 @@ parent POM below.
 ```sh
 ./provewalk run journeys/work-with-agent.feature
 ```
+
+**To review the change in IntelliJ**, run the journey with the agent first and do not clean it up. The account also needs:
+
+- IntelliJ IDEA 2026.1 in `/opt/idea`
+- the Porelo plugin that fits this Porelo, as `porelo-journeys/porelo-intellij.zip` in the cache folder of the account
+- `Xvfb` and `openbox`. The IDE runs on a display of its own, with a fresh configuration, and never opens a window on the desktop
+
+```sh
+./provewalk run journeys/review-in-intellij.feature
+```
+
+It saves pictures in `porelo-journeys/screenshots` in the cache folder of the account. The approval cannot be taken back, so another run needs a new
+change. `clean` for this run removes only what the IDE left; clean the run with the agent as well.
 
 To watch the journey as a person works through it, with the commands typed into your terminal:
 

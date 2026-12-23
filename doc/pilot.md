@@ -11,10 +11,10 @@ automated tests and explains it in a narrated video.
 |---|---|---|
 | **P0** Install Porelo on a PC that already runs Claude Code | `cli` | Porelo is installed and checked, and its vault holds the sign-in of Claude Code |
 | **P1** Work with an agent in an existing Maven repository | `cli` | An agent changes Java code, and the change waits for a decision |
-| **P2** Review the new code in IntelliJ | `cli`, then `ide` | A person reads and approves exactly that change in the IDE |
+| **P2** Review the new code in IntelliJ | `ide` | A person reads and approves exactly that change in the IDE |
 
 P0 ends where P1 needs to begin: Porelo is there, and its vault holds a key for the agent. P1 ends where P2 needs to
-begin: with Java code waiting at the gate. P2 reuses every module of P1.
+begin: with Java code waiting at the gate.
 
 **The pilot has five stages. Each one produces a usable result:**
 
@@ -158,43 +158,59 @@ ends the agent, so the first terminal stays open.
 ```gherkin
 Feature: Review the agent's Java code in IntelliJ
 
-  Scenario: The person approves the change in the IDE
-    Given the environment is ready
-    And the existing Maven repository "utils4j"
-    And the person opens the console of task "work" in "utils4j" on cli and accepts the proposed setup
-    And the person asks the agent of "work" on cli: "Add a method abbreviate to Utils4J that shortens a text to a maximum length and ends it with three dots. Add tests, run them, then commit and push."
-    And the change of "work" waits at the gate
+  Scenario: The person reads the change and approves it in the IDE
+    Given the change of "console" waits at the gate
     When the person opens "utils4j" on ide
-    And the person opens the review of "work" on ide
-    And the person approves "work" on ide
-    Then the change of "work" is on its own branch in "utils4j"
+    And the person opens the review of "console" on ide
+    And the person approves "console" on ide
+    And the person looks at the branch of "console" on ide
+    Then the change of "console" is on its own branch in "utils4j"
 ```
+
+It runs on the account on which P1 has run, and begins with the change that P1 left at the gate.
 
 | Module | Entry | Action | Outcome |
 |---|---|---|---|
-| **Open project** | Checkout exists | Start IntelliJ with the plugin and open the checkout | The project is open and the IDE is ready (transient) |
-| **Open review** | The commit waits at the gate | Show the waiting pushes and click the push | The review lists the same changed files as Git (display) |
-| **Approve** | The review is open at the waiting commit | Click *Approve*, keep the suggested branch, confirm | The push no longer waits at the gate (lasting) |
-| **Change is in the checkout** (wait) | The push was approved | None | Branch `porelo/work` in the checkout points to exactly the reviewed commit; `main`, the working copy, and `origin` are unchanged (lasting) |
+| **Open project** | The checkout exists; the IDE, the plugin, and the programs for its display are installed | Start IntelliJ with the plugin and open the checkout | The project is open, the IDE is at rest, and no question waits (transient); the checkout is unchanged (lasting) |
+| **Open review** | The commit waits at the gate | Show the waiting pushes, click the push, click the changed class | The review lists the same changed files as Git, and the difference shows lines that the commit adds (display) |
+| **Approve** | The commit that was read still waits, and its branch does not exist | Click *Approve*, check commit and branch in the dialog, confirm | The push no longer waits at the gate (lasting) |
+| **Look at branch** | The branch exists in the checkout | Open the Git log, click the branch, click its newest commit | The branches and the commit shown are those that Git names (display); `main` is still checked out (lasting) |
+| **Change is on branch** (wait) | None | None | Branch `porelo/console` in the checkout points to exactly the reviewed commit; `main` and the working copy are unchanged; `origin` has only `main` at its old commit, so nothing was pushed (lasting) |
 
-**IDE controls:** The Porelo plugin already gives its controls fixed component names for end-to-end tests.
+**IDE controls:** The Porelo plugin gives its controls fixed component names for end-to-end tests. The Git views belong to
+the IDE and are found by the class of the component.
 
 | Step | Control |
 |---|---|
 | Show the waiting pushes | Action `Porelo.ShowWaiting` |
-| Find and click the push | `porelo.waiting.tree`, row containing the push name |
+| Find and click the push | `porelo.waiting.tree`, row with the project, the repository, and the task |
+| Check that it is the waiting commit | `porelo.review.header` |
+| Give the review the whole window | Action `HideAllWindows` |
 | Read the changed files | `porelo.review.files` |
 | See the Java diff | `porelo.review.diff` |
 | Approve | `porelo.review.approve` |
-| Check the branch and confirm | `porelo.approve.branch`, `porelo.approve.ok` |
+| Check commit and branch, and confirm | `porelo.approve.question`, `porelo.approve.branch`, `porelo.approve.ok` |
+| Read the branches again | Action `Synchronize` (*Reload All from Disk*) |
+| Open the Git log | Action `Vcs.Show.Log` |
+| Give the log nearly the whole window | Action `MaximizeToolWindow` |
+| Open the folder of the branch and click the branch | `BranchesTreeComponent`, row below *Local* |
+| Click its newest commit | `VcsLogMainGraphTable`, the label with the name of the branch |
+| Read the commit | `HashAndAuthorPanel` |
 
-The report includes a screenshot of the open Java diff. If the plugin asks an unexpected question, the module fails
-instead of confirming it.
+**The Git log shows branch, commit, and changed files in one picture.** The IDE does not notice a branch that another program
+creates while it is open, so it is told to read the files again. The folder `porelo` can still be closed then. Nothing is checked out, merged, fetched, or pushed.
+
+**The review is laid out for a video of 1920x1080.** The difference is shown in one column, since two columns cut the new
+method. The font of the code has 17 points, the largest with which the whole method and its longest line fit. Balloons are
+switched off, so the message of the plugin after the approval is only in the IDE's list of notifications.
+
+Pictures of the open Java diff, the approval, and the branch are saved. If the plugin asks an unexpected question, the
+module fails instead of confirming it.
 
 ## 6. The video
 
-The video tells one continuous story of about three to four minutes. It is generated from P2, because P2 contains all
-steps of P1.
+The video tells one continuous story of about three to four minutes. It is generated from P1 and P2, which
+run one after the other.
 
 | Scene | On screen | Bubble | Spoken explanation |
 |---|---|---|---|
@@ -203,14 +219,14 @@ steps of P1.
 | **3** The agent works | The agent reads the code, changes it, runs the tests, commits, and pushes | The agent delivers its change | The agent adds the method and its tests, runs them in the container, and then hands in its work. |
 | **4** Nothing has changed yet | `porelo gate pending`, then `git status` | The change waits at the gate | The new code is waiting at the gate. Our own project is still untouched. |
 | **5** Open the review | IntelliJ, list of waiting pushes | Open the waiting change | We switch to IntelliJ. The Porelo plugin shows what is waiting for us. |
-| **6** Read the code | Java diff, enlarged | Read exactly what was written | Here we see every line the agent changed, just like in a normal code review. |
-| **7** Approve | *Approve* and the branch name | Approve what you have read | We approve the change. Only the commit we have just read is passed on. |
-| **8** Result | Terminal with the new branch | On its own branch | The work is now in our project, on its own branch. We decide when to merge it. |
+| **6** Read the code | Java diff in the whole window | Read exactly what was written | Here we see every line the agent changed, just like in a normal code review. |
+| **7** Approve | *Approve* and the branch name | Approve what you have read | We approve the change. Only the commit we have just read is passed on. The approval creates a branch in my project. |
+| **8** Result | IntelliJ, Git log with the new branch and its commit | On its own branch, not pushed | Nothing is pushed; I decide that myself. |
 
 **Details:**
 
 - The terminal and IntelliJ are shown on the same virtual display, so the video has no break between them.
-- The commands in scenes 4 and 8 are for the viewer. The outcomes are still verified by the readers.
+- The commands in scene 4 are for the viewer. The outcomes are still verified by the readers.
 - Scene 2 shows the actual command. In scene 3, the terminal shows what the real agent does, so the exact text and the
   length of this scene differ from run to run.
 - Building the environment and starting the IDE are hidden or shortened.
@@ -240,8 +256,8 @@ pending` has no JSON output today. A `--json` option would be a better long-term
 | Package `porelo-agent-claude` from the same Porelo build | The real agent |
 | Package `porelo-ecosystem-maven` from a matching build | Recognizes the Maven project |
 | An API key for Anthropic in the vault, with a spending limit | The agent calls its model |
-| Porelo plugin as a ZIP file | Installed in the test IDE by P2 |
-| IntelliJ IDEA 2026.1 or newer, a JDK, and Xvfb | IDE surface for P2 |
+| Porelo plugin as `porelo-journeys/porelo-intellij.zip` in the cache folder of the account | Installed in the test IDE by P2 |
+| IntelliJ IDEA 2026.1 in `/opt/idea`, Xvfb, and openbox | IDE surface for P2 |
 | Terminal emulator, `ffmpeg`, and a fixed font | Recording and rendering (stages 3 to 5) |
 | Access to a text-to-speech provider | Narration (stage 5) |
 | Maven dependencies of the example in the local repository | Porelo reads the Java version from the parent POM; the IDE can open the project without a network connection |
@@ -256,10 +272,11 @@ pending` has no JSON output today. A `--json` option would be a better long-term
 - Each IDE run starts with fresh configuration, system, and plugin directories.
 
 **Preflight check:** the daemon responds, the vault is unlocked, the agent is installed and signed in, and nothing is left over
-from earlier runs. For P2, also: the plugin ZIP exists, Xvfb is installed, and the IDE's remote port is free.
+from earlier runs. P2 checks before it starts the IDE that
+the IDE, the plugin ZIP, Xvfb, and openbox are there, and uses a free port.
 
-**Cleanup:** the task, the entry in `default`, the gate mirror, the checkout, and `origin`; for P2, also the IDE process
-and its directories.
+**Cleanup:** the task, the entry in `default`, the gate mirror, the checkout, and `origin`; for P2, the IDE's
+directory and its settings in the checkout. The IDE itself ends with every run. An approval cannot be taken back.
 
 ## 9. Build order
 
@@ -283,7 +300,7 @@ live in `porelo-journeys`.
 ## 10. Acceptance criteria
 
 1. P1 and P2 each pass ten clean runs in a row.
-2. P2 uses the modules of P1 without changing them.
+2. P2 begins with the change that P1 left at the gate.
 3. If the agent does not push, P1 stops and says that no change is waiting.
 4. If P2 stops before the approval, it resumes there without starting a new task.
 5. If P2 stops after the approval was sent, it resumes without approving again.
@@ -297,16 +314,9 @@ live in `porelo-journeys`.
 
 ## 11. To be verified
 
-- **Where an approval in the IDE sends the work.** For a task started in a checkout, Porelo states that approved work goes
-  back to that checkout as `porelo/<task>` and that it never reaches `origin`. One manual run through the plugin confirms
-  this before P2 is built.
-- **Opening and approving a review through IDE Starter.** So far, the IDE has been driven only with an empty list of
-  pushes.
-- **Opening the Maven project in a fresh IDE**, including the trust question and the Maven import.
-- **Terminal and IDE on one display.** IDE Starter normally starts its own virtual display. If it cannot use a shared
-  one, both are recorded separately and joined in the rendering.
-- **Element positions from the IDE.** Pointer and zoom need the screen position of a component, including a row in a
-  tree.
+- **P2 as a whole.** Its steps have been tried one by one with a real Porelo and IntelliJ, but not yet in one run.
+- **Terminal and IDE on one display.** The IDE surface starts its own virtual display. If it cannot use a shared one, both
+  are recorded separately and joined in the rendering.
 - **Voice quality**, especially the pronunciation of terms such as Porelo, Maven, and IntelliJ.
 - **Duration.** Time limits are set after the first measured runs.
 

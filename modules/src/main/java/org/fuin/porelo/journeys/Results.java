@@ -14,6 +14,11 @@ final class Results {
         return repository + ".initialCommit";
     }
 
+    /** The commit of a task that the person has read. */
+    static String reviewedCommit(String task) {
+        return task + ".reviewedCommit";
+    }
+
     /** The repository a task works on. */
     static String repository(String task) {
         return task + ".repository";

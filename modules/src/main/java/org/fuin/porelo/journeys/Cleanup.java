@@ -37,6 +37,14 @@ final class Cleanup {
         delete(workstation.mirror(repository));
     }
 
+    void removeIde() throws IOException {
+        delete(workstation.ide());
+    }
+
+    void removeIdeSettings(String repository) throws IOException {
+        delete(workstation.ideSettings(repository));
+    }
+
     void removeCheckout(String repository) throws IOException {
         delete(workstation.checkout(repository));
     }

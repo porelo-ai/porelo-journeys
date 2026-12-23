@@ -4,4 +4,6 @@ The modules, surfaces, and readers with which the journeys in [`journeys/`](../j
 product could use belongs in Provewalk.
 
 - `PoreloProject` binds everything together.
-- The tests replace `porelo`, `podman`, and `apt` with small scripts, so they prove the modules, not Porelo.
+- `IdeReview` works with Porelo's plugin in IntelliJ. A person's approval is read from Git, never from the IDE.
+- The tests replace `porelo`, `podman`, and `apt` with small scripts and the IDE with a stand-in, so they prove the modules,
+  not Porelo.
