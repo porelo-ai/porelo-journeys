@@ -3,7 +3,6 @@ package org.fuin.porelo.journeys;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,9 +32,7 @@ public final class Pc {
 
     /** Installed packages of Porelo. */
     List<String> packages() throws IOException, InterruptedException, CommandFailedException {
-        final List<String> words = new ArrayList<>(installer.query());
-        words.add("porelo*");
-        final CommandResult result = commandLine.run(Command.of(words.toArray(String[]::new)));
+        final CommandResult result = commandLine.run(Command.of(installer.query()).with("porelo*"));
         // 1 says that no package has such a name.
         if (result.exitCode() != 1) {
             result.orThrow();

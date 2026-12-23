@@ -49,10 +49,10 @@ final class Scenes implements RunListener {
         } else if (call.module() instanceof AskAgent) {
             play(terminal::read);
         } else if (call.module() instanceof LeaveConsole) {
-            play(() -> commandLine.run(Command.of(workstation.porelo(), "task", "list")).orThrow());
+            play(() -> commandLine.run(workstation.poreloCommand("task", "list")).orThrow());
         } else if (call.module() instanceof ChangeWaitsAtGate) {
             play(() -> {
-                commandLine.run(Command.of(workstation.porelo(), "gate", "pending")).orThrow();
+                commandLine.run(workstation.poreloCommand("gate", "pending")).orThrow();
                 commandLine.run(Command.of("git", "status")).orThrow();
             });
         }

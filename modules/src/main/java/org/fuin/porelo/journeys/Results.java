@@ -18,9 +18,4 @@ final class Results {
     static String repository(String task) {
         return task + ".repository";
     }
-
-    /** The commit of a task that was seen waiting at the gate. */
-    static String waitingCommit(String task) {
-        return task + ".waitingCommit";
-    }
 }

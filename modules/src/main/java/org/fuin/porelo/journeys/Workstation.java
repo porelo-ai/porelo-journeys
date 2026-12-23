@@ -3,6 +3,7 @@ package org.fuin.porelo.journeys;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import org.fuin.provewalk.surface.cli.Command;
 
 /**
  * The machine and account on which a journey runs.
@@ -60,6 +61,11 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
     /** The gate's mirror of a repository in {@code default}. It is internal to Porelo. */
     Path mirror(String repository) {
         return mirrors().resolve(repository + ".git");
+    }
+
+    /** A command of Porelo. */
+    Command poreloCommand(String... arguments) {
+        return Command.of(porelo).with(arguments);
     }
 
     /** The container of a task in {@code default}. */

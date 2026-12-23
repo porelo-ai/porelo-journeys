@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
 import org.fuin.provewalk.surface.cli.CommandResult;
@@ -160,8 +159,6 @@ public final class Porelo {
     }
 
     private CommandResult run(String... arguments) throws IOException, InterruptedException, CommandFailedException {
-        final List<String> words = new ArrayList<>(List.of(workstation.porelo()));
-        words.addAll(List.of(arguments));
-        return commandLine.run(Command.of(words.toArray(String[]::new)));
+        return commandLine.run(workstation.poreloCommand(arguments));
     }
 }

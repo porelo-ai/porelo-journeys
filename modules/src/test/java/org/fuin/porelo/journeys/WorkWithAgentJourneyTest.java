@@ -99,7 +99,7 @@ class WorkWithAgentJourneyTest {
         assertThat(result.passed()).hasSize(13);
         final List<Checkpoint.Completed> completed = result.files().readCheckpoint().completed();
         final String initial = completed.get(1).results().get("tool.initialCommit");
-        final String waiting = completed.get(9).results().get("console.waitingCommit");
+        final String waiting = new Git().ref(workstation.mirror("tool"), "refs/porelo/incoming/console").orElseThrow();
         assertThat(new Git().descends(workstation.mirror("tool"), initial, waiting)).isTrue();
         assertThat(new Git().descends(workstation.mirror("tool"), waiting, initial)).isFalse();
         assertThat(Files.readString(result.files().timeline())).contains(

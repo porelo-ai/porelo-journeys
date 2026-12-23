@@ -65,7 +65,7 @@ final class CliTasks implements TaskSurface {
     /** The command shows Porelo's own steps, and what the agent did once it has finished. Ctrl+C would end the agent. */
     @Override
     public void startUnattended(String task, Path checkout, String request) throws Exception {
-        final Session start = commandLine.open(start(task, "--prompt", request).in(checkout).within(LIMIT));
+        final Session start = commandLine.open(start(task).with("--prompt", request).in(checkout).within(LIMIT));
         starts.put(task, start);
         start.await("running " + EnvironmentIsReady.AGENT);
     }
@@ -78,7 +78,7 @@ final class CliTasks implements TaskSurface {
         }
         start.turnAway("In a second terminal");
         try (Session log = commandLine.open(
-                Command.of(workstation.porelo(), "task", "logs", task, "task.log", "--follow").within(LIMIT))) {
+                workstation.poreloCommand("task", "logs", task, "task.log", "--follow").within(LIMIT))) {
             final long end = System.nanoTime() + LIMIT.toNanos();
             // The start ends together with its agent.
             while (start.isOpen() && log.isOpen() && System.nanoTime() < end) {
@@ -94,12 +94,9 @@ final class CliTasks implements TaskSurface {
         starts.remove(task);
     }
 
-    private Command start(String task, String... more) {
-        final String[] words = new String[9 + more.length];
-        System.arraycopy(new String[] {workstation.porelo(), "task", "start", task, "--agent", EnvironmentIsReady.AGENT,
-            "--model", MODEL, "--clearance=deny"}, 0, words, 0, 9);
-        System.arraycopy(more, 0, words, 9, more.length);
-        return Command.of(words);
+    private Command start(String task) {
+        return workstation.poreloCommand("task", "start", task, "--agent", EnvironmentIsReady.AGENT, "--model", MODEL,
+                "--clearance=deny");
     }
 
     /** The open console. After a resumed run there is none, and the person goes back into the task. */
@@ -108,7 +105,7 @@ final class CliTasks implements TaskSurface {
         if (open != null && open.isOpen()) {
             return open;
         }
-        final Session again = commandLine.open(Command.of(workstation.porelo(), "task", "attach", task).within(LIMIT));
+        final Session again = commandLine.open(workstation.poreloCommand("task", "attach", task).within(LIMIT));
         consoles.put(task, again);
         awaitReady(again);
         return again;

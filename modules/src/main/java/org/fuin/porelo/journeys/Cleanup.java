@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
-import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
 
@@ -51,9 +50,7 @@ final class Cleanup {
     }
 
     private void run(String... arguments) throws IOException, InterruptedException, CommandFailedException {
-        final String[] words = Stream.concat(Stream.of(workstation.porelo()), Stream.of(arguments))
-                .toArray(String[]::new);
-        CommandLine.unrecorded().run(Command.of(words)).orThrow();
+        CommandLine.unrecorded().run(workstation.poreloCommand(arguments)).orThrow();
     }
 
     /** Deletes a directory with its content. Links are deleted, not followed. */

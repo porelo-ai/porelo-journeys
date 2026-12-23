@@ -2,8 +2,6 @@ package org.fuin.porelo.journeys;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -44,8 +42,8 @@ public final class Git {
     /** Whether a commit has another one in its history. */
     boolean descends(Path repository, String ancestor, String commit)
             throws IOException, InterruptedException, CommandFailedException {
-        final CommandResult result = commandLine.run(Command.of(
-                "git", "-C", repository.toString(), "merge-base", "--is-ancestor", ancestor, commit));
+        final CommandResult result = commandLine.run(
+                command(repository).with("merge-base", "--is-ancestor", ancestor, commit));
         // 1 is the answer "no"; anything else means that Git could not tell.
         return result.exitCode() != 1 && result.orThrow().exitCode() == 0;
     }
@@ -66,8 +64,10 @@ public final class Git {
 
     private String git(Path repository, String... arguments)
             throws IOException, InterruptedException, CommandFailedException {
-        final List<String> words = new ArrayList<>(List.of("git", "-C", repository.toString()));
-        words.addAll(List.of(arguments));
-        return commandLine.run(Command.of(words.toArray(String[]::new))).orThrow().out();
+        return commandLine.run(command(repository).with(arguments)).orThrow().out();
+    }
+
+    private static Command command(Path repository) {
+        return Command.of("git", "-C", repository.toString());
     }
 }

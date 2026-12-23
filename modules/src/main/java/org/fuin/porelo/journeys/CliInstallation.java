@@ -42,25 +42,18 @@ final class CliInstallation implements InstallationSurface {
     @Override
     public void setUp(Path passphrase) throws Exception {
         final String secret = Files.readString(passphrase).strip();
-        commandLine.run(porelo("setup").within(LIMIT)
+        commandLine.run(workstation.poreloCommand("setup").within(LIMIT)
                 .answeringSecretly("New vault passphrase:", secret)
                 .answeringSecretly("New vault passphrase again:", secret)).orThrow();
     }
 
     @Override
     public void check() throws Exception {
-        commandLine.run(porelo("doctor").within(LIMIT)).orThrow();
+        commandLine.run(workstation.poreloCommand("doctor").within(LIMIT)).orThrow();
     }
 
     @Override
     public void takeSignInOver(String agent) throws Exception {
-        commandLine.run(porelo("vault", "import", agent)).orThrow();
-    }
-
-    private Command porelo(String... arguments) {
-        final String[] words = new String[arguments.length + 1];
-        words[0] = workstation.porelo();
-        System.arraycopy(arguments, 0, words, 1, arguments.length);
-        return Command.of(words);
+        commandLine.run(workstation.poreloCommand("vault", "import", agent)).orThrow();
     }
 }

@@ -1,8 +1,6 @@
 package org.fuin.porelo.journeys;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -126,9 +124,7 @@ public final class TaskContainer {
 
     private CommandResult run(String task, String... words)
             throws IOException, InterruptedException, CommandFailedException {
-        final List<String> all = new ArrayList<>(
-                List.of(workstation.podman(), "exec", "--user", "agent", workstation.container(task)));
-        all.addAll(List.of(words));
-        return commandLine.run(Command.of(all.toArray(String[]::new)));
+        return commandLine.run(
+                Command.of(workstation.podman(), "exec", "--user", "agent", workstation.container(task)).with(words));
     }
 }

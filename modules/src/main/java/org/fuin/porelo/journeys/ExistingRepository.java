@@ -84,9 +84,6 @@ final class ExistingRepository implements Module {
     }
 
     private static void git(Path directory, String... arguments) throws Exception {
-        final String[] words = new String[arguments.length + 1];
-        words[0] = "git";
-        System.arraycopy(arguments, 0, words, 1, arguments.length);
-        CommandLine.unrecorded().run(Command.of(words).in(directory).within(LIMIT)).orThrow();
+        CommandLine.unrecorded().run(Command.of("git").with(arguments).in(directory).within(LIMIT)).orThrow();
     }
 }

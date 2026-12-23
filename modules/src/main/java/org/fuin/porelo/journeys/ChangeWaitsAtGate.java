@@ -37,14 +37,8 @@ final class ChangeWaitsAtGate implements Module {
     }
 
     @Override
-    public void act(Context context) throws Exception {
-        // Nobody acts: the change must stay where it is. Later modules need to know which commit was seen here.
-        final String task = context.value("task");
-        final Optional<String> waiting =
-                context.reader(Gate.class).waiting(context.result(Results.repository(task)), task);
-        if (waiting.isPresent()) {
-            context.saveResult(Results.waitingCommit(task), waiting.get());
-        }
+    public void act(Context context) {
+        // Nobody acts: the change must stay where it is.
     }
 
     @Override
