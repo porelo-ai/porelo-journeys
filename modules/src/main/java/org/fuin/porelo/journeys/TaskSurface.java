@@ -2,7 +2,6 @@ package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
 
-import org.fuin.provewalk.core.Reading;
 
 /** Ways in which a person works with an agent in a task. */
 public interface TaskSurface {
@@ -22,17 +21,15 @@ public interface TaskSurface {
     void leaveConsole(String task) throws Exception;
 
     /**
-     * Starts a new task in which the agent finishes a request on its own, and leaves it alone as soon as the agent
-     * works.
+     * Starts a new task in which the agent finishes a request on its own. It returns as soon as the agent works.
      *
      * @param checkout Where the repository is checked out.
      */
     void startUnattended(String task, Path checkout, String request) throws Exception;
 
     /**
-     * Follows what the agent writes.
-     *
-     * @param finished Whether the person has seen enough.
+     * Follows in a second terminal what the agent of an unattended task writes, and then looks at the result in the
+     * first one.
      */
-    void followLog(String task, Reading<Boolean> finished) throws Exception;
+    void followLog(String task) throws Exception;
 }

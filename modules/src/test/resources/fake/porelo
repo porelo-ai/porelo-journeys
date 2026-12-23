@@ -69,8 +69,11 @@ console() {
 
 case "$*" in
 "--version") echo "porelo fake" ;;
-"host whoami --json") echo '{"login":"test","uid":1,"return_socket":"/none"}' ;;
+"host whoami --json")
+    if [ -e "$FAKE/daemon-refuses" ]; then echo "the daemon refuses: disk full" >&2; exit 69; fi
+    echo '{"login":"test","uid":1,"return_socket":"/none"}' ;;
 "vault status --json")
+    if [ -e "$FAKE/vault-refuses" ]; then echo "the vault refuses: disk full" >&2; exit 70; fi
     if [ -e "$FAKE/vault-shut" ]; then echo '{"exists":true,"open":false,"path":"/none"}'; exit 3; fi
     echo '{"exists":true,"open":true,"path":"/none"}' ;;
 "agents --json") echo '{"vault":"open","agents":[{"name":"claude","credential":"anthropic","signed_in":true}]}' ;;
@@ -82,7 +85,7 @@ case "$*" in
     for directory in "$FAKE"/tasks/*/; do
         [ -d "$directory" ] || continue
         name=$(basename "$directory")
-        if [ -e "$directory/ended" ]; then activity=ENDED; else activity=WAITING; fi
+        if [ -e "$directory/ended" ]; then activity=$(cat "$directory/ended"); else activity=WAITING; fi
         all="$all${all:+,}{\"name\":\"porelo-default_$name\",\"project\":\"default\",\"repository\":\"tool\",\"running\":true,\"activity\":\"$activity\"}"
     done
     echo "{\"tasks\":[$all],\"unrecognized\":[]}" ;;
@@ -98,10 +101,12 @@ case "$*" in
     work "$3"
     echo '{"type":"assistant"}' > "$FAKE/tasks/$3/task.log"
     echo "running   claude (up to 30 minutes)"
-    exec sleep 60 ;;
+    # It stays until the agent has finished, and then shows what the agent did.
+    while [ ! -e "$FAKE/tasks/$3/ended" ]; do sleep 0.1; done
+    echo "-- done, 2 turns" ;;
 "task logs "*" task.log --follow")
     cat "$FAKE/tasks/$3/task.log"
-    if [ ! -e "$FAKE/never-ends" ]; then touch "$FAKE/tasks/$3/ended"; fi
+    if [ -e "$FAKE/declares-done" ]; then echo DONE; else echo ENDED; fi > "$FAKE/tasks/$3/ended"
     exec sleep 60 ;;
 "gate pending") for directory in "$FAKE"/tasks/*/; do echo "default tool $(basename "$directory")"; done ;;
 "task remove porelo-default_"*" --force") rm -rf "$FAKE/tasks/${3#porelo-default_}" ;;

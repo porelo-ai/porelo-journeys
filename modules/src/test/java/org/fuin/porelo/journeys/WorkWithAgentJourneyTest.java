@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.fuin.provewalk.core.Checkpoint;
 import org.fuin.provewalk.core.Journey;
 import org.fuin.provewalk.core.JourneyReader;
@@ -42,6 +43,8 @@ class WorkWithAgentJourneyTest {
 
     private Example example;
 
+    private String sentences = "";
+
     @BeforeEach
     void installFakes() throws Exception {
         Files.createDirectory(fake.resolve("home"));
@@ -50,6 +53,7 @@ class WorkWithAgentJourneyTest {
         Files.createDirectories(workstation.mavenRepository());
         Files.createFile(workstation.mavenRepository().resolve("parent.pom"));
         example = example();
+        sentences = Files.readString(JOURNEY);
     }
 
     /** A public repository whose main branch has moved on since the state that the journey uses. */
@@ -84,7 +88,7 @@ class WorkWithAgentJourneyTest {
     /** The real journey with the example of this test. */
     private Path journey() throws IOException {
         return Files.writeString(fake.resolve("work-with-agent.feature"),
-                Files.readString(JOURNEY).replace("\"utils4j\"", "\"tool\""));
+                sentences.replace("\"utils4j\"", "\"tool\""));
     }
 
     @Test
@@ -186,6 +190,41 @@ class WorkWithAgentJourneyTest {
     }
 
     @Test
+    void doesNotClaimThatTheAgentNeverSawTheFileWithoutAConversation() throws Exception {
+        sentences = sentences.lines().filter(line -> !line.contains("asks the agent")).collect(Collectors.joining("\n"));
+
+        assertStop(run(), "private-file-is-out-of-reach", Phase.OUTCOME,
+                "the agent was asked and never saw what is in the file: does not hold");
+    }
+
+    @Test
+    void saysWhyTheConversationCannotBeRead() throws Exception {
+        given("container-gone");
+
+        final RunResult result = run();
+
+        assertStop(result, "ask-agent", Phase.OUTCOME, "can only create exec sessions on running containers");
+        assertThat(result.stop().orElseThrow().cause()).as("the original failure").isPresent();
+    }
+
+    @Test
+    void passesOnWhatPoreloSaysWhenItCannotAnswer() throws Exception {
+        given("daemon-refuses");
+        assertStop(run(), "environment-is-ready", Phase.OUTCOME, "the daemon refuses: disk full");
+        Files.delete(fake.resolve("daemon-refuses"));
+
+        given("vault-refuses");
+        assertStop(run(), "environment-is-ready", Phase.OUTCOME, "the vault refuses: disk full");
+    }
+
+    @Test
+    void acceptsATaskThatDeclaresItsWorkDone() throws Exception {
+        given("declares-done");
+
+        assertThat(run().stop()).isEmpty();
+    }
+
+    @Test
     void resumesWithoutStartingTheTaskAgain() throws Exception {
         given("no-push");
         final RunResult stopped = run();
@@ -227,8 +266,9 @@ class WorkWithAgentJourneyTest {
                 "detached", "task list\n", "console\n",
                 "gate pending\n", "default tool console\n",
                 "git status\n", "porelo.yml\n",
-                "task start background", "--prompt 'Add a method capitalizeWords", "running   claude",
+                "task start background", "--prompt 'Add a method capitalizeWords", "running   claude", "# In a second terminal",
                 "task logs background task.log --follow\n", "{\"type\":\"assistant\"}",
+                "# Back in the first terminal", "task start background", "-- done, 2 turns",
                 "gate pending\n", "default tool background\n", "git status\n");
     }
 

@@ -1,5 +1,6 @@
 package org.fuin.porelo.journeys;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -21,8 +22,15 @@ public final class Porelo {
      * @param project Its project.
      * @param repository Repository it works on.
      * @param running Whether it is running.
+     * @param activity What its agent is doing, in Porelo's words.
      */
-    public record Task(String container, String project, String repository, boolean running) {
+    public record Task(String container, String project, String repository, boolean running,
+            String activity) {
+
+        /** Whether the agent of an unattended task has come to its end. A dead container does not say so. */
+        boolean agentHasFinished() {
+            return activity.equals("ENDED") || activity.equals("DONE");
+        }
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -42,13 +50,14 @@ public final class Porelo {
 
     /** Whether the daemon of this account answers. */
     boolean daemonAnswers() throws IOException, InterruptedException, CommandFailedException {
-        return run("host", "whoami", "--json").exitCode() == 0;
+        run("host", "whoami", "--json").orThrow();
+        return true;
     }
 
     /** Whether the vault exists and is open. */
     boolean vaultIsOpen() throws IOException, InterruptedException, CommandFailedException {
-        // The exit code says the same, but a missing command would not be told apart from a shut vault.
-        return required(JSON.readTree(run("vault", "status", "--json").out()), "open").asBoolean();
+        // The exit code of a shut vault is not zero either.
+        return answer("open", "vault", "status", "--json").asBoolean();
     }
 
     /** Whether an agent is installed and the vault holds its credential. */
@@ -87,7 +96,7 @@ public final class Porelo {
     List<String> missing() throws IOException, InterruptedException, CommandFailedException {
         final List<String> missing = new ArrayList<>();
         // The exit code is not zero if something is missing, and the answer says what.
-        for (final JsonNode finding : required(JSON.readTree(run("doctor", "--json").out()), "findings")) {
+        for (final JsonNode finding : answer("findings", "doctor", "--json")) {
             if (required(finding, "state").asText().equals("MISSING")) {
                 missing.add(required(finding, "check").asText());
             }
@@ -100,7 +109,8 @@ public final class Porelo {
         final List<Task> tasks = new ArrayList<>();
         for (final JsonNode entry : required(json("task", "list", "--json"), "tasks")) {
             tasks.add(new Task(required(entry, "name").asText(), required(entry, "project").asText(),
-                    entry.path("repository").asText(), required(entry, "running").asBoolean()));
+                    entry.path("repository").asText(), required(entry, "running").asBoolean(),
+                    required(entry, "activity").asText()));
         }
         return tasks;
     }
@@ -110,16 +120,6 @@ public final class Porelo {
         return tasks().stream().filter(task -> task.container().equals(workstation.container(name))).findFirst();
     }
 
-    /** Whether the agent of an unattended task has finished its request. */
-    boolean agentHasFinished(String name) throws IOException, InterruptedException, CommandFailedException {
-        for (final JsonNode entry : required(json("task", "list", "--json"), "tasks")) {
-            if (required(entry, "name").asText().equals(workstation.container(name))) {
-                return required(entry, "activity").asText().equals("ENDED");
-            }
-        }
-        return false;
-    }
-
     /** Names of the repositories in {@code default}. */
     List<String> repositories() throws IOException, InterruptedException, CommandFailedException {
         final List<String> names = new ArrayList<>();
@@ -127,6 +127,23 @@ public final class Porelo {
             names.add(required(entry, "name").asText());
         }
         return names;
+    }
+
+    /** A field of an answer that may come with an exit code other than zero. Without the field, Porelo has failed. */
+    private JsonNode answer(String field, String... arguments)
+            throws IOException, InterruptedException, CommandFailedException {
+        final CommandResult result = run(arguments);
+        final JsonNode answer;
+        try {
+            answer = JSON.readTree(result.out());
+        } catch (JsonProcessingException ex) {
+            result.orThrow();
+            throw ex;
+        }
+        if (!answer.has(field)) {
+            result.orThrow();
+        }
+        return required(answer, field);
     }
 
     private JsonNode json(String... arguments) throws IOException, InterruptedException, CommandFailedException {

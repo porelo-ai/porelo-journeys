@@ -53,9 +53,11 @@ final class StartedTask {
         final String task = context.value("task");
         final String repository = context.value("repository");
         final Porelo porelo = context.reader(Porelo.class);
-        final Porelo.Task expected =
-                new Porelo.Task(workstation.container(task), Workstation.PROJECT, repository, true);
-        return Outcome.temporary(Condition.equal("task", Optional.of(expected), () -> porelo.task(task)))
+        return Outcome.temporary(Condition.equal("repository of the running task in " + Workstation.PROJECT,
+                        Optional.of(repository),
+                        () -> porelo.task(task).filter(Porelo.Task::running)
+                                .filter(found -> found.project().equals(Workstation.PROJECT))
+                                .map(Porelo.Task::repository)))
                 .and(Outcome.temporary(Condition.equal("Java version in the container", Optional.of(example.java()),
                         () -> context.reader(TaskContainer.class).java(task))))
                 .and(Outcome.lasting(Condition.equal("changes in the checkout", "?? " + SETUP,

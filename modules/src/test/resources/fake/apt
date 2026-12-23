@@ -3,7 +3,9 @@
 set -eu
 FAKE=$(cd "$(dirname "$0")/.." && pwd)
 case "$1" in
-list) if [ -e "$FAKE/bin/porelo" ]; then printf 'porelo installed\nporelo-agent-claude installed\nporelo-ecosystem-maven installed\nporelo-mcp deinstall\n'; fi ;;
+list)
+    if [ -e "$FAKE/list-broken" ]; then echo "dpkg-query: error: the database is locked" >&2; exit 2; fi
+    if [ -e "$FAKE/bin/porelo" ]; then printf 'porelo installed\nporelo-agent-claude installed\nporelo-ecosystem-maven installed\nporelo-mcp deinstall\n'; fi ;;
 install)
     printf 'Installing: %s\nContinue? [Y/n] ' "$2"
     read -r answer

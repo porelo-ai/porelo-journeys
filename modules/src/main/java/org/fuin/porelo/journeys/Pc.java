@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
+import org.fuin.provewalk.surface.cli.CommandResult;
 
 /** Reads what is on the person's PC, without the help of Porelo. */
 public final class Pc {
@@ -34,8 +35,12 @@ public final class Pc {
     List<String> packages() throws IOException, InterruptedException, CommandFailedException {
         final List<String> words = new ArrayList<>(installer.query());
         words.add("porelo*");
-        // The exit code is not zero if no package has such a name.
-        return commandLine.run(Command.of(words.toArray(String[]::new))).out().lines()
+        final CommandResult result = commandLine.run(Command.of(words.toArray(String[]::new)));
+        // 1 says that no package has such a name.
+        if (result.exitCode() != 1) {
+            result.orThrow();
+        }
+        return result.out().lines()
                 .map(line -> line.split(" ")).filter(parts -> parts[1].equals("installed")).map(parts -> parts[0])
                 .sorted().toList();
     }

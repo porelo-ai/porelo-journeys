@@ -12,5 +12,5 @@ Feature: Work with an agent in an existing Maven repository
     And the person leaves the console of "console" on cli
     Then the change of "console" waits at the gate
     When the person starts the unattended task "background" in "utils4j" on cli with the request "Add a method capitalizeWords to Utils4J that starts every word of a text with a capital letter. Add tests, run them, then commit and push."
-    And the person follows the log of "background" on cli until the agent has finished
+    And the person follows the log of "background" in a second terminal on cli until the agent has finished
     Then the change of "background" waits at the gate

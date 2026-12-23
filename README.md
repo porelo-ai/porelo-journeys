@@ -12,7 +12,7 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 | Journey | Status |
 |---|---|
 | [Install Porelo](journeys/install.feature) on a PC that already runs Claude Code: Porelo is installed and checked, and its vault holds the API key of Claude Code | Implemented |
-| [First task in an existing Maven repository](journeys/work-with-agent.feature): Porelo sets up the container for the project, an agent changes Java code and runs the tests, and the change waits at the gate | Implemented, with a real agent |
+| [Work with an agent in an existing Maven repository](journeys/work-with-agent.feature): first in the console of the agent, then unattended with its log in a second terminal. Porelo sets up the container, a private file stays out of reach, and both changes wait at the gate | Implemented, with a real agent |
 | Review the new code in IntelliJ: a person reads exactly that change in the IDE and approves it | Designed |
 
 ## Content
@@ -36,15 +36,15 @@ The tests need the program `script` and use small scripts in place of `porelo`, 
 ## Running a journey
 
 **Only on an account that is used for nothing else.** The journey clones the public library
-[utils4j](https://github.com/fuinorg/utils4j) to `~/utils4j`, with `~/origins/utils4j.git` as its `origin`, starts a task, and leaves everything in place. The preflight check refuses an account that already has tasks or
+[utils4j](https://github.com/fuinorg/utils4j) to `~/utils4j`, with `~/origins/utils4j.git` as its `origin`, starts two tasks, and leaves everything in place. The preflight check refuses an account that already has tasks or
 repositories in Porelo's project `default`.
 
 **To install Porelo**, `journeys/install.feature` needs a PC without it: Ubuntu 26.04, an account that may use `sudo` without a
 password, and Claude Code signed in with an API key. It changes the whole machine, and `clean` does not take that back.
-Use a virtual machine and return to a snapshot. Afterwards the account has everything that the first task needs except the
+Use a virtual machine and return to a snapshot. Afterwards the account has everything that the work with an agent needs except the
 parent POM below.
 
-**For the first task**, the account needs:
+**To work with an agent**, the account needs:
 
 - Porelo with a running daemon and an open vault
 - the agent `claude` and the ecosystem adapter `maven`, both from builds that fit this Porelo
@@ -67,7 +67,7 @@ If a run stops, fix the cause and continue it where it ended. `<run>` is the dir
 ./provewalk resume <run>
 ```
 
-To remove the task, the repository in Porelo, the checkout, and the origin of a run:
+To remove the tasks, the private file, the repository in Porelo, the checkout, and the origin of a run:
 
 ```sh
 ./provewalk clean <run>

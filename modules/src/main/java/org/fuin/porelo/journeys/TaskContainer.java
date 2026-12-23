@@ -30,6 +30,9 @@ public final class TaskContainer {
     /** Where the agent lives. */
     static final String HOME = "/home/agent";
 
+    /** Exit code of a container in which a program does not exist. */
+    private static final int NOT_FOUND = 127;
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private static final Pattern JAVA_VERSION = Pattern.compile("version \"([0-9]+)");
@@ -47,15 +50,22 @@ public final class TaskContainer {
     /** Major version of the installed Java, or empty without one. */
     Optional<String> java(String task) throws IOException, InterruptedException, CommandFailedException {
         // Java prints its version to standard error.
-        final Matcher version = JAVA_VERSION.matcher(run(task, "java", "-version").err());
+        final CommandResult result = run(task, "java", "-version");
+        if (result.exitCode() == NOT_FOUND) {
+            return Optional.empty();
+        }
+        final Matcher version = JAVA_VERSION.matcher(result.orThrow().err());
         return version.find() ? Optional.of(version.group(1)) : Optional.empty();
     }
 
     /** What Maven reported when the agent last ran a test class, or empty if it never did. */
     Optional<Tests> tests(String task, String testClass)
             throws IOException, InterruptedException, CommandFailedException {
-        final Matcher suite = SUITE.matcher(
-                run(task, "cat", "/workspace/target/surefire-reports/TEST-" + testClass + ".xml").out());
+        final String report = "/workspace/target/surefire-reports/TEST-" + testClass + ".xml";
+        if (!has(task, report)) {
+            return Optional.empty();
+        }
+        final Matcher suite = SUITE.matcher(run(task, "cat", report).orThrow().out());
         return suite.find()
                 ? Optional.of(new Tests(number(suite.group(), "tests"),
                         number(suite.group(), "failures") + number(suite.group(), "errors")))
@@ -71,10 +81,13 @@ public final class TaskContainer {
         return result.exitCode() == 0;
     }
 
-    /** What Claude Code itself keeps of a conversation: requests, answers, and everything it read. One JSON per line. */
+    /**
+     * What Claude Code itself keeps of a conversation: requests, answers, and everything it read. One JSON per line,
+     * and nothing before the first request.
+     */
     String transcript(String task) throws IOException, InterruptedException, CommandFailedException {
-        // Before the first request there is none.
-        return run(task, "sh", "-c", "cat " + HOME + "/.claude/projects/*/*.jsonl").out();
+        return run(task, "sh", "-c",
+                "set -- " + HOME + "/.claude/projects/*/*.jsonl; [ ! -e \"$1\" ] || cat \"$@\"").orThrow().out();
     }
 
     /** The agent's last words on a request, or empty as long as it is still working on it. */

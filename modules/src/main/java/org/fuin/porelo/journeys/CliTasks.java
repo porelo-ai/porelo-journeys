@@ -5,7 +5,6 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.fuin.provewalk.core.Reading;
 import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandLine;
 import org.fuin.provewalk.surface.cli.Session;
@@ -31,6 +30,9 @@ final class CliTasks implements TaskSurface {
     private final Workstation workstation;
 
     private final Map<String, Session> consoles = new HashMap<>();
+
+    /** Starts of unattended tasks whose agent is still working. */
+    private final Map<String, Session> starts = new HashMap<>();
 
     CliTasks(CommandLine commandLine, Workstation workstation) {
         this.commandLine = commandLine;
@@ -60,22 +62,26 @@ final class CliTasks implements TaskSurface {
         consoles.remove(task);
     }
 
-    /** Porelo shows its work until the agent has finished. Ctrl+C gives the terminal back, and the agent goes on. */
+    /** The command shows Porelo's own steps, and what the agent did once it has finished. Ctrl+C would end the agent. */
     @Override
     public void startUnattended(String task, Path checkout, String request) throws Exception {
-        try (Session start = commandLine.open(start(task, "--prompt", request).in(checkout).within(LIMIT))) {
-            start.await("running " + EnvironmentIsReady.AGENT);
-            start.press(Session.CTRL_C);
-            start.end();
-        }
+        final Session start = commandLine.open(start(task, "--prompt", request).in(checkout).within(LIMIT));
+        starts.put(task, start);
+        start.await("running " + EnvironmentIsReady.AGENT);
     }
 
     @Override
-    public void followLog(String task, Reading<Boolean> finished) throws Exception {
+    public void followLog(String task) throws Exception {
+        final Session start = starts.get(task);
+        if (start == null) {
+            throw new IllegalStateException("The start of \"" + task + "\" is gone, and its agent with it");
+        }
+        start.turnAway("In a second terminal");
         try (Session log = commandLine.open(
                 Command.of(workstation.porelo(), "task", "logs", task, "task.log", "--follow").within(LIMIT))) {
             final long end = System.nanoTime() + LIMIT.toNanos();
-            while (!finished.read() && log.isOpen() && System.nanoTime() < end) {
+            // The start ends together with its agent.
+            while (start.isOpen() && log.isOpen() && System.nanoTime() < end) {
                 Thread.sleep(LOOK_AGAIN_MILLIS);
             }
             if (log.isOpen()) {
@@ -83,6 +89,9 @@ final class CliTasks implements TaskSurface {
             }
             log.end();
         }
+        start.backTo("Back in the first terminal");
+        start.end().orThrow();
+        starts.remove(task);
     }
 
     private Command start(String task, String... more) {

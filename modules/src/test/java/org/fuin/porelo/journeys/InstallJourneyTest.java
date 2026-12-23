@@ -82,6 +82,13 @@ class InstallJourneyTest {
     }
 
     @Test
+    void doesNotTakeAFailedQueryForAPcWithoutPorelo() throws Exception {
+        Files.createFile(fake.resolve("list-broken"));
+
+        assertStop(run(), "pc-without-porelo", Phase.OUTCOME, "dpkg-query: error: the database is locked");
+    }
+
+    @Test
     void refusesAPcOnWhichClaudeCodeIsNotSignedIn() throws Exception {
         Files.writeString(workstation.home().resolve(".claude.json"), "{\"hasCompletedOnboarding\":true}");
 

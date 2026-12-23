@@ -5,12 +5,17 @@ FAKE=$(cd "$(dirname "$0")/.." && pwd)
 [ "$1 $2 $3" = "exec --user agent" ] || { echo "fake podman: unexpected: $*" >&2; exit 64; }
 TASK=${4#porelo-default_}
 shift 4
+if [ -e "$FAKE/container-gone" ] && [ -e "$FAKE/tasks/$TASK/transcript" ]; then
+    echo "Error: can only create exec sessions on running containers" >&2; exit 255
+fi
 case "$*" in
 "java -version") echo 'openjdk version "25.0.5" 2026-10-20' >&2 ;;
+"test -e /workspace/"*) [ ! -e "$FAKE/no-tests" ] ;;
 "test -e "*) [ -e "$FAKE/reachable" ] ;;
-"sh -c cat /home/agent/.claude/projects/"*) cat "$FAKE/tasks/$TASK/transcript" ;;
+"sh -c "*"/home/agent/.claude/projects/"*)
+    # Before the first request there is no conversation.
+    if [ -e "$FAKE/tasks/$TASK/transcript" ]; then cat "$FAKE/tasks/$TASK/transcript"; fi ;;
 "cat /workspace/target/surefire-reports/TEST-com.example.ToolTest.xml")
-    if [ -e "$FAKE/no-tests" ]; then echo "cat: No such file or directory" >&2; exit 1; fi
     failures=0
     if [ -e "$FAKE/red-tests" ]; then failures=1; fi
     printf '<?xml version="1.0"?>\n<testsuite name="com.example.ToolTest" time="0.1" tests="3" errors="0" skipped="0" failures="%s">\n' $failures ;;
