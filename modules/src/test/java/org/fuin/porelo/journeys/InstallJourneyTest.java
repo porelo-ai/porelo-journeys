@@ -1,0 +1,156 @@
+package org.fuin.porelo.journeys;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.lang.ProcessBuilder.Redirect;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.fuin.provewalk.core.Bindings;
+import org.fuin.provewalk.core.JourneyReader;
+import org.fuin.provewalk.core.Phase;
+import org.fuin.provewalk.core.Presentation;
+import org.fuin.provewalk.core.RunListener;
+import org.fuin.provewalk.core.RunResult;
+import org.fuin.provewalk.core.Runner;
+import org.fuin.provewalk.surface.cli.VisibleTerminal;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Plays the real journey with small scripts in place of the package manager and porelo. */
+class InstallJourneyTest {
+
+    private static final Path JOURNEY = Path.of("../journeys/install.feature");
+
+    @TempDir
+    private Path fake;
+
+    private Workstation workstation;
+
+    private PoreloProject project;
+
+    private Path journey = JOURNEY;
+
+    @BeforeEach
+    void preparePc() throws IOException {
+        final Path bin = Files.createDirectory(fake.resolve("bin"));
+        for (final String program : List.of("apt", "new-porelo")) {
+            try (InputStream in = getClass().getResourceAsStream("/fake/" + program)) {
+                Files.write(bin.resolve(program), in.readAllBytes());
+            }
+            assertThat(bin.resolve(program).toFile().setExecutable(true)).isTrue();
+        }
+        final Path source = fake.resolve("porelo.list");
+        workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"), source,
+                bin.resolve("porelo").toString(), "no-podman-needed");
+        project = new PoreloProject(workstation, Example.UTILS4J, new Installer(
+                List.of("echo source | tee " + source), bin.resolve("apt") + " install",
+                List.of(bin.resolve("apt").toString(), "list")));
+        Files.writeString(workstation.home().resolve(".claude.json"), "{\"primaryApiKey\":\"key-of-the-person\"}");
+    }
+
+    @Test
+    void leavesAnAccountThatIsReadyForTheFirstTask() throws Exception {
+        final RunResult result = run();
+
+        assertThat(result.stop()).isEmpty();
+        assertThat(result.passed()).hasSize(7);
+    }
+
+    @Test
+    void recordsNeitherThePassphraseNorTheKey() throws Exception {
+        final RunResult result = run();
+
+        final String passphrase = Files.readString(workstation.passphrase());
+        assertThat(passphrase).hasSize(24);
+        assertThat(Files.getPosixFilePermissions(workstation.passphrase())).hasSize(2);
+        assertThat(Files.readString(result.files().timeline())).contains("(secret)")
+                .doesNotContain(passphrase, "key-of-the-person");
+    }
+
+    @Test
+    void refusesAPcThatAlreadyHasPorelo() throws Exception {
+        assertThat(run().stop()).isEmpty();
+
+        assertStop(run(), "pc-without-porelo", Phase.OUTCOME, "installed packages of Porelo: expected [] but was [porelo,");
+    }
+
+    @Test
+    void refusesAPcOnWhichClaudeCodeIsNotSignedIn() throws Exception {
+        Files.writeString(workstation.home().resolve(".claude.json"), "{\"hasCompletedOnboarding\":true}");
+
+        assertStop(run(), "pc-without-porelo", Phase.OUTCOME, "sign-in of Claude Code: expected Optional[an API key] but was Optional.empty");
+    }
+
+    @Test
+    void tellsASubscriptionFromAnApiKey() throws Exception {
+        Files.delete(workstation.home().resolve(".claude.json"));
+        Files.createDirectory(workstation.home().resolve(".claude"));
+        Files.writeString(workstation.home().resolve(".claude/.credentials.json"), "{\"claudeAiOauth\":{}}");
+
+        assertStop(run(), "pc-without-porelo", Phase.OUTCOME,
+                "sign-in of Claude Code: expected Optional[an API key] but was Optional[a subscription]");
+        journey = Files.writeString(fake.resolve("install.feature"),
+                Files.readString(JOURNEY).replace("\"an API key\"", "\"a subscription\""));
+        assertThat(run().stop()).isEmpty();
+    }
+
+    @Test
+    void noticesThatTheVaultHoldsAnotherKindOfSignIn() throws Exception {
+        Files.createFile(fake.resolve("wrong-kind"));
+
+        assertStop(run(), "take-sign-in-over", Phase.OUTCOME, "expected [api-key] but was [oauth]");
+    }
+
+    @Test
+    void namesWhatIsMissingOnThePc() throws Exception {
+        Files.createFile(fake.resolve("half-ready"));
+
+        assertStop(run(), "check-pc", Phase.OUTCOME, "expected [] but was [nft]");
+    }
+
+    @Test
+    void noticesThatTheVaultDidNotGetTheSignIn() throws Exception {
+        Files.createFile(fake.resolve("not-stored"));
+
+        assertStop(run(), "take-sign-in-over", Phase.OUTCOME, "the vault holds the sign-in of the agent: does not hold");
+    }
+
+    @Test
+    void viewerSeesWhatThePersonTypes() throws Exception {
+        final Path screen = fake.resolve("screen");
+        try (PrintStream out = new PrintStream(new FileOutputStream(screen.toFile(), true), true,
+                StandardCharsets.UTF_8)) {
+            final Presentation presentation = project.presentation(new VisibleTerminal(out,
+                    Redirect.appendTo(screen.toFile()), workstation.home(), VisibleTerminal.Pace.NONE));
+            assertThat(play(presentation.bindings(), presentation.scenes()).stop()).isEmpty();
+        }
+
+        assertThat(Files.readString(screen)).containsSubsequence("$\u001b[0m echo source | tee ", "apt install 'porelo*'\n",
+                "Continue? [Y/n] y\r\n", "porelo setup\n", "New vault passphrase again:", "Ready:",
+                "porelo doctor\n", "porelo vault import claude\n", "imported")
+                .doesNotContain(Files.readString(workstation.passphrase()));
+    }
+
+    private RunResult run() throws Exception {
+        return play(project.bindings(), RunListener.NONE);
+    }
+
+    private RunResult play(Bindings bindings, RunListener listener) throws Exception {
+        return new Runner(bindings, fake.resolve("runs"), listener)
+                .run(new JourneyReader(project.modules(), bindings).read(journey)).get(0);
+    }
+
+    private static void assertStop(RunResult result, String module, Phase phase, String reason) {
+        final RunResult.Stop stop = result.stop().orElseThrow();
+        assertThat(stop.call().moduleId()).isEqualTo(module);
+        assertThat(stop.phase()).isEqualTo(phase);
+        assertThat(stop.reason()).contains(reason);
+    }
+}

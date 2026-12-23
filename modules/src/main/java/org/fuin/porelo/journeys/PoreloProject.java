@@ -29,19 +29,28 @@ public final class PoreloProject implements Project {
 
     private final Example example;
 
+    private final Installer installer;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
-        this(Workstation.current(), Example.UTILS4J);
+        this(Workstation.current(), Example.UTILS4J, Installer.APT);
     }
 
-    PoreloProject(Workstation workstation, Example example) {
+    PoreloProject(Workstation workstation, Example example, Installer installer) {
         this.workstation = workstation;
         this.example = example;
+        this.installer = installer;
     }
 
     @Override
     public ModuleCatalog modules() {
         return ModuleCatalog.of(
+                new PcWithoutPorelo(workstation),
+                new AddPackageSource(workstation),
+                new InstallPorelo(),
+                new SetUpAccount(workstation),
+                new CheckPc(),
+                new TakeSignInOver(),
                 new EnvironmentIsReady(),
                 new ExistingRepository(workstation, example),
                 new StartTask(workstation, example),
@@ -68,10 +77,13 @@ public final class PoreloProject implements Project {
         final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation));
         return Bindings.builder()
                 .reader(Porelo.class, new Porelo(workstation))
+                .reader(Pc.class, new Pc(workstation, installer))
                 .reader(Git.class, git)
                 .reader(Gate.class, new Gate(workstation, git))
                 .reader(TaskContainer.class, new TaskContainer(workstation))
                 .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
+                .surface("cli", InstallationSurface.class,
+                        timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
                 .cleaner(ORIGIN, cleanup::removeOrigin)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)
                 .cleaner(REPOSITORY, cleanup::removeRepository)

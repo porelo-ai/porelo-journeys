@@ -45,7 +45,8 @@ class FirstTaskJourneyTest {
     @BeforeEach
     void installFakes() throws Exception {
         Files.createDirectory(fake.resolve("home"));
-        workstation = new Workstation(fake.resolve("home"), fake.resolve("data"), install("porelo"), install("podman"));
+        workstation = new Workstation(fake.resolve("home"), fake.resolve("data"),
+                fake.resolve("porelo.list"), install("porelo"), install("podman"));
         Files.createDirectories(workstation.mavenRepository());
         Files.createFile(workstation.mavenRepository().resolve("parent.pom"));
         example = example();
@@ -129,7 +130,7 @@ class FirstTaskJourneyTest {
         final RunResult result = run();
         assertStop(result, "change-waits-at-gate", Phase.OUTCOME,
                 "the tests of the request passed in the container: does not hold");
-        runner(new PoreloProject(workstation, example)).clean(result.files());
+        runner(new PoreloProject(workstation, example, Installer.APT)).clean(result.files());
         Files.delete(fake.resolve("no-tests"));
 
         given("red-tests");
@@ -182,7 +183,7 @@ class FirstTaskJourneyTest {
         final RunResult stopped = run();
 
         Files.delete(fake.resolve("no-push"));
-        final PoreloProject project = new PoreloProject(workstation, example);
+        final PoreloProject project = new PoreloProject(workstation, example, Installer.APT);
         final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(journey());
         // The agent hands in its work late.
         new ProcessBuilder("git", "-C", fake.resolve("workspace").toString(), "push", "--quiet", "porelo",
@@ -197,7 +198,7 @@ class FirstTaskJourneyTest {
     @Test
     void viewerSeesTheCommandsOfThePersonAndTheirAnswers() throws Exception {
         final Path screen = fake.resolve("screen");
-        final PoreloProject project = new PoreloProject(workstation, example);
+        final PoreloProject project = new PoreloProject(workstation, example, Installer.APT);
         final RunResult result;
         try (PrintStream out = new PrintStream(new FileOutputStream(screen.toFile(), true), true,
                 StandardCharsets.UTF_8)) {
@@ -221,7 +222,7 @@ class FirstTaskJourneyTest {
     void cleanupLeavesNothingBehind() throws Exception {
         final RunResult result = run();
 
-        runner(new PoreloProject(workstation, example)).clean(result.files());
+        runner(new PoreloProject(workstation, example, Installer.APT)).clean(result.files());
 
         assertThat(fake.resolve("task")).doesNotExist();
         assertThat(workstation.mirror("tool")).doesNotExist();
@@ -234,7 +235,7 @@ class FirstTaskJourneyTest {
     }
 
     private RunResult run() throws Exception {
-        final PoreloProject project = new PoreloProject(workstation, example);
+        final PoreloProject project = new PoreloProject(workstation, example, Installer.APT);
         final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(journey());
         return runner(project).run(journey).get(0);
     }

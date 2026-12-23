@@ -1,5 +1,6 @@
 package org.fuin.porelo.journeys;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -8,10 +9,11 @@ import java.util.Optional;
  *
  * @param home Directory in which the person keeps their projects.
  * @param poreloData Porelo's data directory.
+ * @param packageSource File that names the source of Porelo's packages.
  * @param porelo Program {@code porelo}.
  * @param podman Program {@code podman}, with which Porelo runs its containers.
  */
-public record Workstation(Path home, Path poreloData, String porelo, String podman) {
+public record Workstation(Path home, Path poreloData, Path packageSource, String porelo, String podman) {
 
     /** Name of Porelo's built-in project. */
     static final String PROJECT = "default";
@@ -21,7 +23,8 @@ public record Workstation(Path home, Path poreloData, String porelo, String podm
         final Path home = Path.of(System.getProperty("user.home"));
         final Path data = Optional.ofNullable(System.getenv("XDG_DATA_HOME")).filter(value -> !value.isBlank())
                 .map(Path::of).orElse(home.resolve(".local/share"));
-        return new Workstation(home, data.resolve("porelo"), "porelo", "podman");
+        return new Workstation(home, data.resolve("porelo"),
+                Path.of("/etc/apt/sources.list.d/porelo.list"), "porelo", "podman");
     }
 
     /** Where the person works on a repository. */
@@ -32,6 +35,16 @@ public record Workstation(Path home, Path poreloData, String porelo, String podm
     /** The bare repository that plays the person's remote. */
     Path origin(String repository) {
         return home.resolve("origins").resolve(repository + ".git");
+    }
+
+    /** Whether the PC knows where Porelo's packages come from. */
+    boolean hasPackageSource() {
+        return Files.exists(packageSource);
+    }
+
+    /** File with the passphrase of the test vault. */
+    Path passphrase() {
+        return home.resolve(".config/porelo-journeys/vault-passphrase");
     }
 
     /** Where Maven keeps what it has downloaded for the person. */

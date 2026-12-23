@@ -71,6 +71,30 @@ public final class Porelo {
         return false;
     }
 
+    /** Types of the credentials that the vault holds for a provider. */
+    List<String> storedTypes(String provider) throws IOException, InterruptedException, CommandFailedException {
+        final List<String> types = new ArrayList<>();
+        for (final JsonNode entry : json("vault", "list", "--json")) {
+            final String type = required(entry, "type").asText();
+            if (required(entry, "name").asText().equals(provider + "-" + type)) {
+                types.add(type);
+            }
+        }
+        return types;
+    }
+
+    /** What Porelo's own check says is missing for running a task. */
+    List<String> missing() throws IOException, InterruptedException, CommandFailedException {
+        final List<String> missing = new ArrayList<>();
+        // The exit code is not zero if something is missing, and the answer says what.
+        for (final JsonNode finding : required(JSON.readTree(run("doctor", "--json").out()), "findings")) {
+            if (required(finding, "state").asText().equals("MISSING")) {
+                missing.add(required(finding, "check").asText());
+            }
+        }
+        return missing;
+    }
+
     /** All tasks of this account, running or not. */
     List<Task> tasks() throws IOException, InterruptedException, CommandFailedException {
         final List<Task> tasks = new ArrayList<>();

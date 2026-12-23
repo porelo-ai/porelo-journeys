@@ -11,6 +11,7 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 
 | Journey | Status |
 |---|---|
+| [Install Porelo](journeys/install.feature) on a PC that already runs Claude Code: Porelo is installed and checked, and its vault holds the API key of Claude Code | Implemented |
 | [First task in an existing Maven repository](journeys/first-task.feature): Porelo sets up the container for the project, an agent changes Java code and runs the tests, and the change waits at the gate | Implemented, with a real agent |
 | Review the new code in IntelliJ: a person reads exactly that change in the IDE and approves it | Designed |
 
@@ -38,7 +39,12 @@ The tests need the program `script` and use small scripts in place of `porelo`, 
 [utils4j](https://github.com/fuinorg/utils4j) to `~/utils4j`, with `~/origins/utils4j.git` as its `origin`, starts a task, and leaves everything in place. The preflight check refuses an account that already has tasks or
 repositories in Porelo's project `default`.
 
-The account needs:
+**To install Porelo**, `journeys/install.feature` needs a PC without it: Ubuntu 26.04, an account that may use `sudo` without a
+password, and Claude Code signed in with an API key. It changes the whole machine, and `clean` does not take that back.
+Use a virtual machine and return to a snapshot. Afterwards the account has everything that the first task needs except the
+parent POM below.
+
+**For the first task**, the account needs:
 
 - Porelo with a running daemon and an open vault
 - the agent `claude` and the ecosystem adapter `maven`, both from builds that fit this Porelo

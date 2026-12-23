@@ -3,6 +3,9 @@ package org.fuin.porelo.journeys;
 /** Names of the results that modules pass on. */
 final class Results {
 
+    /** How Claude Code is signed in on the PC, in the words of the journey. */
+    static final String SIGN_IN = "claude.signIn";
+
     private Results() {
     }
 

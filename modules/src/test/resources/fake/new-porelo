@@ -1,0 +1,31 @@
+#!/bin/sh
+# Plays a freshly installed porelo whose account is not set up yet.
+set -eu
+FAKE=$(cd "$(dirname "$0")/.." && pwd)
+if [ -e "$FAKE/data/vault" ]; then open=true; else open=false; fi
+if [ -e "$FAKE/data/claude" ]; then signed=true; else signed=false; fi
+case "$*" in
+"--version") echo "porelo fake" ;;
+"setup")
+    printf 'New vault passphrase: '; stty -echo; read -r first; printf '\nNew vault passphrase again: '; read -r second; stty echo
+    [ "$first" = "$second" ] && [ "$first" = "$(cat "$FAKE/home/.config/porelo-journeys/vault-passphrase")" ] || exit 65
+    mkdir -p "$FAKE/data"; touch "$FAKE/data/vault"
+    echo "Ready: this account can run tasks." ;;
+"host whoami --json") [ $open = true ] && echo '{"login":"test"}' ;;
+"vault status --json") echo "{\"open\":$open}" ;;
+"doctor") echo "podman  5.7.0"; if [ -e "$FAKE/no-podman" ]; then exit 69; fi ;;
+"doctor --json")
+    if [ -e "$FAKE/half-ready" ]; then state=MISSING; else state=OK; fi
+    echo "{\"findings\":[{\"check\":\"nft\",\"state\":\"$state\"},{\"check\":\"network block\",\"state\":\"UNKNOWN\"}]}" ;;
+"vault import claude")
+    if [ -e "$FAKE/home/.claude/.credentials.json" ]; then type=oauth; else type=api-key; fi
+    if [ -e "$FAKE/wrong-kind" ]; then type=oauth; fi
+    if [ -e "$FAKE/not-stored" ]; then exit 0; fi
+    echo $type > "$FAKE/data/claude"; echo "imported  anthropic" ;;
+"vault list --json") [ $signed = true ] && echo "[{\"name\":\"anthropic-$(cat "$FAKE/data/claude")\",\"type\":\"$(cat "$FAKE/data/claude")\"}]" ;;
+"agents --json") echo "{\"agents\":[{\"name\":\"claude\",\"signed_in\":$signed}]}" ;;
+"ecosystems --json") echo '{"ecosystems":[{"name":"maven","refusal":null}]}' ;;
+"task list --json") echo '{"tasks":[]}' ;;
+"project default list --json") echo '[]' ;;
+*) echo "fake porelo: unexpected: $*" >&2; exit 64 ;;
+esac
