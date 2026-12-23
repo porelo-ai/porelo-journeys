@@ -1,0 +1,29 @@
+journey: review-in-intellij
+title: Review and approve the change in IntelliJ
+steps:
+  - step: the change of "console" waits at the gate
+    bubble: The change waits at the gate
+    speech: >
+      The agent is done, and its change waits at the gate. Before I accept it, I want to read it.
+  - step: the person opens "utils4j" on ide
+    bubble: On to IntelliJ, with Porelo's plugin
+    speech: >
+      I do that where I usually work: in IntelliJ. There is a special plugin from Porelo for this, which you have to
+      install once. I have already set it up.
+  - step: the person opens the review of "console" on ide
+    bubble: Read exactly what is new
+    speech: >
+      Two changes are waiting here, because both agents have delivered something. I open the one from the console and
+      see every line that the agent has written, just like in any other review.
+  - step: the person approves "console" on ide
+    bubble: Approve what I have read
+    speech: >
+      This looks good, so I approve it. What gets accepted is exactly the commit that I have just read.
+  - step: the person looks at the branch of "console" on ide
+    bubble: A branch of its own
+    speech: >
+      The approval creates a branch in my project. Nothing is pushed; I decide that myself.
+  - step: the change of "console" is on its own branch in "utils4j"
+    bubble: You stay in control
+    speech: >
+      My own work is unchanged. When to merge the branch is up to me.

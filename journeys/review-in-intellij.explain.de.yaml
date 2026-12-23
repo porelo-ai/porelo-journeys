@@ -1,0 +1,29 @@
+journey: review-in-intellij
+title: Die Änderung in IntelliJ prüfen und freigeben
+steps:
+  - step: the change of "console" waits at the gate
+    bubble: Die Änderung wartet am Gate
+    speech: >
+      Der Agent ist fertig, und seine Änderung wartet am Gate. Bevor ich sie übernehme, will ich sie lesen.
+  - step: the person opens "utils4j" on ide
+    bubble: Weiter in IntelliJ, mit dem Plugin von Porelo
+    speech: >
+      Das mache ich dort, wo ich sonst auch arbeite: in IntelliJ. Dafür gibt es ein spezielles Plugin von Porelo,
+      das man einmal installieren muss. Bei mir ist es schon eingerichtet.
+  - step: the person opens the review of "console" on ide
+    bubble: Genau lesen, was neu ist
+    speech: >
+      Hier warten zwei Änderungen, weil beide Agenten etwas abgeliefert haben. Ich öffne die aus der Konsole und sehe
+      jede Zeile, die der Agent geschrieben hat, wie bei jedem anderen Review.
+  - step: the person approves "console" on ide
+    bubble: Freigeben, was ich gelesen habe
+    speech: >
+      Das passt, also gebe ich es frei. Übernommen wird genau der Commit, den ich gerade gelesen habe.
+  - step: the person looks at the branch of "console" on ide
+    bubble: Ein eigener Branch
+    speech: >
+      Die Freigabe legt einen Branch in meinem Projekt an. Gepusht wird nichts, das entscheide ich selbst.
+  - step: the change of "console" is on its own branch in "utils4j"
+    bubble: Du behältst die Kontrolle
+    speech: >
+      Mein eigener Stand ist unverändert. Wann ich den Branch übernehme, bestimme ich.
