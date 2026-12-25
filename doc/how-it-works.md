@@ -1,0 +1,87 @@
+# How it works
+
+Two things work together here:
+
+- **[Provewalk](https://github.com/fuinorg/provewalk) is the tool.** It plays journeys through
+  software in a terminal, in an IntelliJ-based IDE, or in a desktop app.
+- **Porelo Journeys is one project that uses it.** It holds what only fits Porelo.
+
+If you want to test your own software, you need the tool and not this project:
+[Getting started with Provewalk](https://github.com/fuinorg/provewalk/blob/main/doc/getting-started.md).
+
+## The tool: Provewalk
+
+1. It reads the sentences of a journey and finds the Java class, the *module*, that belongs to each.
+2. For each sentence, the module says what must be true before, acts, and says what must be true afterward.
+3. After each passed sentence, Provewalk saves the progress. At the first that does not hold, it stops, and it can go on
+   there later.
+4. For a video, it plays the same journey at the pace of a viewer. Then it adds the narrator, the captions, and the subtitles to
+   the recording.
+
+In detail: [Provewalk's documents](https://github.com/fuinorg/provewalk/blob/main/doc/README.md)
+
+## This project: Porelo Journeys
+
+| Part | What it adds to the tool |
+|---|---|
+| [`journeys`](../journeys/README.md) | What a person does with Porelo, and what the narrator says |
+| [`modules`](../modules/README.md) | How to do it in Porelo, and how to see that it worked |
+| [`ci`](../ci) | A fresh account, and the run every night |
+
+### The example repositories
+
+- **[utils4j](https://github.com/fuinorg/utils4j)** is a small public Java library with tests, built with Maven. *Work with an
+  agent* always starts from the same commit. It clones the library into a local bare repository that plays the person's
+  `origin`, so nothing reaches the public repository.
+- **utils4j, units4j, and objects4j** are chosen in Porelo's window. Porelo clones them from GitHub. The journey ends before
+  anything is approved, so nothing is pushed there.
+
+The agent is a real one. A journey checks the workflow and never the exact code, so it does not depend on how the agent
+solves its task.
+
+### How a result is verified
+
+What acts never confirms its own act.
+
+| Question | Read from |
+|---|---|
+| Is Porelo installed? | The package manager |
+| Is the vault open, and is the agent signed in? | `porelo` with `--json` |
+| Does the task run, and has its agent finished? | `porelo task list --json` |
+| Which commit waits at the gate, and what does it change? | Git, in the gate's mirror of the repository |
+| Did the tests of the project pass? | Maven's test report in the container |
+| Has nothing reached the person's repository? | Git, in the checkout and in `origin` |
+| Is the approved change on its own branch? | Git, in the checkout |
+
+The gate's mirror is an internal detail of Porelo, which can change without notice.
+
+### In IntelliJ
+
+- The plugin gives its controls fixed names for end-to-end tests. The Git views of the IDE are found by the class of the
+  component.
+- The IDE runs on a display of its own, with a fresh configuration, and never opens a window on the desktop.
+- Its remote control has no authentication, so nobody else may use the machine.
+- A question that nobody expects is never answered. It stops the journey.
+- Pictures of the review, the approval, and the branch are saved in `porelo-journeys/screenshots` in the cache folder of the
+  account.
+
+### In Porelo's window
+
+The controls are found by their English text, as a screen reader gets it. So the window has to be in English, and a renamed
+control stops the journey.
+
+### What differs from a person
+
+*Work with an agent* starts its tasks with the inexpensive model `claude-haiku-5-5`, and with `--clearance deny`, which blocks
+unexpected connections without asking.
+
+Another model is chosen with the environment variable `PORELO_JOURNEYS_MODEL`, and its provider with
+`PORELO_JOURNEYS_PROVIDER`. The run every night uses OpenRouter in this way.
+
+### The account
+
+- Its only real credentials are those in the vault: the API key of the agent, and for the window an SSH key and a token.
+- The vault is unlocked without a time limit, since a limit can expire when a snapshot is restored.
+- *Install* writes the passphrase of its test vault into the file `porelo-journeys/vault-passphrase` below the configuration folder of the
+  account.
+- The first task of an account also builds the task image, which takes about a minute longer.

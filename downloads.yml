@@ -1,0 +1,40 @@
+# Every outside host this repository's builds and nightly run fetch from.
+hosts:
+  - host: repo.maven.apache.org
+    kind: file
+    mechanism: pinned_fetch
+    pins:
+      - file: .mvn/wrapper/maven-wrapper.properties
+        url: distributionUrl
+        sha256: distributionSha256Sum
+  - host: repo.maven.apache.org
+    kind: registry
+    mechanism: none
+    reason: There is no second source.
+  - host: central.sonatype.com
+    kind: registry
+    mechanism: none
+    reason: The snapshots of Provewalk are published there; there is no second source.
+  - host: packages.jetbrains.team
+    kind: registry
+    mechanism: none
+    reason: JediTerm is published only there.
+  - host: archive.ubuntu.com
+    kind: package
+    mechanism: porelo-packages
+  - host: github.com
+    kind: api
+    mechanism: none
+    reason: The public example repositories are cloned from there, as a person does it.
+  - host: download.jetbrains.com
+    kind: file
+    mechanism: pinned_fetch
+    reason: The address and the digest of the IDE stand in ci/prepare-account.sh.
+  - host: fuinorg.jfrog.io
+    kind: file
+    mechanism: pinned_fetch
+    reason: The newest plugin for IntelliJ is wanted, so its digest is read from the repository that serves it.
+  - host: fuinorg.jfrog.io
+    kind: package
+    mechanism: none
+    reason: The journey itself adds this source and installs the newest packages of Porelo, as a person does it.

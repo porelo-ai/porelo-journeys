@@ -82,6 +82,8 @@ The journeys through Porelo as a person works with it, written as Gherkin senten
 
 ## Work in this repository
 
+- **Before you write or change a journey, a module or an explanation, load `provewalk-journeys`; before you start, resume
+  or clean up a run or make a video, `provewalk-runs`.** Both are copies from Provewalk and are changed there.
 - **A journey runs only in an account that is used for nothing else**, since it creates repositories and tasks there.
 - **The tests here replace `porelo` and `podman` with small scripts, so they prove the modules, not Porelo**; what a
   journey proves is said only after it ran against a real Porelo.

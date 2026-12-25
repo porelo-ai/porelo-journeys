@@ -12,9 +12,6 @@ import org.fuin.provewalk.surface.cli.Session;
 /** Works with an agent on the command line. */
 final class CliTasks implements TaskSurface, AutoCloseable {
 
-    /** Enough for the requests of the journeys, and inexpensive. */
-    static final String MODEL = "claude-haiku-5-5";
-
     /** Building the task image takes about two minutes. The rest is for a slow machine or connection. */
     private static final Duration LIMIT = Duration.ofMinutes(15);
 
@@ -122,8 +119,8 @@ final class CliTasks implements TaskSurface, AutoCloseable {
     }
 
     private Command start(String task) {
-        return workstation.poreloCommand("task", "start", task, "--agent", EnvironmentIsReady.AGENT, "--model", MODEL,
-                "--clearance=deny");
+        return workstation.poreloCommand("task", "start", task, "--agent", EnvironmentIsReady.AGENT)
+                .with(AgentModel.of(System.getenv()).options().toArray(String[]::new)).with("--clearance=deny");
     }
 
     /** The open console. After a resumed run there is none, and the person goes back into the task. */

@@ -1,0 +1,19 @@
+version: 2
+
+# Every action is pinned to a commit. A new release arrives as a pull request, for a person to review.
+updates:
+    - package-ecosystem: github-actions
+      directories:
+          - "/"
+          - "/.github/actions/*"
+      # A copy, whose pins move in porelo-buildtools.
+      exclude-paths: [".github/actions/porelo-fetch/**"]
+      schedule:
+          interval: weekly
+      cooldown:
+          default-days: 3
+      groups:
+          actions:
+              patterns: ["*"]
+      commit-message:
+          prefix: "Move the pinned"

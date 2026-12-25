@@ -1,0 +1,52 @@
+# Runs the journeys every night on a fresh machine of GitHub, against the packages Porelo has published last and with a
+# real agent. The machine is gone afterwards, so nothing is cleaned up. What each run has saved is kept with it.
+name: Journeys
+
+on:
+    schedule:
+        - cron: '37 1 * * *'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}
+    cancel-in-progress: false
+
+jobs:
+    journeys:
+        name: All journeys that are not disabled
+        runs-on: ubuntu-26.04
+        timeout-minutes: 90
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Build the modules and run their tests
+              run: |
+                  # The machine brings this JDK, so none is downloaded.
+                  export JAVA_HOME="${JAVA_HOME_25_X64:?this machine has no Java 25}"
+                  ./mvnw -B -s settings.xml clean verify
+
+            - name: Make a fresh account
+              run: sudo bash ci/prepare-account.sh journey ide
+
+            # Shorter than the job's limit, so that the results are still kept when a journey hangs.
+            - name: Run the journeys
+              timeout-minutes: 50
+              env:
+                  OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
+              run: |
+                  printf '%s' "$OPEN_ROUTER_API_KEY" |
+                      sudo bash ci/run-journeys.sh journey "$RUNNER_TEMP/results" \
+                          install work-with-agent review-in-intellij start-in-window
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: always()
+              with:
+                  name: journeys
+                  path: ${{ runner.temp }}/results
+                  retention-days: 14
+                  if-no-files-found: warn
