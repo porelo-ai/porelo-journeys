@@ -130,6 +130,8 @@ final class StandInWindow implements WindowProgram {
                 case "machines" -> {
                     menu();
                     button("Watch another machine…");
+                    button("Watch another machine…");
+                    button("Refresh every machine now");
                 }
                 case "needs" -> {
                     menu();
@@ -164,6 +166,7 @@ final class StandInWindow implements WindowProgram {
                     add("panel", "https://example.org/" + repository + ".git\n→ " + repository + "/", "", Set.of());
                 } else if (!search.isEmpty() && repository.contains(search)) {
                     add("panel", repository + "\nForge · libs/" + repository, "", Set.of());
+                    add("check box", repository, "", Set.of());
                 }
             }
             add("panel", "127 repositories", "", Set.of());
@@ -215,7 +218,7 @@ final class StandInWindow implements WindowProgram {
         }
 
         private void choose(Element element, String repository) {
-            if (element.role().equals("panel")) {
+            if (element.role().equals("check box")) {
                 chosen.add(repository);
                 name = String.join("-", chosen);
             }

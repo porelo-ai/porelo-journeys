@@ -53,9 +53,13 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     static final String ANOTHER_MACHINE = "Watch another machine…";
 
+    static final String REFRESH_MACHINES = "Refresh every machine now";
+
     static final String NEEDS_YOU = "Needs you";
 
     private static final String HEADER = "header";
+
+    private static final String BOX = "check box";
 
     /** What the list says about every task of this PC. */
     static final String HERE = "on this machine";
@@ -137,7 +141,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.watch();
         for (final String repository : repositories) {
             app.fill("the search", search, repository, limit);
-            app.click("the repository " + repository, row(repository), limit);
+            app.click("the repository " + repository, box(repository), limit);
             app.await("the chosen repository " + repository,
                     element -> directory(element).equals(Optional.of(repository)), limit);
         }
@@ -223,14 +227,16 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     public void showMachines() throws Exception {
         final App app = app();
         goTo(app, MACHINES);
-        app.await(button(ANOTHER_MACHINE), Element.button(ANOTHER_MACHINE), limit);
+        app.await(button(REFRESH_MACHINES), Element.button(REFRESH_MACHINES), limit);
         app.read();
         app.screenshot("machines");
     }
 
     @Override
     public boolean offersAnotherMachine() throws Exception {
-        return shows(Element.button(ANOTHER_MACHINE));
+        // A button with the same name stands at the top of every page.
+        return shows(Element.button(REFRESH_MACHINES))
+                && app().elements().stream().filter(Element.button(ANOTHER_MACHINE)).count() == 2;
     }
 
     @Override
@@ -292,9 +298,9 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         return Element.button(PROJECT).and(Element.says(project));
     }
 
-    /** The row of a repository that is not chosen yet. */
-    private static Predicate<Element> row(String repository) {
-        return Element.says(repository).and(element -> !element.role().equals(Element.FIELD) && directory(element).isEmpty());
+    /** The box of a repository that is not chosen yet. */
+    private static Predicate<Element> box(String repository) {
+        return Element.says(repository).and(element -> element.role().equals(BOX) && !element.states().contains("checked"));
     }
 
     private static Optional<String> directory(Element element) {
