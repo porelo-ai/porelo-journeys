@@ -28,6 +28,8 @@ NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${p
 # A runner of GitHub gives every account settings of its own there, such as another JDK and the runner's own folders.
 echo 'PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"' >/etc/environment
 update-alternatives --set java /usr/lib/jvm/java-25-openjdk-amd64/bin/java >/dev/null
+# It also lets apt answer its own question. A person is asked, so the last word in apt's settings is the usual one.
+echo 'APT::Get::Assume-Yes "false";' >/etc/apt/apt.conf.d/99zz-ask-as-usual
 
 useradd --create-home --shell /bin/bash "$account"
 echo "$account ALL=(ALL) NOPASSWD:ALL" >"/etc/sudoers.d/$account"
