@@ -118,6 +118,12 @@
                 <version>${provewalk.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>org.fuin.provewalk</groupId>
+                <artifactId>provewalk-video</artifactId>
+                <version>${provewalk.version}</version>
+            </dependency>
+
         </dependencies>
 
     </dependencyManagement>

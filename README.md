@@ -92,6 +92,13 @@ To watch the journey as a person works through it, with the commands typed into 
 ./provewalk present journeys/work-with-agent.feature
 ```
 
+To make the narrated videos of a recorded run, see the [video module](https://github.com/fuinorg/provewalk/blob/main/video/README.md)
+of Provewalk. The voices are named in `journeys/voice.<language>.yaml`:
+
+```sh
+./provewalk render <run>
+```
+
 If a run stops, fix the cause and continue it where it ended. `<run>` is the directory name below `runs`:
 
 ```sh

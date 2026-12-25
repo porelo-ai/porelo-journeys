@@ -57,6 +57,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Only for "provewalk render", which finds it on the class path. -->
+        <dependency>
+            <groupId>org.fuin.provewalk</groupId>
+            <artifactId>provewalk-video</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- Keeps what libraries log out of the terminal of the viewer. -->
         <dependency>
             <groupId>org.slf4j</groupId>
