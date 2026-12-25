@@ -14,6 +14,7 @@ steps:
     bubble: Drei Repositories auf einmal
     speech: >
       Diesmal geht es um drei Bibliotheken, die ich zusammen bearbeiten möchte. Ich wähle sie einfach aus der Liste.
+      Der Zugriff läuft über meinen SSH-Schlüssel, der sicher im Vault liegt.
   - step: the person names the new checkout "fuin-libs" on window
     bubble: Ein Ordner für alle drei
     speech: >
@@ -22,8 +23,7 @@ steps:
   - step: the person chooses the agent and starts the task "fuin-libs" on window
     bubble: Prüfen und starten
     speech: >
-      Jetzt noch den Agenten wählen. Der Zugriff läuft über meinen SSH-Schlüssel, der sicher im Vault liegt.
-      Alles kurz prüfen und starten.
+      Jetzt noch den Agenten wählen, alles kurz prüfen und starten.
   - step: the task "fuin-libs" runs
     bubble: Der Task läuft
     speech: >

@@ -18,7 +18,7 @@ public interface WindowSurface {
     /** Whether a new task is being prepared in this project. */
     boolean preparesTaskIn(String project) throws Exception;
 
-    /** Chooses repositories of the person's forges by their names. */
+    /** Chooses repositories of the person's forges by their names, and lets Porelo use SSH for them. */
     void chooseRepositories(List<String> repositories) throws Exception;
 
     /** The repositories that are chosen, by the directories they get in the new checkout. */
@@ -30,7 +30,7 @@ public interface WindowSurface {
     /** The name that the new checkout gets. */
     String checkoutName() throws Exception;
 
-    /** Chooses the agent, lets Porelo use SSH, checks everything, and starts. It returns once the task runs. */
+    /** Chooses the agent, checks everything, and starts. It returns once the task runs. */
     void startTask(String task) throws Exception;
 
     /** Comes back to the window and shows the tasks of this PC. */

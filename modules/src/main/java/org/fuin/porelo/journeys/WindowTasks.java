@@ -145,6 +145,13 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
             app.await("the chosen repository " + repository,
                     element -> directory(element).equals(Optional.of(repository)), limit);
         }
+        // The window first asks every forge whether it can be reached without SSH.
+        app.pause();
+        app.await(button(USE_SSH), Element.button(USE_SSH), limit);
+        app.watch();
+        app.read();
+        app.click(button(USE_SSH), Element.button(USE_SSH), limit);
+        app.awaitGone(button(USE_SSH), Element.says(USE_SSH), limit);
         app.screenshot("repositories");
         app.read();
     }
@@ -176,13 +183,9 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.click(button(CHOOSE_AGENT), Element.button(CHOOSE_AGENT), limit);
         app.click("the agent " + AGENT, element -> element.role().equals(Element.BUTTON)
                 && element.label().startsWith(AGENT + " "), limit);
-        app.pause();
-        app.await(button(USE_SSH), Element.button(USE_SSH), limit);
-        app.watch();
         app.read();
-        app.click(button(USE_SSH), Element.button(USE_SSH), limit);
         app.pause();
-        app.awaitGone("the check of the repositories", Element.says(CHECKING).or(Element.says(USE_SSH)), limit);
+        app.awaitGone("the check before the start", Element.says(CHECKING), limit);
         app.watch();
         app.click(button(TO_CHECK), Element.button(TO_CHECK), limit);
         app.await("the task " + task + " in what will be started", element -> element.lines().equals(List.of("Name", task)),

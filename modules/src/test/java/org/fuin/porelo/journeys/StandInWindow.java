@@ -81,6 +81,8 @@ final class StandInWindow implements WindowProgram {
 
         private String name = "";
 
+        private boolean ssh;
+
         private String focus = "";
 
         private Point pointer = new Point();
@@ -107,8 +109,7 @@ final class StandInWindow implements WindowProgram {
                     button("Claude Code · 1.0 · signed in");
                     button("Codex CLI · 1.0");
                 }
-                case "https" -> button("Use SSH for these repositories");
-                case "ssh" -> button("Check and start");
+                case "ready" -> button("Check and start");
                 case "check" -> {
                     add("panel", "Name\n" + (faults.contains(Fault.OTHER_NAME) ? "other" : name), "", Set.of());
                     button("Start it");
@@ -173,7 +174,11 @@ final class StandInWindow implements WindowProgram {
             if (!chosen.isEmpty()) {
                 add("text", "Its name", name, Set.of());
             }
-            button("Next: the task");
+            if (!chosen.isEmpty() && !ssh) {
+                button("Use SSH for these repositories");
+            } else {
+                button("Next: the task");
+            }
         }
 
         private void button(String label) {
@@ -205,8 +210,8 @@ final class StandInWindow implements WindowProgram {
                 case "From my forges" -> page = "forges";
                 case "Next: the task" -> page = "task";
                 case "Choose an agent" -> page = "agents";
-                case "Claude Code · 1.0 · signed in" -> page = "https";
-                case "Use SSH for these repositories" -> page = "ssh";
+                case "Claude Code · 1.0 · signed in" -> page = "ready";
+                case "Use SSH for these repositories" -> ssh = true;
                 case "Check and start" -> page = "check";
                 case "Start it" -> begin();
                 case "Tasks" -> page = "tasks";

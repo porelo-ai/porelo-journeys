@@ -18,9 +18,7 @@ final class CliTasks implements TaskSurface, AutoCloseable {
     /** Building the task image takes about two minutes. The rest is for a slow machine or connection. */
     private static final Duration LIMIT = Duration.ofMinutes(15);
 
-    /** The last line of Claude Code's console, which it writes once it takes requests. */
-    private static final String READY = "bypass permissions on";
-
+    /** A console that is ready has built up its screen. */
     private static final Duration QUIET = Duration.ofSeconds(1);
 
     private static final long LOOK_AGAIN_MILLIS = 1000;
@@ -28,6 +26,8 @@ final class CliTasks implements TaskSurface, AutoCloseable {
     private final CommandLine commandLine;
 
     private final Workstation workstation;
+
+    private final Porelo porelo;
 
     private final Map<String, Session> consoles = new HashMap<>();
 
@@ -37,6 +37,7 @@ final class CliTasks implements TaskSurface, AutoCloseable {
     CliTasks(CommandLine commandLine, Workstation workstation) {
         this.commandLine = commandLine;
         this.workstation = workstation;
+        this.porelo = new Porelo(workstation);
     }
 
     /** A person may leave out the model. Unexpected connections are blocked without asking. */
@@ -46,7 +47,7 @@ final class CliTasks implements TaskSurface, AutoCloseable {
         consoles.put(task, console);
         console.await("start in 'default'? [Y/n]");
         console.type("y");
-        awaitReady(console);
+        awaitReady(task, console);
     }
 
     @Override
@@ -133,12 +134,24 @@ final class CliTasks implements TaskSurface, AutoCloseable {
         }
         final Session again = commandLine.open(workstation.poreloCommand("task", "attach", task).within(LIMIT));
         consoles.put(task, again);
-        awaitReady(again);
+        awaitReady(task, again);
         return again;
     }
 
-    private static void awaitReady(Session console) throws Exception {
-        console.await(READY);
+    /** Porelo knows whether the agent takes requests, whatever its console looks like. */
+    private void awaitReady(String task, Session console) throws Exception {
+        final long end = System.nanoTime() + LIMIT.toNanos();
+        while (!porelo.task(task).map(Porelo.Task::agentIsAtRest).orElse(false)) {
+            if (!console.isOpen()) {
+                console.end().orThrow();
+                throw new IllegalStateException("The console of \"" + task + "\" has ended before its agent was ready");
+            }
+            if (System.nanoTime() > end) {
+                throw new IllegalStateException("The agent of \"" + task + "\" is not ready after " + LIMIT.toMinutes()
+                        + " minutes. Porelo says: " + porelo.task(task).map(Porelo.Task::activity).orElse("no such task"));
+            }
+            Thread.sleep(LOOK_AGAIN_MILLIS);
+        }
         console.awaitQuiet(QUIET);
     }
 }

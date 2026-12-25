@@ -33,6 +33,11 @@ public final class Porelo {
         boolean agentHasFinished() {
             return activity.equals("ENDED") || activity.equals("DONE");
         }
+
+        /** Whether the agent waits at its prompt for the next request. */
+        boolean agentIsAtRest() {
+            return activity.equals("AT_REST");
+        }
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();

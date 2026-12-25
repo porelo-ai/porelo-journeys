@@ -65,10 +65,13 @@ describe() {
 console() {
     before=$(stty -g)
     stty raw -echo
-    printf 'bypass\033[1Cpermissions\033[1Con'
+    printf 'agent\033[1Cconsole'
+    # An agent does not take requests at once after its console is there.
+    [ -e "$FAKE/tasks/$1/at-rest" ] || (sleep 1.5; touch "$FAKE/tasks/$1/at-rest") &
     text=
     while :; do
         key=$(dd bs=1 count=1 2>/dev/null | od -An -to1 | tr -d ' ')
+        if [ ! -e "$FAKE/tasks/$1/at-rest" ]; then stty "$before"; echo "asked too early"; exit 70; fi
         case $key in
         015)
             printf '{"type":"user","message":{"content":"%s"}}\n' "$text" >> "$FAKE/tasks/$1/transcript"
@@ -110,7 +113,7 @@ case "$*" in
     for directory in "$FAKE"/tasks/*/; do
         [ -d "$directory" ] || continue
         name=$(basename "$directory")
-        if [ -e "$directory/ended" ]; then activity=$(cat "$directory/ended"); else activity=WAITING; fi
+        if [ -e "$directory/ended" ]; then activity=$(cat "$directory/ended"); elif [ -e "$directory/at-rest" ]; then activity=AT_REST; else activity=UNKNOWN; fi
         if [ -e "$directory/directories" ]; then repository=$name; else repository=tool; fi
         all="$all${all:+,}{\"name\":\"porelo-default_$name\",\"project\":\"default\",\"repository\":\"$repository\",\"running\":true,\"activity\":\"$activity\"}"
     done

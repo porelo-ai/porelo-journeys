@@ -14,6 +14,7 @@ steps:
     bubble: Three repositories at once
     speech: >
       This time, it's about three libraries that I want to work on together. I simply choose them from the list.
+      Access goes through my SSH key, which is safe in the vault.
   - step: the person names the new checkout "fuin-libs" on window
     bubble: One folder for all three
     speech: >
@@ -21,8 +22,7 @@ steps:
   - step: the person chooses the agent and starts the task "fuin-libs" on window
     bubble: Check and start
     speech: >
-      Now I just choose the agent. Access goes through my SSH key, which is safe in the vault. A quick check, and
-      start.
+      Now I just choose the agent. A quick check, and start.
   - step: the task "fuin-libs" runs
     bubble: The task is running
     speech: >
