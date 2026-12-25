@@ -1,0 +1,59 @@
+journey: start-in-window
+title: Start a task with several repositories in the window
+steps:
+  - step: the person opens the window of Porelo on window
+    bubble: Porelo also has a window
+    speech: >
+      So far, we have done everything in the console. But Porelo also has a frontend, and I can start tasks there
+      as well.
+  - step: the person begins a new task on this computer in the project "Default" on window
+    bubble: Start a task in the window
+    speech: >
+      I choose my PC and the project "Default". I don't need a project of my own.
+  - step: the person chooses the repositories "utils4j", "units4j" and "objects4j" on window
+    bubble: Three repositories at once
+    speech: >
+      This time, it's about three libraries that I want to work on together. I simply choose them from the list.
+  - step: the person names the new checkout "fuin-libs" on window
+    bubble: One folder for all three
+    speech: >
+      Porelo creates a new folder for them. In it, each repository is a Git subtree in a directory of its own.
+  - step: the person chooses the agent and starts the task "fuin-libs" on window
+    bubble: Check and start
+    speech: >
+      Now I just choose the agent. Access goes through my SSH key, which is safe in the vault. A quick check, and
+      start.
+  - step: the task "fuin-libs" runs
+    bubble: The task is running
+    speech: >
+      Again, the agent runs in its own container, just as if I had started it from the console.
+  - step: the person lists the tasks on cli
+    bubble: The same task in the console
+    speech: >
+      Now I switch to the console. Here, too, I see the task that I have just started in the window.
+  - step: the person looks at the subtrees of "fuin-libs" on cli
+    bubble: Three directories, three repositories
+    speech: >
+      This shows the three directories, and which repository each of them comes from.
+  - step: 'the person asks the agent of "fuin-libs" on cli: "Add a short section ''Related libraries'' to the README of utils4j, units4j and objects4j that explains how the three belong together. Then commit and push."'
+    bubble: One request for all three
+    speech: >
+      I open the task and give the agent a request that concerns all three repositories.
+  - step: the person leaves the console of "fuin-libs" on cli
+    bubble: Leave the console
+    speech: >
+      I leave the console and go back to the frontend. The task goes on.
+  - step: the person looks at the tasks of this computer on window
+    bubble: All tasks on my PC
+    speech: >
+      Under "this machine", I see all tasks that run on my PC, no matter whether I started them in the frontend or
+      in the console.
+  - step: the person looks at their machines on window
+    bubble: Later on other machines, too
+    speech: >
+      Here I can add more machines later. Then tasks also run on a remote machine, and I see them in the same place.
+  - step: the person sees on window that the change of "fuin-libs" waits at the gate
+    bubble: The work waits for me
+    speech: >
+      "Needs you" shows what is waiting for me. When I approve the work, each repository gets only its own change,
+      on a branch of its own.
