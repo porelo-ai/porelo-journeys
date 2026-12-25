@@ -19,7 +19,7 @@ plugins=https://fuinorg.jfrog.io/artifactory/porelo-dist-intellij/snapshots/late
 if id "$account" >/dev/null 2>&1; then echo "The account $account exists already" >&2; exit 2; fi
 
 bash "$fetch/porelo-packages.sh" mirrors ubuntu-26.04
-packages=(openjdk-25-jdk-headless git curl gpg)
+packages=(openjdk-25-jdk-headless git curl gpg acl)
 [ "$ide" != ide ] || packages+=(openjdk-25-jdk xvfb openbox xdotool ffmpeg unzip)
 # An index that could not be read is an error here; apt itself only warns.
 pinned_retry --attempt 300 "the package lists" apt-get update -qq -o APT::Update::Error-Mode=any
@@ -31,6 +31,8 @@ update-alternatives --set java /usr/lib/jvm/java-25-openjdk-amd64/bin/java >/dev
 # It also lets apt answer its own question. A person is asked, so the last word in apt's settings is the usual one.
 echo 'APT::Get::Assume-Yes "false";' >/etc/apt/apt.conf.d/99zz-ask-as-usual
 
+# Default rights on /home would reach into the new account and open its files to others, whatever Porelo's umask says.
+setfacl --remove-default /home
 useradd --create-home --shell /bin/bash "$account"
 echo "$account ALL=(ALL) NOPASSWD:ALL" >"/etc/sudoers.d/$account"
 chmod 0440 "/etc/sudoers.d/$account"
