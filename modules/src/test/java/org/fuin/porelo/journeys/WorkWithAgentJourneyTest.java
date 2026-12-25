@@ -69,7 +69,8 @@ class WorkWithAgentJourneyTest {
         commit(source, "First");
         final String commit = new Git().head(source);
         commit(source, "Later", "--allow-empty");
-        return new Example("tool", source.toString(), commit, List.of("parent.pom"), "25", Set.of(MAIN, TEST),
+        return new Example("tool", source.toString(), commit, List.of("parent.pom"), "25",
+                List.of("repo.maven.apache.org", "central.sonatype.com"), Set.of(MAIN, TEST),
                 "com.example.ToolTest");
     }
 
@@ -97,7 +98,7 @@ class WorkWithAgentJourneyTest {
         final RunResult result = run();
 
         assertThat(result.stop()).as("both changes wait").isEmpty();
-        assertThat(result.passed()).as("every sentence of the journey").hasSize(13);
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(14);
         final List<Checkpoint.Completed> completed = result.files().readCheckpoint().completed();
         final String initial = completed.get(1).results().get("tool.initialCommit");
         final String waiting = new Git().ref(workstation.mirror("tool"), "refs/porelo/incoming/console").orElseThrow();
@@ -130,6 +131,22 @@ class WorkWithAgentJourneyTest {
 
         assertStop(run(), "change-waits-at-gate", Phase.OUTCOME,
                 "changes in the checkout: expected ?? porelo.yml but was ?? leaked");
+    }
+
+    @Test
+    void noticesThatTheSetupAllowsMoreThanTheProjectNeeds() throws Exception {
+        given("wide-setup");
+
+        assertStop(run(), "look-at-setup", Phase.OUTCOME, "hosts that the setup allows: expected "
+                + "[repo.maven.apache.org, central.sonatype.com] but was "
+                + "[repo.maven.apache.org, central.sonatype.com, example.org]");
+    }
+
+    @Test
+    void noticesThatTheSetupInstallsAnotherJdk() throws Exception {
+        given("other-jdk");
+
+        assertStop(run(), "look-at-setup", Phase.OUTCOME, "the setup installs JDK 25: does not hold");
     }
 
     @Test
@@ -284,7 +301,8 @@ class WorkWithAgentJourneyTest {
                 "task start background", "--prompt 'Add a method capitalizeWords", "running   claude", "# In a second terminal",
                 "task logs background task.log --follow\n", "{\"type\":\"assistant\"}",
                 "# Back in the first terminal", "task start background", "-- done, 2 turns",
-                "gate pending\n", "default tool background\n", "git status\n");
+                "gate pending\n", "default tool background\n", "git status\n",
+                "cat porelo.yml\n", "- repo.maven.apache.org\n");
     }
 
     @Test

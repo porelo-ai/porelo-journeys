@@ -13,7 +13,7 @@ import org.fuin.provewalk.core.Outcome;
 final class StartedTask {
 
     /** The only change in the checkout, as Git names it: the setup that Porelo writes there, for the person to commit. */
-    static final String SETUP_ADDED = "?? porelo.yml";
+    static final String SETUP_ADDED = "?? " + Setup.FILE;
 
     private final Workstation workstation;
 

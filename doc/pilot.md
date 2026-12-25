@@ -109,10 +109,12 @@ Feature: Work with an agent in an existing Maven repository
     When the person starts the unattended task "background" in "utils4j" on cli with the request "Add a method capitalizeWords to Utils4J that starts every word of a text with a capital letter. Add tests, run them, then commit and push."
     And the person follows the log of "background" in a second terminal on cli until the agent has finished
     Then the change of "background" waits at the gate
+    When the person looks at the setup of "utils4j" on cli
 ```
 
 The journey has two parts, so that a person sees how they differ. In the first, the person sits at the agent's console and
-answers it. In the second, the agent finishes a request alone, and the person watches its log.
+answers it. In the second, the agent finishes a request alone, and the person watches its log. At the end, the person looks
+at what Porelo has found out about the project.
 
 | Module | Entry | Action | Outcome |
 |---|---|---|---|
@@ -126,6 +128,7 @@ answers it. In the second, the agent finishes a request alone, and the person wa
 | **Start unattended** | No task with this name | Run `porelo task start` with `--prompt` | As for **Open console** |
 | **Follow log** | None | Run `porelo task logs --follow` in a second terminal until the agent has finished, and look at its result in the first | The agent has finished |
 | **Change waits at the gate** (wait) | None | None | A commit that builds on the initial one waits. It changes the class and its test, and outside `src` at most the changelog or README; the tests passed in the container; the checkout and `origin` are unchanged |
+| **Look at setup** | The checkout has a `porelo.yml` | Show the file | It installs the Java version of the project and allows exactly the hosts that the build needs (lasting) |
 
 The last check is the point of the journey: **the new code exists, but it has not touched the person's repository.**
 

@@ -71,3 +71,14 @@ steps:
       running, and I have not approved its change yet. The second one has just been added. With the console, you
       work together with the agent. Unattended, you give it a task and look at the result later. Either way, you
       decide what gets into your repository.
+  - step: the person looks at the setup of "utils4j" on cli
+    before:
+      bubble: What is this porelo.yml?
+      speech: >
+        One file in my project is new: porelo.yml. Porelo created it at the first start.
+    bubble: Check it, adapt it, commit it
+    speech: >
+      Porelo has recognized that this is a Maven project with Java 25. That is why the matching JDK is listed here, and
+      the agent may reach two addresses for Maven. You can adapt this: add an address to allow more, or remove one to
+      allow less. At the next start, Porelo asks whether the change should apply. It is best to commit the file. When
+      your colleagues then start a task, they get the same setup and only have to confirm it once.

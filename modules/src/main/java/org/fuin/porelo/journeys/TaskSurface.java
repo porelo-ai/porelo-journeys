@@ -32,4 +32,11 @@ public interface TaskSurface {
      * first one.
      */
     void followLog(String task) throws Exception;
+
+    /**
+     * Shows the setup that Porelo has written for a repository.
+     *
+     * @param checkout Where the repository is checked out.
+     */
+    void showSetup(Path checkout) throws Exception;
 }

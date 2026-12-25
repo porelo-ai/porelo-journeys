@@ -13,7 +13,20 @@ begin() {
         printf "Write porelo.yml here, for you to commit, and start in 'default'?\n [Y/n] "
         read -r answer
         [ "$answer" = y ] || exit 66
-        echo "image:" > porelo.yml
+        if [ -e "$FAKE/other-jdk" ]; then jdk=21.0.1; else jdk=25.0.5.1; fi
+        cat > porelo.yml <<SETUP
+image:
+  from: ubuntu:24.04
+  env:
+    JAVA_HOME: /opt/java
+  run: |
+    RUN curl -fsSL -o /tmp/java.tgz 'https://example.org/releases/download/jdk-$jdk%2B2/jdk.tar.gz'
+egress:
+  domains:
+    - repo.maven.apache.org
+    - central.sonatype.com
+SETUP
+        if [ -e "$FAKE/wide-setup" ]; then echo "    - example.org" >> porelo.yml; fi
     fi
     [ -d "$MIRROR" ] || git clone --quiet --bare . "$MIRROR"
     mkdir -p "$FAKE/tasks/$1"

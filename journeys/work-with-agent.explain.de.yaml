@@ -73,3 +73,15 @@ steps:
       seine Änderung noch nicht freigegeben. Die zweite ist gerade dazugekommen. Mit Konsole arbeitest Du direkt mit dem Agenten zusammen.
       Unbeaufsichtigt gibst Du ihm eine Aufgabe und schaust später nach dem Ergebnis. In beiden Fällen
       entscheidest Du, was in Dein Repository kommt.
+  - step: the person looks at the setup of "utils4j" on cli
+    before:
+      bubble: Was ist diese porelo.yml?
+      speech: >
+        Eine Datei ist in meinem Projekt neu: die porelo.yml. Porelo hat sie beim ersten Start angelegt.
+    bubble: Prüfen, anpassen, einchecken
+    speech: >
+      Porelo hat erkannt, dass hier ein Maven-Projekt mit Java 25 liegt. Deshalb steht hier das passende JDK, und der
+      Agent darf zwei Adressen für Maven erreichen. Das kannst Du anpassen: Trag eine Adresse ein, um mehr zu
+      erlauben, oder nimm eine heraus, um weniger zu erlauben. Beim nächsten Start fragt Porelo, ob die Änderung
+      gelten soll. Am besten checkst Du die Datei ein. Starten Deine Kollegen dann einen Task, bekommen sie dieselbe
+      Einrichtung und müssen sie nur einmal bestätigen.

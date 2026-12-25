@@ -79,6 +79,7 @@ public final class PoreloProject implements Project {
                 new StartUnattended(workstation, example),
                 new FollowLog(),
                 new ChangeWaitsAtGate(workstation, example),
+                new LookAtSetup(workstation, example),
                 new OpenProject(workstation, ide),
                 new OpenReview(workstation, example),
                 new ApproveChange(workstation, example),
@@ -109,6 +110,7 @@ public final class PoreloProject implements Project {
                 .reader(Porelo.class, new Porelo(workstation))
                 .reader(Pc.class, new Pc(workstation, installer))
                 .reader(Git.class, git)
+                .reader(Setup.class, new Setup())
                 .reader(Gate.class, new Gate(workstation, git))
                 .reader(TaskContainer.class, new TaskContainer(workstation))
                 .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))

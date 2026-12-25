@@ -94,6 +94,11 @@ final class CliTasks implements TaskSurface, AutoCloseable {
         starts.remove(task);
     }
 
+    @Override
+    public void showSetup(Path checkout) throws Exception {
+        commandLine.run(Command.of("cat", Setup.FILE).in(checkout)).orThrow();
+    }
+
     /** Closes the terminals that a stopped run leaves open. The task of a console goes on; an unattended agent ends. */
     @Override
     public void close() throws Exception {
