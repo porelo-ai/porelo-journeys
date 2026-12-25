@@ -117,7 +117,7 @@ final class StandInWindow implements WindowProgram {
                 case "running", "tasks" -> {
                     menu();
                     button("List");
-                    add("button", name, "", Set.of("selected"));
+                    add("button", name, "", Set.of("selected", Element.CLICKABLE));
                 }
                 case "list" -> {
                     menu();
@@ -177,7 +177,7 @@ final class StandInWindow implements WindowProgram {
         }
 
         private void button(String label) {
-            add("button", label, "", Set.of());
+            add("button", label, "", Set.of(Element.CLICKABLE));
         }
 
         private void add(String role, String label, String value, Set<String> states) {

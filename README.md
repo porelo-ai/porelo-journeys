@@ -78,8 +78,7 @@ change. `clean` for this run removes only what the IDE left; clean the run with 
 `fuinorg`, the agent `claude`, and:
 
 - the package `porelo-frontend`, in English
-- the programs that the [desktop surface](https://github.com/fuinorg/provewalk/blob/main/surface-desktop/README.md) names,
-  and its library as `porelo-journeys/atk-place.so` in the cache folder of the account
+- the programs that the [desktop surface](https://github.com/fuinorg/provewalk/blob/main/surface-desktop/README.md) names
 
 ```sh
 ./provewalk run journeys/start-in-window.feature
