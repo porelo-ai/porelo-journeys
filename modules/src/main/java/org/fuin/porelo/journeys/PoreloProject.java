@@ -8,9 +8,9 @@ import org.fuin.provewalk.core.ModuleCatalog;
 import org.fuin.provewalk.core.Presentation;
 import org.fuin.provewalk.core.Project;
 import org.fuin.provewalk.core.Timeline;
+import org.fuin.provewalk.display.Viewer;
 import org.fuin.provewalk.surface.cli.CommandLine;
 import org.fuin.provewalk.surface.cli.VisibleTerminal;
-import org.fuin.provewalk.surface.intellij.Viewer;
 
 /** Everything Provewalk needs for journeys through Porelo. */
 public final class PoreloProject implements Project {
@@ -36,6 +36,12 @@ public final class PoreloProject implements Project {
     /** A task in Porelo's project {@code default}. */
     static final String TASK = "task";
 
+    /** A checkout that Porelo has made of several repositories. */
+    static final String NEW_CHECKOUT = "new-checkout";
+
+    /** What the window's session leaves. */
+    static final String WINDOW = "window";
+
     private final Workstation workstation;
 
     private final Example example;
@@ -44,17 +50,20 @@ public final class PoreloProject implements Project {
 
     private final IdeProgram ide;
 
+    private final WindowProgram window;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
         this(Workstation.current(), Example.UTILS4J, Installer.APT);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer) {
-        this(workstation, example, installer, IntelliJ.on(workstation));
+        this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation));
     }
 
-    PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide) {
+    PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window) {
         this.ide = ide;
+        this.window = window;
         this.workstation = workstation;
         this.example = example;
         this.installer = installer;
@@ -84,7 +93,18 @@ public final class PoreloProject implements Project {
                 new OpenReview(workstation, example),
                 new ApproveChange(workstation, example),
                 new LookAtBranch(workstation),
-                new ChangeIsOnBranch(workstation));
+                new ChangeIsOnBranch(workstation),
+                new OpenWindow(window),
+                new BeginTask(),
+                new ChooseRepositories(),
+                new NameCheckout(workstation),
+                new StartInWindow(),
+                new TaskRuns(workstation),
+                new ListTasks(),
+                new LookAtSubtrees(workstation),
+                new LookAtTasks(),
+                new LookAtMachines(),
+                new SeeWaitingChange(workstation));
     }
 
     @Override
@@ -117,11 +137,14 @@ public final class PoreloProject implements Project {
                 .surface("cli", InstallationSurface.class,
                         timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
                 .surface("ide", ReviewSurface.class, timeline -> new IdeReview(ide, timeline, viewer))
+                .surface("window", WindowSurface.class, timeline -> new WindowTasks(window, timeline, viewer))
                 .cleaner(IDE, name -> cleanup.removeIde())
                 .cleaner(IDE_SETTINGS, cleanup::removeIdeSettings)
                 .cleaner(ORIGIN, cleanup::removeOrigin)
                 .cleaner(PRIVATE_FILE, cleanup::removePrivateFile)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)
+                .cleaner(NEW_CHECKOUT, cleanup::removeNewCheckout)
+                .cleaner(WINDOW, name -> cleanup.removeWindow())
                 .cleaner(REPOSITORY, cleanup::removeRepository)
                 .cleaner(TASK, cleanup::removeTask)
                 .build();

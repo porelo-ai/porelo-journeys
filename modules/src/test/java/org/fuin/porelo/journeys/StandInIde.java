@@ -18,7 +18,7 @@ import org.fuin.provewalk.surface.intellij.Dialog;
 import org.fuin.provewalk.surface.intellij.Ide;
 import org.fuin.provewalk.surface.intellij.IdeUi;
 import org.fuin.provewalk.surface.intellij.Row;
-import org.fuin.provewalk.surface.intellij.Viewer;
+import org.fuin.provewalk.display.Viewer;
 
 /** Plays the IDE with Porelo's plugin. What it shows comes from Git, and an approval really moves the commit. */
 final class StandInIde implements IdeProgram {

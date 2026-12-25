@@ -1,0 +1,53 @@
+package org.fuin.porelo.journeys;
+
+import java.util.List;
+import java.util.Set;
+
+/** Ways in which a person starts work in a window. What they choose is kept nowhere until the task starts. */
+public interface WindowSurface {
+
+    /** Opens the window and waits until it shows the work on this computer. */
+    void open() throws Exception;
+
+    /** Whether the window shows the work on this computer. */
+    boolean showsWork() throws Exception;
+
+    /** Begins a new task on this computer in a project, by the name that the window shows. */
+    void beginTask(String project) throws Exception;
+
+    /** Whether a new task is being prepared in this project. */
+    boolean preparesTaskIn(String project) throws Exception;
+
+    /** Chooses repositories of the person's forges by their names. */
+    void chooseRepositories(List<String> repositories) throws Exception;
+
+    /** The repositories that are chosen, by the directories they get in the new checkout. */
+    Set<String> chosenRepositories() throws Exception;
+
+    /** Names the checkout that Porelo makes for the chosen repositories. */
+    void nameCheckout(String name) throws Exception;
+
+    /** The name that the new checkout gets. */
+    String checkoutName() throws Exception;
+
+    /** Chooses the agent, lets Porelo use SSH, checks everything, and starts. It returns once the task runs. */
+    void startTask(String task) throws Exception;
+
+    /** Comes back to the window and shows the tasks of this PC. */
+    void showTasks() throws Exception;
+
+    /** Names of the tasks in the list. */
+    Set<String> shownTasks() throws Exception;
+
+    /** Shows the machines on which work can run. */
+    void showMachines() throws Exception;
+
+    /** Whether the person could add another machine. */
+    boolean offersAnotherMachine() throws Exception;
+
+    /** Shows what waits for the person. */
+    void showWaiting(String task) throws Exception;
+
+    /** Whether a commit of the task is among what waits. */
+    boolean showsWaiting(String task) throws Exception;
+}

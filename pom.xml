@@ -87,7 +87,19 @@
 
             <dependency>
                 <groupId>org.fuin.provewalk</groupId>
+                <artifactId>provewalk-display</artifactId>
+                <version>${provewalk.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.fuin.provewalk</groupId>
                 <artifactId>provewalk-surface-intellij</artifactId>
+                <version>${provewalk.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.fuin.provewalk</groupId>
+                <artifactId>provewalk-surface-desktop</artifactId>
                 <version>${provewalk.version}</version>
             </dependency>
 

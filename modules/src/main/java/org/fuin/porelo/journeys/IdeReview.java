@@ -8,10 +8,10 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.fuin.provewalk.core.Timeline;
+import org.fuin.provewalk.display.Viewer;
 import org.fuin.provewalk.surface.intellij.Ide;
 import org.fuin.provewalk.surface.intellij.IdeFailedException;
 import org.fuin.provewalk.surface.intellij.Row;
-import org.fuin.provewalk.surface.intellij.Viewer;
 import org.jspecify.annotations.Nullable;
 
 /** Reviews in the IDE. Porelo's plugin gives its controls fixed names; the views of the IDE itself have none. */

@@ -1,0 +1,61 @@
+journey: start-in-window
+title: Einen Task mit mehreren Repositories im Fenster starten
+steps:
+  - step: the person opens the window of Porelo on window
+    bubble: Porelo hat auch ein Fenster
+    speech: >
+      Bisher haben wir alles in der Konsole gemacht. Porelo hat aber auch ein Frontend, und auch dort kann ich
+      Tasks starten.
+  - step: the person begins a new task on this computer in the project "Default" on window
+    bubble: Einen Task im Fenster starten
+    speech: >
+      Ich wähle meinen PC und das Projekt „Default“. Ein eigenes Projekt ist nicht nötig.
+  - step: the person chooses the repositories "utils4j", "units4j" and "objects4j" on window
+    bubble: Drei Repositories auf einmal
+    speech: >
+      Diesmal geht es um drei Bibliotheken, die ich zusammen bearbeiten möchte. Ich wähle sie einfach aus der Liste.
+  - step: the person names the new checkout "fuin-libs" on window
+    bubble: Ein Ordner für alle drei
+    speech: >
+      Porelo legt dafür einen neuen Ordner an. Jedes Repository liegt darin als Git Subtree in einem eigenen
+      Verzeichnis.
+  - step: the person chooses the agent and starts the task "fuin-libs" on window
+    bubble: Prüfen und starten
+    speech: >
+      Jetzt noch den Agenten wählen. Der Zugriff läuft über meinen SSH-Schlüssel, der sicher im Vault liegt.
+      Alles kurz prüfen und starten.
+  - step: the task "fuin-libs" runs
+    bubble: Der Task läuft
+    speech: >
+      Der Agent läuft wieder in seinem eigenen Container, genau wie beim Start aus der Konsole.
+  - step: the person lists the tasks on cli
+    bubble: Derselbe Task in der Konsole
+    speech: >
+      Nun wechsle ich in die Konsole. Auch hier sehe ich den Task, den ich gerade im Fenster gestartet habe.
+  - step: the person looks at the subtrees of "fuin-libs" on cli
+    bubble: Drei Verzeichnisse, drei Repositories
+    speech: >
+      Hier stehen die drei Verzeichnisse und aus welchem Repository jedes kommt.
+  - step: 'the person asks the agent of "fuin-libs" on cli: "Add a short section ''Related libraries'' to the README of utils4j, units4j and objects4j that explains how the three belong together. Then commit and push."'
+    bubble: Ein Auftrag für alle drei
+    speech: >
+      Ich öffne den Task und gebe dem Agenten einen Auftrag, der alle drei Repositories betrifft.
+  - step: the person leaves the console of "fuin-libs" on cli
+    bubble: Die Konsole verlassen
+    speech: >
+      Ich verlasse die Konsole und gehe zurück ins Frontend. Der Task läuft weiter.
+  - step: the person looks at the tasks of this computer on window
+    bubble: Alle Tasks auf meinem PC
+    speech: >
+      Unter „this machine“ sehe ich alle Tasks, die auf meinem PC laufen, egal ob ich sie im Frontend oder in der
+      Konsole gestartet habe.
+  - step: the person looks at their machines on window
+    bubble: Später auch auf anderen Rechnern
+    speech: >
+      Hier kann ich später weitere Rechner hinzufügen. Dann laufen Tasks auch auf einer Remote-Maschine, und ich sehe
+      sie an derselben Stelle.
+  - step: the person sees on window that the change of "fuin-libs" waits at the gate
+    bubble: Die Arbeit wartet auf mich
+    speech: >
+      Unter „Needs you“ steht, was auf mich wartet. Wenn ich die Arbeit freigebe, bekommt jedes Repository nur seine
+      eigene Änderung, auf einem eigenen Branch.

@@ -19,7 +19,7 @@ import org.fuin.provewalk.core.RunListener;
 import org.fuin.provewalk.core.RunResult;
 import org.fuin.provewalk.core.Runner;
 import org.fuin.provewalk.surface.cli.VisibleTerminal;
-import org.fuin.provewalk.surface.intellij.Viewer;
+import org.fuin.provewalk.display.Viewer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

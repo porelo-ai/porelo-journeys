@@ -23,7 +23,7 @@ import org.fuin.provewalk.core.RunListener;
 import org.fuin.provewalk.core.RunResult;
 import org.fuin.provewalk.core.Runner;
 import org.fuin.provewalk.surface.cli.VisibleTerminal;
-import org.fuin.provewalk.surface.intellij.Viewer;
+import org.fuin.provewalk.display.Viewer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -236,7 +236,7 @@ class ReviewInIntelliJJourneyTest {
     }
 
     private PoreloProject project() {
-        return new PoreloProject(workstation, example, Installer.APT, ide);
+        return new PoreloProject(workstation, example, Installer.APT, ide, ControlTower.on(workstation));
     }
 
     private Runner runner() {

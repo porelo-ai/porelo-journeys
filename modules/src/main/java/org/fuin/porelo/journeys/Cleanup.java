@@ -41,6 +41,14 @@ final class Cleanup {
         delete(workstation.ide());
     }
 
+    void removeWindow() throws IOException {
+        delete(workstation.window());
+    }
+
+    void removeNewCheckout(String name) throws IOException {
+        delete(workstation.newCheckout(name));
+    }
+
     void removeIdeSettings(String repository) throws IOException {
         delete(workstation.ideSettings(repository));
     }

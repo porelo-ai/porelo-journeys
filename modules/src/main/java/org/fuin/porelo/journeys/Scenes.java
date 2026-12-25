@@ -3,6 +3,7 @@ package org.fuin.porelo.journeys;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fuin.provewalk.core.Call;
@@ -37,6 +38,8 @@ final class Scenes implements RunListener {
             LeaveConsole.class, this::runningTasks,
             ChangeWaitsAtGate.class, this::waitingChange);
 
+    private List<Call> calls = List.of();
+
     Scenes(VisibleTerminal terminal, Workstation workstation) {
         this.terminal = terminal;
         this.commandLine = CommandLine.unrecorded().visibleIn(terminal);
@@ -46,6 +49,7 @@ final class Scenes implements RunListener {
     @Override
     public void runStarted(String run, Journey journey, Variant variant) {
         terminal.clear();
+        calls = variant.calls();
     }
 
     @Override
@@ -69,7 +73,11 @@ final class Scenes implements RunListener {
     }
 
     private void runningTasks(Call call) throws IOException, InterruptedException, CommandFailedException {
-        show(workstation.poreloCommand("task", "list"));
+        // Somebody who goes on in the window sees the tasks there.
+        final int next = calls.indexOf(call) + 1;
+        if (next == calls.size() || calls.get(next).surface() != WindowSurface.class) {
+            show(workstation.poreloCommand("task", "list"));
+        }
     }
 
     private void waitingChange(Call call) throws IOException, InterruptedException, CommandFailedException {

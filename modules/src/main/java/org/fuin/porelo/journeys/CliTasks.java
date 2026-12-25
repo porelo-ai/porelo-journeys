@@ -99,6 +99,16 @@ final class CliTasks implements TaskSurface, AutoCloseable {
         commandLine.run(Command.of("cat", Setup.FILE).in(checkout)).orThrow();
     }
 
+    @Override
+    public void listTasks() throws Exception {
+        commandLine.run(workstation.poreloCommand("task", "list")).orThrow();
+    }
+
+    @Override
+    public void showSubtrees(Path checkout) throws Exception {
+        commandLine.run(workstation.poreloCommand("task", "subtrees").in(checkout)).orThrow();
+    }
+
     /** Closes the terminals that a stopped run leaves open. The task of a console goes on; an unattended agent ends. */
     @Override
     public void close() throws Exception {

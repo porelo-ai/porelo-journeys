@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.fuin.provewalk.surface.cli.Command;
 
 /**
@@ -40,6 +41,17 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         return home.resolve(repository);
     }
 
+    /** The checkout that Porelo makes for several repositories. */
+    Path newCheckout(String name) {
+        return home.resolve("porelo-checkouts").resolve(name);
+    }
+
+    /** Whether a program can be started by its name. */
+    static boolean isInstalled(String program) {
+        return Stream.of(Optional.ofNullable(System.getenv("PATH")).orElse("").split(":"))
+                .anyMatch(directory -> Files.isExecutable(Path.of(directory, program)));
+    }
+
     /** The bare repository that plays the person's remote. */
     Path origin(String repository) {
         return home.resolve("origins").resolve(repository + ".git");
@@ -70,6 +82,11 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         return cache().resolve("ide");
     }
 
+    /** Logs of the window that a journey starts. */
+    Path window() {
+        return cache().resolve("window");
+    }
+
     /** What the IDE keeps in a checkout. */
     Path ideSettings(String repository) {
         return checkout(repository).resolve(".idea");
@@ -93,5 +110,10 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
     /** The container of a task in {@code default}. */
     String container(String task) {
         return "porelo-" + PROJECT + "_" + task;
+    }
+
+    /** The name that the person gave a task, from the one of its container. */
+    static String shortName(String container) {
+        return container.substring(container.indexOf('_') + 1);
     }
 }

@@ -4,9 +4,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
 import org.fuin.provewalk.surface.cli.CommandResult;
@@ -117,6 +120,15 @@ public final class Porelo {
     /** The task with this short name in {@code default}. */
     Optional<Task> task(String name) throws IOException, InterruptedException, CommandFailedException {
         return tasks().stream().filter(task -> task.container().equals(workstation.container(name))).findFirst();
+    }
+
+    /** The directories of a checkout of several repositories, each with the address of its repository. */
+    Map<String, String> subtrees(Path checkout) throws IOException, InterruptedException, CommandFailedException {
+        final Map<String, String> subtrees = new TreeMap<>();
+        for (final JsonNode entry : required(json("task", "subtrees", "--json", "-C", checkout.toString()), "subtrees")) {
+            subtrees.put(required(entry, "directory").asText(), required(entry, "address").asText());
+        }
+        return subtrees;
     }
 
     /** Names of the repositories in {@code default}. */

@@ -1,0 +1,306 @@
+package org.fuin.porelo.journeys;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.fuin.provewalk.core.Timeline;
+import org.fuin.provewalk.display.Viewer;
+import org.fuin.provewalk.surface.desktop.App;
+import org.fuin.provewalk.surface.desktop.AppFailedException;
+import org.fuin.provewalk.surface.desktop.Element;
+import org.jspecify.annotations.Nullable;
+
+/** Starts work in Porelo's window. Its controls are found by what they say, in English. */
+final class WindowTasks implements WindowSurface, AutoCloseable {
+
+    static final String NEW_WORK = "New work";
+
+    static final String PROJECT = "Project";
+
+    static final String TO_REPOSITORIES = "Next: the repositories";
+
+    static final String FORGES = "From my forges";
+
+    static final String SEARCH = "Search the repositories of my forges";
+
+    static final String NAME = "Its name";
+
+    static final String TO_TASK = "Next: the task";
+
+    static final String CHOOSE_AGENT = "Choose an agent";
+
+    static final String AGENT = "Claude Code";
+
+    static final String USE_SSH = "Use SSH for these repositories";
+
+    static final String CHECKING = "Wait for the machine to say whether work can start.";
+
+    static final String TO_CHECK = "Check and start";
+
+    static final String START = "Start it";
+
+    static final String TASKS = "Tasks";
+
+    static final String LIST = "List";
+
+    static final String MACHINES = "My machines";
+
+    static final String ANOTHER_MACHINE = "Watch another machine…";
+
+    static final String NEEDS_YOU = "Needs you";
+
+    private static final String HEADER = "header";
+
+    /** What the list says about every task of this PC. */
+    static final String HERE = "on this machine";
+
+    /** It took 3 s on a virtual machine with 4 processors. */
+    private static final Duration START_LIMIT = Duration.ofMinutes(1);
+
+    /** Building the task image takes about two minutes. */
+    private static final Duration BUILD_LIMIT = Duration.ofMinutes(15);
+
+    /** How the window says which directory a chosen repository gets. */
+    private static final Pattern DIRECTORY = Pattern.compile("→ (\\S+)/$");
+
+    /** How the window says that the list of repositories is complete. */
+    private static final Pattern COUNT = Pattern.compile("\\d+ repositories");
+
+    /** How the window says that an operation has failed. */
+    private static final Pattern FAILED = Pattern.compile("\\(exit code \\d+\\)");
+
+    private final WindowProgram program;
+
+    private final Timeline timeline;
+
+    private final Viewer viewer;
+
+    private final Duration limit;
+
+    private @Nullable App open;
+
+    WindowTasks(WindowProgram program, Timeline timeline, Viewer viewer) {
+        this.program = program;
+        this.timeline = timeline;
+        this.viewer = viewer;
+        this.limit = program.limit();
+    }
+
+    @Override
+    public void open() throws Exception {
+        if (open != null) {
+            throw new IllegalStateException("The window is already open");
+        }
+        final App app = program.start(timeline, viewer);
+        open = app;
+        app.awaitReady(button(NEW_WORK), Element.button(NEW_WORK), START_LIMIT);
+        app.read();
+    }
+
+    @Override
+    public boolean showsWork() throws Exception {
+        return shows(Element.button(NEW_WORK));
+    }
+
+    @Override
+    public void beginTask(String project) throws Exception {
+        final App app = app();
+        app.click(button(NEW_WORK), Element.button(NEW_WORK), limit);
+        app.click(button(PROJECT), Element.button(PROJECT), limit);
+        app.click(button(project), Element.button(project), limit);
+        app.await("the project " + project, chosen(project), limit);
+        app.read();
+    }
+
+    @Override
+    public boolean preparesTaskIn(String project) throws Exception {
+        return shows(chosen(project));
+    }
+
+    @Override
+    public void chooseRepositories(List<String> repositories) throws Exception {
+        final App app = app();
+        app.click(button(TO_REPOSITORIES), Element.button(TO_REPOSITORIES), limit);
+        app.click(button(FORGES), Element.button(FORGES), limit);
+        // The search shows its label only while it is empty.
+        final Predicate<Element> search = Element.field(SEARCH).or(element -> element.role().equals(Element.FIELD)
+                && !element.lines().contains(NAME) && repositories.contains(element.value()));
+        app.pause();
+        // The list is long, and a repository further down is not there before somebody searches for it.
+        app.await("the list of repositories", element -> element.lines().stream().anyMatch(COUNT.asMatchPredicate()), limit);
+        app.watch();
+        for (final String repository : repositories) {
+            app.fill("the search", search, repository, limit);
+            app.click("the repository " + repository, row(repository), limit);
+            app.await("the chosen repository " + repository,
+                    element -> directory(element).equals(Optional.of(repository)), limit);
+        }
+        app.screenshot("repositories");
+        app.read();
+    }
+
+    @Override
+    public Set<String> chosenRepositories() throws Exception {
+        final Set<String> chosen = new TreeSet<>();
+        app().elements().forEach(element -> directory(element).ifPresent(chosen::add));
+        return chosen;
+    }
+
+    @Override
+    public void nameCheckout(String name) throws Exception {
+        final App app = app();
+        app.fill("the name of the checkout", Element.field(NAME), name, limit);
+        app.read();
+    }
+
+    @Override
+    public String checkoutName() throws Exception {
+        return app().await("the name of the checkout", Element.field(NAME), limit).value();
+    }
+
+    /** The last page is read before the start, so that nothing else is started than what the journey says. */
+    @Override
+    public void startTask(String task) throws Exception {
+        final App app = app();
+        app.click(button(TO_TASK), Element.button(TO_TASK), limit);
+        app.click(button(CHOOSE_AGENT), Element.button(CHOOSE_AGENT), limit);
+        app.click("the agent " + AGENT, element -> element.role().equals(Element.BUTTON)
+                && element.label().startsWith(AGENT + " "), limit);
+        app.pause();
+        app.await(button(USE_SSH), Element.button(USE_SSH), limit);
+        app.watch();
+        app.read();
+        app.click(button(USE_SSH), Element.button(USE_SSH), limit);
+        app.pause();
+        app.awaitGone("the check of the repositories", Element.says(CHECKING).or(Element.says(USE_SSH)), limit);
+        app.watch();
+        app.click(button(TO_CHECK), Element.button(TO_CHECK), limit);
+        app.await("the task " + task + " in what will be started", element -> element.lines().equals(List.of("Name", task)),
+                limit);
+        app.screenshot("before-the-start");
+        app.read();
+        app.click(button(START), Element.button(START), limit);
+        app.read();
+        app.pause();
+        final Predicate<Element> failed = element -> FAILED.matcher(element.label()).find();
+        final Element end = app.await("the running task " + task,
+                failed.or(element -> element.states().contains("selected") && element.lines().contains(task)), BUILD_LIMIT);
+        if (failed.test(end)) {
+            throw new AppFailedException("The window could not start \"" + task + "\": " + end.label()
+                    + ". Screenshot: " + app.screenshot("stopped"));
+        }
+        app.watch();
+        app.read();
+        app.screenshot("running-task");
+    }
+
+    /** The page opens with the terminals if the person saw them last. */
+    @Override
+    public void showTasks() throws Exception {
+        final App app = app();
+        app.comeBack();
+        goTo(app, TASKS);
+        app.click(button(LIST), Element.button(LIST), limit);
+        app.await("a task in the list", WindowTasks::isTask, limit);
+        app.read();
+        app.screenshot("tasks");
+    }
+
+    @Override
+    public Set<String> shownTasks() throws Exception {
+        final Set<String> shown = new TreeSet<>();
+        app().elements().stream().filter(WindowTasks::isTask).forEach(element -> shown.add(element.value()));
+        return shown;
+    }
+
+    @Override
+    public void showMachines() throws Exception {
+        final App app = app();
+        goTo(app, MACHINES);
+        app.await(button(ANOTHER_MACHINE), Element.button(ANOTHER_MACHINE), limit);
+        app.read();
+        app.screenshot("machines");
+    }
+
+    @Override
+    public boolean offersAnotherMachine() throws Exception {
+        return shows(Element.button(ANOTHER_MACHINE));
+    }
+
+    @Override
+    public void showWaiting(String task) throws Exception {
+        final App app = app();
+        goTo(app, NEEDS_YOU);
+        app.await("the waiting commit of " + task, waiting(task), limit);
+        app.read();
+        app.screenshot("needs-you");
+    }
+
+    @Override
+    public boolean showsWaiting(String task) throws Exception {
+        return shows(waiting(task));
+    }
+
+    /** Ends the window, also if the run has stopped. The task goes on. */
+    @Override
+    public void close() throws Exception {
+        if (open != null) {
+            open.close();
+            open = null;
+        }
+    }
+
+    private boolean shows(Predicate<Element> wanted) throws Exception {
+        return open != null && open.elements().stream().filter(wanted).count() == 1;
+    }
+
+    /** A resumed run has no window, and what was chosen in it is gone. */
+    private App app() {
+        if (open == null) {
+            throw new IllegalStateException("The window is not open. Run the journey again from its beginning");
+        }
+        return open;
+    }
+
+    private static String button(String name) {
+        return "the button \"" + name + "\"";
+    }
+
+    /** Opens a page from the menu at the side, where every entry says its name twice. */
+    private void goTo(App app, String page) throws Exception {
+        app.click("the page \"" + page + "\"", element -> element.role().equals(Element.BUTTON)
+                && element.lines().stream().filter(page::equals).count() == 2, limit);
+        app.await("the title \"" + page + "\"",
+                element -> element.role().equals(HEADER) && element.label().equals(page), limit);
+    }
+
+    private static boolean isTask(Element element) {
+        return element.role().equals(Element.FIELD) && element.lines().contains(HERE);
+    }
+
+    private static Predicate<Element> waiting(String task) {
+        return Element.says(task + ": 1 commit waits at the gate");
+    }
+
+    private static Predicate<Element> chosen(String project) {
+        return Element.button(PROJECT).and(Element.says(project));
+    }
+
+    /** The row of a repository that is not chosen yet. */
+    private static Predicate<Element> row(String repository) {
+        return Element.says(repository).and(element -> !element.role().equals(Element.FIELD) && directory(element).isEmpty());
+    }
+
+    private static Optional<String> directory(Element element) {
+        return element.lines().stream().flatMap(line -> {
+            final Matcher directory = DIRECTORY.matcher(line);
+            return directory.find() ? Stream.of(directory.group(1)) : Stream.empty();
+        }).findFirst();
+    }
+}

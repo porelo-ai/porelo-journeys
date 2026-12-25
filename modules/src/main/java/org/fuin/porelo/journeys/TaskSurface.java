@@ -39,4 +39,10 @@ public interface TaskSurface {
      * @param checkout Where the repository is checked out.
      */
     void showSetup(Path checkout) throws Exception;
+
+    /** Shows all tasks of this PC. */
+    void listTasks() throws Exception;
+
+    /** Shows which repositories a checkout is made of. */
+    void showSubtrees(Path checkout) throws Exception;
 }

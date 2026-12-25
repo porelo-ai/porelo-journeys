@@ -59,6 +59,11 @@ public final class Git {
                 .filter(line -> line.startsWith("+") && !line.startsWith("+++")).map(line -> line.substring(1)).toList();
     }
 
+    /** The directories at the top of the commit that is checked out. */
+    Set<String> directories(Path checkout) throws IOException, InterruptedException, CommandFailedException {
+        return new TreeSet<>(git(checkout, "ls-tree", "-d", "--name-only", "HEAD").lines().toList());
+    }
+
     /** The commit a full ref points to. */
     Optional<String> ref(Path repository, String ref)
             throws IOException, InterruptedException, CommandFailedException {

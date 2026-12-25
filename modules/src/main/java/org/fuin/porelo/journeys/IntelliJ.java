@@ -5,13 +5,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Stream;
 import org.fuin.provewalk.core.Timeline;
+import org.fuin.provewalk.display.Viewer;
 import org.fuin.provewalk.surface.intellij.Ide;
 import org.fuin.provewalk.surface.intellij.IdeInstallation;
 import org.fuin.provewalk.surface.intellij.RunningIde;
-import org.fuin.provewalk.surface.intellij.Viewer;
 
 /**
  * IntelliJ IDEA as it is installed on the PC, with a configuration of its own for every start.
@@ -38,7 +36,7 @@ record IntelliJ(IdeInstallation installation, Path plugin, Path directory, Path 
         if (Files.notExists(plugin)) {
             missing.add(plugin.toString());
         }
-        RunningIde.programs().stream().filter(program -> !isInstalled(program)).forEach(missing::add);
+        RunningIde.programs().stream().filter(program -> !Workstation.isInstalled(program)).forEach(missing::add);
         return missing;
     }
 
@@ -46,10 +44,5 @@ record IntelliJ(IdeInstallation installation, Path plugin, Path directory, Path 
     public Ide start(Path project, Timeline timeline, Viewer viewer) throws Exception {
         return new Ide(RunningIde.start(installation, List.of(plugin), REMEMBERED, project, directory, timeline, viewer), timeline,
                 screenshots, viewer);
-    }
-
-    private static boolean isInstalled(String program) {
-        return Stream.of(Optional.ofNullable(System.getenv("PATH")).orElse("").split(":"))
-                .anyMatch(directory -> Files.isExecutable(Path.of(directory, program)));
     }
 }

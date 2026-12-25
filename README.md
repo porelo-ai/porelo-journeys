@@ -14,6 +14,7 @@ generic parts, such as the runner and the surfaces, live in Provewalk.
 | [Install Porelo](journeys/install.feature) on a PC that already runs Claude Code: Porelo is installed and checked, and its vault holds the API key of Claude Code | Implemented |
 | [Work with an agent in an existing Maven repository](journeys/work-with-agent.feature): first in the console of the agent, then unattended with its log in a second terminal. Porelo sets up the container, a private file stays out of reach, and both changes wait at the gate. At the end, the person looks at the `porelo.yml` that Porelo wrote | Implemented, with a real agent. It stops if Porelo installs the JDK of Ubuntu, since a test of utils4j fails with that one |
 | [Review the new code in IntelliJ](journeys/review-in-intellij.feature): a person reads exactly that change in the IDE, approves it, and looks at its new branch. Nothing is pushed | Implemented, not yet run as a whole |
+| [Start a task with several repositories in the window](journeys/start-in-window.feature): a person chooses three repositories in Porelo's window, starts one task for all of them, gives the agent its work in the console, and sees in the window that the change waits at the gate | Implemented, with a real agent |
 
 ## Content
 
@@ -72,6 +73,19 @@ the account. That needs `ffmpeg`.
 
 It saves pictures in `porelo-journeys/screenshots` in the cache folder of the account. The approval cannot be taken back, so another run needs a new
 change. `clean` for this run removes only what the IDE left; clean the run with the agent as well.
+
+**To start in the window**, the account needs an open vault with an SSH key and a token that lists the repositories of
+`fuinorg`, the agent `claude`, and:
+
+- the package `porelo-frontend`, in English
+- the programs that the [desktop surface](https://github.com/fuinorg/provewalk/blob/main/surface-desktop/README.md) names,
+  and its library as `porelo-journeys/atk-place.so` in the cache folder of the account
+
+```sh
+./provewalk run journeys/start-in-window.feature
+```
+
+The window is opened on a display of its own. The journey ends before anything is approved, so nothing reaches GitHub.
 
 To watch the journey as a person works through it, with the commands typed into your terminal:
 

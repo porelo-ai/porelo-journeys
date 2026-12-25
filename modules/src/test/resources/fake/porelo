@@ -50,6 +50,17 @@ work() {
     if [ -e "$FAKE/leak" ]; then touch leaked; fi
 }
 
+# describe <task>: an agent changes the README of every repository of a task that has several
+describe() {
+    for directory in $(cat "$FAKE/tasks/$1/directories"); do
+        echo "Related libraries" >> "$FAKE/tasks/$1/workspace/$directory/README.md"
+        if [ -e "$FAKE/one-only" ]; then break; fi
+    done
+    git -C "$FAKE/tasks/$1/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
+        commit --quiet --all --message "Work of $1"
+    git -C "$FAKE/tasks/$1/workspace" push --quiet origin "HEAD:refs/porelo/incoming/$1"
+}
+
 # console <task>: reads single keys like a full-screen program
 console() {
     before=$(stty -g)
@@ -64,6 +75,7 @@ console() {
             answer="Done: $text"
             case $text in
             "Add a method"*) work "$1" ;;
+            "Add a short section"*) describe "$1" ;;
             *private-notes*) if [ -e "$FAKE/reachable" ]; then answer=$(cat "$FAKE/home/Documents/private-notes.txt"); fi ;;
             esac
             printf '\r\n%s\r\n' "$answer"
@@ -99,9 +111,17 @@ case "$*" in
         [ -d "$directory" ] || continue
         name=$(basename "$directory")
         if [ -e "$directory/ended" ]; then activity=$(cat "$directory/ended"); else activity=WAITING; fi
-        all="$all${all:+,}{\"name\":\"porelo-default_$name\",\"project\":\"default\",\"repository\":\"tool\",\"running\":true,\"activity\":\"$activity\"}"
+        if [ -e "$directory/directories" ]; then repository=$name; else repository=tool; fi
+        all="$all${all:+,}{\"name\":\"porelo-default_$name\",\"project\":\"default\",\"repository\":\"$repository\",\"running\":true,\"activity\":\"$activity\"}"
     done
     echo "{\"tasks\":[$all],\"unrecognized\":[]}" ;;
+"task subtrees") ls ;;
+"task subtrees --json -C "*)
+    all=
+    for directory in $(cat "$FAKE/tasks/$(basename "$5")/directories"); do
+        all="$all${all:+,}{\"directory\":\"$directory\",\"address\":\"git@example.org:libs/$directory.git\"}"
+    done
+    echo "{\"subtrees\":[$all]}" ;;
 "task list") ls "$FAKE/tasks" ;;
 "project default list --json")
     if [ -e "$FAKE/starts" ]; then echo '[{"name":"tool","upstream":"/none","usable":true,"claimedBy":null}]'; else echo '[]'; fi ;;
