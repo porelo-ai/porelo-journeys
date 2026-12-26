@@ -8,7 +8,6 @@ import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.fuin.provewalk.core.Bindings;
@@ -269,16 +268,16 @@ class RunPageTest {
 
     /** The first column of the table with the journeys. */
     private static List<String> marks(RunPage page) {
-        return firstColumn(page.text().substring(0, page.text().indexOf("</table>")));
+        return all("<tr><td>([^<]+)</td>", page);
     }
 
+    /** What stands before each sentence in the cells of the journeys. */
     private static List<String> steps(RunPage page) {
-        return firstColumn(page.text().substring(page.text().indexOf("<details")));
+        return all("(?:</summary>|<br>)(\\S+) ", page);
     }
 
-    private static List<String> firstColumn(String table) {
-        final Matcher rows = Pattern.compile("<tr><td>([^<]+)</td>").matcher(table);
-        return rows.results().map(row -> row.group(1)).toList();
+    private static List<String> all(String pattern, RunPage page) {
+        return Pattern.compile(pattern).matcher(page.text()).results().map(found -> found.group(1)).toList();
     }
 
     private Path run() throws IOException {

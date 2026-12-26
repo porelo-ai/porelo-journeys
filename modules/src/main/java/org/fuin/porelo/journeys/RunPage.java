@@ -76,7 +76,6 @@ record RunPage(String text, boolean confirmed) {
             page.append("The run has kept no results. This page comes from what the account still held.\n\n");
         }
         table(page, rows);
-        rows.forEach(row -> row.journey().ifPresent(journey -> steps(page, journey, row.result())));
         return new RunPage(page.toString(), confirmed);
     }
 
@@ -119,7 +118,8 @@ record RunPage(String text, boolean confirmed) {
         page.append("<table>\n<tr><th></th><th>Journey</th><th>File</th><th>Time</th><th></th></tr>\n");
         for (final Row row : rows) {
             page.append("<tr><td>").append(symbol(row.result().mark()))
-                    .append("</td><td>").append(escape(row.journey().map(JourneyText::title).orElse(row.id())))
+                    .append("</td><td>")
+                    .append(row.journey().map(journey -> steps(journey, row.result())).orElse(escape(row.id())))
                     .append("</td><td><code>").append(escape(row.id() + JourneyText.EXTENSION))
                     .append("</code></td><td>").append(time(row.result().seconds()))
                     .append("</td><td>").append(escape(row.result().note())).append("</td></tr>\n");
@@ -127,27 +127,25 @@ record RunPage(String text, boolean confirmed) {
         page.append("</table>\n\n");
     }
 
-    /** Folded in, except for a journey that failed. HTML throughout, since a sentence can hold Markdown's signs. */
-    private static void steps(StringBuilder page, JourneyText journey, JourneyResult result) {
-        page.append(result.mark() == Mark.FAILED ? "<details open>" : "<details>").append("\n<summary>")
-                .append(symbol(result.mark())).append(' ').append(escape(journey.title())).append("</summary>\n");
-        if (!result.note().isEmpty()) {
-            page.append("<p>").append(escape(result.note())).append("</p>\n");
-        }
+    /**
+     * The journey's title, which folds its steps out, one per line. Only those of a failed journey are open already. HTML
+     * throughout, since a sentence can hold Markdown's signs.
+     */
+    private static String steps(JourneyText journey, JourneyResult result) {
+        final StringBuilder cell = new StringBuilder(result.mark() == Mark.FAILED ? "<details open>" : "<details>")
+                .append("<summary>").append(escape(journey.title())).append("</summary>");
         // A failed journey has at least the step at which it failed, or its records say nothing about any.
         final String others = result.mark() == Mark.FAILED && result.steps().isEmpty() ? "❔" : symbol(Mark.NOT_RUN);
-        page.append("<table>\n");
         for (int i = 0; i < journey.sentences().size(); i++) {
             final JourneyText.Sentence sentence = journey.sentences().get(i);
             final Optional<JourneyResult.Step> step = result.steps().stream().skip(i).findFirst();
             final boolean failed = step.filter(one -> one.mark() == Mark.FAILED).isPresent();
             final String words = "<i>" + sentence.keyword() + "</i> " + escape(sentence.text());
-            page.append("<tr><td>").append(step.map(one -> symbol(one.mark())).orElse(others))
-                    .append("</td><td>").append(failed ? "<b>" + words + "</b>" : words)
-                    .append("</td><td>").append(time(step.flatMap(JourneyResult.Step::seconds)))
-                    .append("</td></tr>\n");
+            final String time = time(step.flatMap(JourneyResult.Step::seconds));
+            cell.append(i == 0 ? "" : "<br>").append(step.map(one -> symbol(one.mark())).orElse(others)).append(' ')
+                    .append(failed ? "<b>" + words + "</b>" : words).append(time.isEmpty() ? "" : " · " + time);
         }
-        page.append("</table>\n</details>\n\n");
+        return cell.append("</details>").toString();
     }
 
     private static String symbol(Mark mark) {
