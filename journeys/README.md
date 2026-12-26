@@ -31,8 +31,8 @@ cannot reach a private file of the person. A second agent then works alone, whil
 wait at the gate, and the person's own project is untouched.
 
 **It needs** what *Install Porelo* leaves, and `utils4j` built once with Maven, because Porelo reads the Java version from its
-parent POM. It refuses an account that already has tasks or repositories in Porelo's project `default`. A run costs about a
-cent for the model.
+parent POM. It refuses an account that already has tasks or repositories in Porelo's project `default`. A run costs about
+five cents for the model.
 
 ## Review in IntelliJ
 
