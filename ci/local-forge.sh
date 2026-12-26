@@ -16,7 +16,7 @@ start_forge() {
 	# For the forge and Porelo's window. Not before the journey "install": apt asks its question there only while the machine
 	# lacks something that Porelo needs, and these packages bring it along.
 	NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive \
-		apt-get install -y -qq gnome-keyring libglib2.0-bin skopeo openssl >/dev/null
+		apt-get install -y -qq at-spi2-core gnome-keyring libglib2.0-bin skopeo openssl >/dev/null
 
 	openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout "$forge/key.pem" -out "$forge/cert.pem" \
 		-subj /CN=localhost -addext 'subjectAltName=DNS:localhost' 2>"$forge/openssl.txt" ||
