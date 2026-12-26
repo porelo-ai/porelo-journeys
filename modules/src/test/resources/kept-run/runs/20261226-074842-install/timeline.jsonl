@@ -1,0 +1,55 @@
+{"at":0.044,"module":"pc-without-porelo","event":"entry"}
+{"at":0.150,"module":"pc-without-porelo","event":"action"}
+{"at":0.192,"module":"pc-without-porelo","event":"outcome"}
+{"at":0.250,"module":"pc-without-porelo","event":"passed"}
+{"at":0.290,"module":"add-package-source","event":"entry"}
+{"at":0.350,"module":"add-package-source","event":"action"}
+{"at":0.354,"module":"add-package-source","event":"command","command":["bash","-c","curl -fsSL https://fuinorg.jfrog.io/artifactory/api/security/keypair/porelo-packages/public -o /tmp/porelo.asc"]}
+{"at":0.356,"module":"add-package-source","event":"process","started":"2026-12-26T07:48:42.930Z","pid":40835}
+{"at":0.633,"module":"add-package-source","event":"command-ended","exitCode":0}
+{"at":0.634,"module":"add-package-source","event":"command","command":["bash","-c","gpg --show-keys --with-colons /tmp/porelo.asc | grep -q '^fpr:::::::::BF27A2FA637F505CAFBE431768D19D175D904415:' && sudo gpg --dearmor -o /usr/share/keyrings/porelo.gpg < /tmp/porelo.asc"]}
+{"at":0.636,"module":"add-package-source","event":"process","started":"2026-12-26T07:48:43.210Z","pid":40837}
+{"at":0.672,"module":"add-package-source","event":"command-ended","exitCode":0}
+{"at":0.672,"module":"add-package-source","event":"command","command":["bash","-c","echo \"deb [signed-by=/usr/share/keyrings/porelo.gpg] https://fuinorg.jfrog.io/artifactory/porelo-dist-deb snapshots main\" | sudo tee /etc/apt/sources.list.d/porelo.list"]}
+{"at":0.673,"module":"add-package-source","event":"process","started":"2026-12-26T07:48:43.240Z","pid":40843}
+{"at":0.681,"module":"add-package-source","event":"command-ended","exitCode":0}
+{"at":0.682,"module":"add-package-source","event":"command","command":["bash","-c","sudo apt update"]}
+{"at":0.683,"module":"add-package-source","event":"process","started":"2026-12-26T07:48:43.250Z","pid":40848}
+{"at":2.219,"module":"add-package-source","event":"command-ended","exitCode":0}
+{"at":2.247,"module":"add-package-source","event":"outcome"}
+{"at":2.368,"module":"add-package-source","event":"passed"}
+{"at":2.370,"module":"install-porelo","event":"entry"}
+{"at":2.488,"module":"install-porelo","event":"action"}
+{"at":2.495,"module":"install-porelo","event":"command","command":["bash","-c","sudo apt install 'porelo*'"]}
+{"at":2.497,"module":"install-porelo","event":"process","started":"2026-12-26T07:48:45.070Z","pid":40948}
+{"at":3.004,"module":"install-porelo","event":"answer","answer":"y","question":"[Y/n]"}
+{"at":26.165,"module":"install-porelo","event":"command-ended","exitCode":0}
+{"at":26.174,"module":"install-porelo","event":"outcome"}
+{"at":26.186,"module":"install-porelo","event":"passed"}
+{"at":26.187,"module":"set-up-account","event":"entry"}
+{"at":26.188,"module":"set-up-account","event":"action"}
+{"at":26.192,"module":"set-up-account","event":"command","command":["porelo","setup"]}
+{"at":26.197,"module":"set-up-account","event":"process","started":"2026-12-26T07:49:08.770Z","pid":41343}
+{"at":26.400,"module":"set-up-account","event":"answer","answer":"(secret)","question":"New vault passphrase:"}
+{"at":26.801,"module":"set-up-account","event":"answer","answer":"(secret)","question":"New vault passphrase again:"}
+{"at":32.594,"module":"set-up-account","event":"command-ended","exitCode":0}
+{"at":32.596,"module":"set-up-account","event":"outcome"}
+{"at":33.283,"module":"set-up-account","event":"passed"}
+{"at":33.284,"module":"check-pc","event":"entry"}
+{"at":33.349,"module":"check-pc","event":"action"}
+{"at":33.349,"module":"check-pc","event":"command","command":["porelo","doctor"]}
+{"at":33.351,"module":"check-pc","event":"process","started":"2026-12-26T07:49:15.920Z","pid":42104}
+{"at":35.969,"module":"check-pc","event":"command-ended","exitCode":0}
+{"at":35.971,"module":"check-pc","event":"outcome"}
+{"at":37.975,"module":"check-pc","event":"passed"}
+{"at":37.976,"module":"take-sign-in-over","event":"entry"}
+{"at":39.458,"module":"take-sign-in-over","event":"action"}
+{"at":39.458,"module":"take-sign-in-over","event":"command","command":["porelo","vault","import","claude"]}
+{"at":39.460,"module":"take-sign-in-over","event":"process","started":"2026-12-26T07:49:22.030Z","pid":42939}
+{"at":40.662,"module":"take-sign-in-over","event":"command-ended","exitCode":0}
+{"at":40.663,"module":"take-sign-in-over","event":"outcome"}
+{"at":42.437,"module":"take-sign-in-over","event":"passed"}
+{"at":42.438,"module":"environment-is-ready","event":"entry"}
+{"at":42.438,"module":"environment-is-ready","event":"action"}
+{"at":42.491,"module":"environment-is-ready","event":"outcome"}
+{"at":44.830,"module":"environment-is-ready","event":"passed"}

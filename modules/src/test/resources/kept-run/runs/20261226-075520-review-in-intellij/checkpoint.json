@@ -1,0 +1,45 @@
+{
+  "run" : "20261226-075520-review-in-intellij",
+  "journey" : "review-in-intellij",
+  "file" : "/home/journey/journeys-run/journeys/review-in-intellij.feature",
+  "variant" : { },
+  "status" : "PASSED",
+  "resumed" : false,
+  "created" : [ {
+    "type" : "ide",
+    "name" : "utils4j"
+  }, {
+    "type" : "ide-settings",
+    "name" : "utils4j"
+  } ],
+  "completed" : [ {
+    "module" : "change-waits-at-gate",
+    "step" : "the change of \"console\" waits at the gate",
+    "results" : {
+      "console.repository" : "utils4j",
+      "utils4j.initialCommit" : "8a2b2bcc4464978cdd693912c72a86c9d45a8d4f"
+    }
+  }, {
+    "module" : "open-project",
+    "step" : "the person opens \"utils4j\" on ide",
+    "results" : { }
+  }, {
+    "module" : "open-review",
+    "step" : "the person opens the review of \"console\" on ide",
+    "results" : {
+      "console.reviewedCommit" : "850325566e0909d5cd093ac67a0cf840c243af7d"
+    }
+  }, {
+    "module" : "approve-change",
+    "step" : "the person approves \"console\" on ide",
+    "results" : { }
+  }, {
+    "module" : "look-at-branch",
+    "step" : "the person looks at the branch of \"console\" on ide",
+    "results" : { }
+  }, {
+    "module" : "change-is-on-branch",
+    "step" : "the change of \"console\" is on its own branch in \"utils4j\"",
+    "results" : { }
+  } ]
+}

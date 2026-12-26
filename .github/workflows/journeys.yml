@@ -19,6 +19,9 @@ jobs:
         name: All journeys that are not disabled
         runs-on: ubuntu-26.04
         timeout-minutes: 90
+        env:
+            # In the order in which they run and stand on the page.
+            JOURNEYS: install work-with-agent review-in-intellij start-in-window
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -35,13 +38,20 @@ jobs:
 
             # Shorter than the job's limit, so that the results are still kept when a journey hangs.
             - name: Run the journeys
+              id: journeys
               timeout-minutes: 50
               env:
                   OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
               run: |
                   printf '%s' "$OPEN_ROUTER_API_KEY" |
-                      sudo bash ci/run-journeys.sh journey "$RUNNER_TEMP/results" \
-                          install work-with-agent review-in-intellij start-in-window
+                      sudo bash ci/run-journeys.sh journey "$RUNNER_TEMP/results" $JOURNEYS
+
+            - name: Show the journeys on the page of this run
+              if: always()
+              timeout-minutes: 5
+              env:
+                  OUTCOME: ${{ steps.journeys.outcome }}
+              run: bash ci/show-journeys.sh journey "$RUNNER_TEMP/results" "$OUTCOME" $JOURNEYS
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: always()

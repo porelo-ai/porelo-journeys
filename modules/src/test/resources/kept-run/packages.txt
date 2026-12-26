@@ -1,0 +1,28 @@
+porelo 0.5.1~snapshot.738
+porelo-adapter-forgejo 0.5.1~snapshot.91
+porelo-adapter-github 0.5.1~snapshot.91
+porelo-agent 
+porelo-agent-agy 0.1.6~snapshot.69
+porelo-agent-claude 0.5.8~snapshot.232
+porelo-agent-codex 0.1.4~snapshot.66
+porelo-agent-omp 0.5.10~snapshot.201
+porelo-agent-pi 0.5.13~snapshot.206
+porelo-agent-protocol 
+porelo-build-github 
+porelo-ecosystem-flutter 0.1.0~snapshot.49
+porelo-ecosystem-gradle 0.1.0~snapshot.49
+porelo-ecosystem-maven 0.1.0~snapshot.49
+porelo-ecosystem-npm 0.1.0~snapshot.49
+porelo-ecosystem-pip 0.1.0~snapshot.49
+porelo-frontend 0.5.1~snapshot.564
+porelo-homeserver 
+porelo-host 0.5.1~snapshot.738
+porelo-host-collection 0.5.14~snapshot.74
+porelo-matrix-homeserver 0.5.1~snapshot.142
+porelo-mcp 0.1.0~snapshot.48
+porelo-message-filter 
+porelo-message-sluice-filter 0.5.1~snapshot.93
+porelo-message-transport-matrix 0.5.1~snapshot.142
+porelo-planner 0.1.0~snapshot.258
+porelo-providers 0.5.1~snapshot.91
+porelo-transport 

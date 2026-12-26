@@ -24,9 +24,13 @@ The workflow [Journeys](../.github/workflows/journeys.yml) runs every night and 
 1. builds the modules and runs their tests,
 2. makes a new account with [`ci/prepare-account.sh`](../ci/prepare-account.sh),
 3. runs *Install*, *Work with an agent*, and *Review in IntelliJ* with
-   [`ci/run-journeys.sh`](../ci/run-journeys.sh), with the newest published packages of Porelo and a real agent.
+   [`ci/run-journeys.sh`](../ci/run-journeys.sh), with the newest published packages of Porelo and a real agent,
+4. shows the journeys on the page of the run with [`ci/show-journeys.sh`](../ci/show-journeys.sh), also after a failure.
 
 The first journey that stops ends the run. What the journeys have saved is kept with the run for 14 days.
+
+The page shows a journey as passed only if its records prove every step. If a green run lacks that proof, the run fails.
+What a command wrote is never on the page: it says at which step a journey failed, and the log and the records say why.
 
 - **Secret:** `OPEN_ROUTER_API_KEY`, the key of OpenRouter that serves the agent's model. The results are searched for it before
   they are kept.

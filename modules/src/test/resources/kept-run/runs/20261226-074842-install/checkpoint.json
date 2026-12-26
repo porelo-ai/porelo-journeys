@@ -1,0 +1,42 @@
+{
+  "run" : "20261226-074842-install",
+  "journey" : "install",
+  "file" : "/home/journey/journeys-run/journeys/install.feature",
+  "variant" : { },
+  "status" : "PASSED",
+  "resumed" : false,
+  "created" : [ ],
+  "completed" : [ {
+    "module" : "pc-without-porelo",
+    "step" : "a PC on which Claude Code is signed in with \"an API key\" and Porelo is not installed",
+    "results" : {
+      "claude.signIn" : "an API key"
+    }
+  }, {
+    "module" : "add-package-source",
+    "step" : "the person adds the package source on cli",
+    "results" : { }
+  }, {
+    "module" : "install-porelo",
+    "step" : "the person installs \"porelo*\" on cli",
+    "results" : { }
+  }, {
+    "module" : "set-up-account",
+    "step" : "the person sets up the account on cli",
+    "results" : { }
+  }, {
+    "module" : "check-pc",
+    "step" : "the person checks the PC on cli",
+    "results" : { }
+  }, {
+    "module" : "take-sign-in-over",
+    "step" : "the person takes the sign-in of \"claude\" into the vault on cli",
+    "results" : { }
+  }, {
+    "module" : "environment-is-ready",
+    "step" : "the environment is ready",
+    "results" : {
+      "porelo.version" : "porelo 0.5.1~snapshot.738"
+    }
+  } ]
+}
