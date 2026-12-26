@@ -63,7 +63,16 @@ describe() {
     done
     git -C "$FAKE/tasks/$1/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
         commit --quiet --all --message "Work of $1"
-    git -C "$FAKE/tasks/$1/workspace" push --quiet origin "HEAD:refs/porelo/incoming/$1"
+    if [ -e "$FAKE/two-commits" ]; then
+        git -C "$FAKE/tasks/$1/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
+            commit --quiet --allow-empty --message "More work of $1"
+    fi
+    if [ -e "$FAKE/late-push" ]; then
+        (trap '' HUP; sleep 2; git -C "$FAKE/tasks/$1/workspace" push --quiet origin "HEAD:refs/porelo/incoming/$1") \
+            >/dev/null 2>&1 &
+    elif [ ! -e "$FAKE/no-push" ]; then
+        git -C "$FAKE/tasks/$1/workspace" push --quiet origin "HEAD:refs/porelo/incoming/$1"
+    fi
 }
 
 # console <task>: reads single keys like a full-screen program

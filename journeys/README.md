@@ -52,7 +52,8 @@ A person chooses three repositories in Porelo's window and starts one task for a
 the agent changes all three, and see in the window that the change waits at the gate.
 
 **It needs** Porelo with the package `porelo-frontend`, in English, the agent `claude`, and an open vault with an API key,
-an SSH key for GitHub, and a token that lists the repositories of `fuinorg`. It also needs the programs that Provewalk's
+and a token that lists `utils4j`, `units4j`, and `objects4j` on their forge. If the token may not push there, it also needs an
+SSH key. It also needs the programs that Provewalk's
 [desktop surface](https://github.com/fuinorg/provewalk/blob/main/surface-desktop/README.md) names.
 
 ## Files beside a journey

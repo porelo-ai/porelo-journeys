@@ -20,6 +20,11 @@ record AgentModel(String name, Optional<String> provider) {
 
     static final String PROVIDER_VARIABLE = "PORELO_JOURNEYS_PROVIDER";
 
+    /** The name of the model if the environment names one. Otherwise, the window's own choice stays. */
+    static Optional<String> named(Map<String, String> environment) {
+        return value(environment, MODEL_VARIABLE);
+    }
+
     /** Reads another choice from the environment, such as that of the run every night. */
     static AgentModel of(Map<String, String> environment) {
         final Optional<String> model = value(environment, MODEL_VARIABLE);

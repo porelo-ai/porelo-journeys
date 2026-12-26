@@ -18,6 +18,11 @@ IFS= read -r key || [ -n "$key" ] || { echo "The API key is missing on standard 
 [ ! -e "$results" ] || { echo "$results exists already" >&2; exit 2; }
 # Nothing lies in the folder for the results before it was searched for secrets.
 unsearched=$(mktemp -d)
+# Only root may enter it.
+# shellcheck disable=SC2034 # local-forge.sh uses it
+forge=$(mktemp -d)
+# shellcheck source=ci/local-forge.sh
+. "$(dirname "$0")/local-forge.sh"
 
 # su reads /etc/environment as a sign-in does; runuser would leave out the folders of the system programs.
 as_account() {
@@ -25,11 +30,13 @@ as_account() {
 		TERM=xterm-256color PORELO_JOURNEYS_PROVIDER=$provider PORELO_JOURNEYS_MODEL=$model; $1"
 }
 
-# The key and the passphrase of the vault, one per line.
+# The key, the passphrase of the vault, and what is secret in the forge on this machine, one per line.
 secrets() {
 	local passphrase=$home/.config/porelo-journeys/vault-passphrase
 	printf '%s\n' "$key"
 	[ ! -f "$passphrase" ] || grep . "$passphrase"
+	# An empty line would be found everywhere.
+	forge_secrets | grep . || true
 }
 
 collect() {
@@ -107,6 +114,10 @@ for journey in "$@"; do
 		echo "::warning title=Skipped: $journey::$reason"
 		echo "$journey: $reason" >>"$unsearched/skipped.txt"
 		continue
+	fi
+	if [ "$journey" = start-in-window ]; then
+		# Not with "||", which would let it go on after a failure.
+		start_forge
 	fi
 	as_account "cd ~/journeys-run && timeout --kill-after=30 900 ./provewalk run 'journeys/$journey.feature'" </dev/null
 	if [ "$journey" = install ]; then

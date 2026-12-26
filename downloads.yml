@@ -19,6 +19,11 @@ hosts:
     kind: registry
     mechanism: none
     reason: JediTerm is published only there.
+  - host: codeberg.org
+    kind: image
+    mechanism: porelo-image
+    pins:
+      - file: ci/local-forge.image
   - host: archive.ubuntu.com
     kind: package
     mechanism: porelo-packages

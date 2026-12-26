@@ -3,13 +3,18 @@ package org.fuin.porelo.journeys;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.ProcessBuilder.Redirect;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.fuin.provewalk.core.Timeline;
 import org.fuin.provewalk.display.Viewer;
 import org.fuin.provewalk.surface.desktop.App;
@@ -28,7 +33,9 @@ final class StandInWindow implements WindowProgram {
         /** One of the chosen repositories is left out. */
         ONE_LESS,
         /** The task is missing in the list. */
-        NOT_LISTED
+        NOT_LISTED,
+        /** The forge takes a token over https, so the window does not offer SSH. */
+        NO_SSH_NEEDED
     }
 
     private static final int HEIGHT = 10;
@@ -45,6 +52,10 @@ final class StandInWindow implements WindowProgram {
 
     int started;
 
+    Optional<String> model = Optional.empty();
+
+    String typedModel = "";
+
     StandInWindow(Path fake, Workstation workstation) {
         this.fake = fake;
         this.workstation = workstation;
@@ -59,6 +70,16 @@ final class StandInWindow implements WindowProgram {
     @Override
     public Duration limit() {
         return Duration.ofSeconds(1);
+    }
+
+    @Override
+    public Duration changeLimit() {
+        return Duration.ofSeconds(5);
+    }
+
+    @Override
+    public Optional<String> model() {
+        return model;
     }
 
     @Override
@@ -109,7 +130,10 @@ final class StandInWindow implements WindowProgram {
                     button("Claude Code · 1.0 · signed in");
                     button("Codex CLI · 1.0");
                 }
-                case "ready" -> button("Check and start");
+                case "ready" -> {
+                    add("text", typedModel.isEmpty() ? "Model" : "", typedModel, Set.of());
+                    button("Check and start");
+                }
                 case "check" -> {
                     add("panel", "Name\n" + (faults.contains(Fault.OTHER_NAME) ? "other" : name), "", Set.of());
                     button("Start it");
@@ -125,7 +149,7 @@ final class StandInWindow implements WindowProgram {
                     if (faults.contains(Fault.NOT_LISTED)) {
                         add("text", "Default\non this machine", "other", Set.of());
                     } else {
-                        add("text", "Default\non this machine", name, Set.of());
+                        tasks().forEach(task -> add("text", "Default\non this machine", task, Set.of()));
                     }
                 }
                 case "machines" -> {
@@ -136,13 +160,38 @@ final class StandInWindow implements WindowProgram {
                 }
                 case "needs" -> {
                     menu();
-                    if (Files.isDirectory(workstation.mirror(name))) {
-                        add("panel", name + ": 1 commit waits at the gate\nDefault", "", Set.of());
+                    final String waiting = waiting();
+                    if (!waiting.isEmpty()) {
+                        add("panel", name + ": " + waiting + " at the gate\nDefault", "", Set.of());
                     }
                 }
                 default -> throw new IllegalStateException(page);
             }
             return List.copyOf(shown);
+        }
+
+        private List<String> tasks() {
+            try (Stream<Path> tasks = Files.list(fake.resolve("tasks"))) {
+                return tasks.map(task -> task.getFileName().toString()).toList();
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
+
+        /** What the agent has pushed since the start. */
+        private String waiting() {
+            try {
+                final Process git = new ProcessBuilder("git", "-C", workstation.mirror(name).toString(), "rev-list",
+                        "--count", "--all", "--not", "main").redirectError(Redirect.INHERIT).start();
+                final String commits = new String(git.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+                return switch (commits) {
+                    case "0" -> "";
+                    case "1" -> "1 commit waits";
+                    default -> commits + " commits wait";
+                };
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
         }
 
         /** The menu names every page twice, and the title says which one is open. */
@@ -174,7 +223,7 @@ final class StandInWindow implements WindowProgram {
             if (!chosen.isEmpty()) {
                 add("text", "Its name", name, Set.of());
             }
-            if (!chosen.isEmpty() && !ssh) {
+            if (!chosen.isEmpty() && !ssh && !faults.contains(Fault.NO_SSH_NEEDED)) {
                 button("Use SSH for these repositories");
             } else {
                 button("Next: the task");
@@ -260,6 +309,8 @@ final class StandInWindow implements WindowProgram {
         public void type(String text) {
             if (focus.equals("Its name")) {
                 name = text;
+            } else if (focus.equals("Model")) {
+                typedModel = text;
             } else {
                 search = text;
             }

@@ -22,6 +22,13 @@ class AgentModelTest {
     }
 
     @Test
+    void namesAModelForTheWindowOnlyIfTheEnvironmentDoes() {
+        assertThat(AgentModel.named(Map.of("PORELO_JOURNEYS_MODEL", "some/model"))).as("the model to type")
+                .contains("some/model");
+        assertThat(AgentModel.named(Map.of())).as("the window's own choice stays").isEmpty();
+    }
+
+    @Test
     void refusesAProviderWithoutAModel() {
         assertThatThrownBy(() -> AgentModel.of(Map.of("PORELO_JOURNEYS_PROVIDER", "openrouter"))).as("a missing model")
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("PORELO_JOURNEYS_MODEL");

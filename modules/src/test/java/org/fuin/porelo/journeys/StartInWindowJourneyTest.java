@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Optional;
 import org.fuin.provewalk.core.Journey;
 import org.fuin.provewalk.core.JourneyReader;
 import org.fuin.provewalk.core.Phase;
@@ -58,6 +59,49 @@ class StartInWindowJourneyTest {
         assertThat(result.stop()).as("the change waits").isEmpty();
         assertThat(result.passed()).as("every sentence of the journey").hasSize(13);
         assertThat(window.started).as("starts").isEqualTo(1);
+    }
+
+    @Test
+    void goesOnBesideTasksOfOtherJourneys() throws Exception {
+        Files.createDirectories(fake.resolve("tasks/console"));
+
+        assertThat(run().stop()).as("the window lists both tasks").isEmpty();
+    }
+
+    @Test
+    void goesOnWithoutSshIfTheForgeNeedsNone() throws Exception {
+        window.faults.add(StandInWindow.Fault.NO_SSH_NEEDED);
+
+        assertThat(run().stop()).as("the change waits").isEmpty();
+    }
+
+    @Test
+    void typesTheModelThatTheEnvironmentNames() throws Exception {
+        window.model = Optional.of("a/model");
+
+        assertThat(run().stop()).as("the change waits").isEmpty();
+        assertThat(window.typedModel).as("otherwise another model would work, and cost").isEqualTo("a/model");
+    }
+
+    @Test
+    void waitsForAnAgentThatPushesOnlyAfterItsAnswer() throws Exception {
+        Files.createFile(fake.resolve("late-push"));
+
+        assertThat(run().stop()).as("the change comes while the person waits").isEmpty();
+    }
+
+    @Test
+    void seesAChangeOfTwoCommits() throws Exception {
+        Files.createFile(fake.resolve("two-commits"));
+
+        assertThat(run().stop()).as("the change waits").isEmpty();
+    }
+
+    @Test
+    void saysThatNoChangeIsWaitingIfTheAgentDoesNotPush() throws Exception {
+        Files.createFile(fake.resolve("no-push"));
+
+        WorkWithAgentJourneyTest.assertStop(run(), "see-waiting-change", Phase.ACTION, "the waiting commit of " + TASK);
     }
 
     @Test

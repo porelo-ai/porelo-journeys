@@ -2,7 +2,7 @@
 # Makes a fresh account on this machine that is ready for the journey "Install Porelo", with the built journeys in it:
 #   prepare-account.sh <account> [ide]
 # Runs as root on Ubuntu 26.04, on a machine that is thrown away afterwards. "ide" also brings IntelliJ IDEA with Porelo's
-# latest plugin. The program Claude Code itself is not installed: Porelo reads only its account file, whose key is an invented
+# latest plugin, and what Porelo's window and the forge for it need. The program Claude Code itself is not installed: Porelo reads only its account file, whose key is an invented
 # one. The agent works with the key that run-journeys.sh gets.
 set -euo pipefail
 account=$1
@@ -20,7 +20,7 @@ if id "$account" >/dev/null 2>&1; then echo "The account $account exists already
 
 bash "$fetch/porelo-packages.sh" mirrors ubuntu-26.04
 packages=(openjdk-25-jdk-headless git curl gpg acl)
-[ "$ide" != ide ] || packages+=(openjdk-25-jdk xvfb openbox xdotool ffmpeg unzip)
+[ "$ide" != ide ] || packages+=(openjdk-25-jdk xvfb openbox xdotool ffmpeg unzip gnome-keyring libglib2.0-bin skopeo openssl)
 # An index that could not be read is an error here; apt itself only warns.
 pinned_retry --attempt 300 "the package lists" apt-get update -qq -o APT::Update::Error-Mode=any
 NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${packages[@]}" >/dev/null

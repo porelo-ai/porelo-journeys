@@ -37,6 +37,8 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     static final String AGENT = "Claude Code";
 
+    static final String MODEL = "Model";
+
     static final String USE_SSH = "Use SSH for these repositories";
 
     static final String CHECKING = "Wait for the machine to say whether work can start.";
@@ -70,6 +72,9 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     /** Building the task image takes about two minutes. */
     private static final Duration BUILD_LIMIT = Duration.ofMinutes(15);
 
+    /** The window asked the forge for at most 9 s before it offered SSH. A forge that takes a token over https needs none. */
+    private static final Duration SSH_LIMIT = Duration.ofSeconds(20);
+
     /** How the window says which directory a chosen repository gets. */
     private static final Pattern DIRECTORY = Pattern.compile("→ (\\S+)/$");
 
@@ -78,6 +83,11 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     /** How the window says that an operation has failed. */
     private static final Pattern FAILED = Pattern.compile("\\(exit code \\d+\\)");
+
+    /** How the window says that an agent has handed in something. */
+    private static final Pattern WAITING = Pattern.compile("(1 commit waits|\\d+ commits wait) at the gate");
+
+    private static final long LOOK_AGAIN_MILLIS = 300;
 
     private final WindowProgram program;
 
@@ -147,13 +157,28 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         }
         // The window first asks every forge whether it can be reached without SSH.
         app.pause();
-        app.await(button(USE_SSH), Element.button(USE_SSH), limit);
+        // Nothing in the window says that it has asked and needs no SSH, so this ends only with the time.
+        final boolean sshOffered = appears(Element.button(USE_SSH), limit.compareTo(SSH_LIMIT) < 0 ? limit : SSH_LIMIT);
         app.watch();
         app.read();
-        app.click(button(USE_SSH), Element.button(USE_SSH), limit);
-        app.awaitGone(button(USE_SSH), Element.says(USE_SSH), limit);
+        if (sshOffered) {
+            app.click(button(USE_SSH), Element.button(USE_SSH), limit);
+            app.awaitGone(button(USE_SSH), Element.says(USE_SSH), limit);
+        }
         app.screenshot("repositories");
         app.read();
+    }
+
+    /** Whether the window shows at least one such element within the limit. */
+    private boolean appears(Predicate<Element> wanted, Duration within) throws Exception {
+        final long end = System.nanoTime() + within.toNanos();
+        while (app().elements().stream().noneMatch(wanted)) {
+            if (System.nanoTime() > end) {
+                return false;
+            }
+            Thread.sleep(LOOK_AGAIN_MILLIS);
+        }
+        return true;
     }
 
     @Override
@@ -183,6 +208,9 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.click(button(CHOOSE_AGENT), Element.button(CHOOSE_AGENT), limit);
         app.click("the agent " + AGENT, element -> element.role().equals(Element.BUTTON)
                 && element.label().startsWith(AGENT + " "), limit);
+        if (program.model().isPresent()) {
+            app.fill("the model", Element.field(MODEL), program.model().get(), limit);
+        }
         app.read();
         app.pause();
         app.awaitGone("the check before the start", Element.says(CHECKING), limit);
@@ -214,7 +242,9 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.comeBack();
         goTo(app, TASKS);
         app.click(button(LIST), Element.button(LIST), limit);
-        app.await("a task in the list", WindowTasks::isTask, limit);
+        if (!appears(WindowTasks::isTask, limit)) {
+            throw new AppFailedException("No task in the list. Screenshot: " + app.screenshot("stopped"));
+        }
         app.read();
         app.screenshot("tasks");
     }
@@ -246,7 +276,9 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     public void showWaiting(String task) throws Exception {
         final App app = app();
         goTo(app, NEEDS_YOU);
-        app.await("the waiting commit of " + task, waiting(task), limit);
+        app.pause();
+        app.await("the waiting commit of " + task, waiting(task), program.changeLimit());
+        app.watch();
         app.read();
         app.screenshot("needs-you");
     }
@@ -294,7 +326,8 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     }
 
     private static Predicate<Element> waiting(String task) {
-        return Element.says(task + ": 1 commit waits at the gate");
+        return element -> element.lines().stream().anyMatch(line -> line.startsWith(task + ": ")
+                && WAITING.matcher(line.substring(task.length() + 2)).matches());
     }
 
     private static Predicate<Element> chosen(String project) {

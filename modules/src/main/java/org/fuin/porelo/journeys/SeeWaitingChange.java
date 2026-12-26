@@ -24,9 +24,10 @@ final class SeeWaitingChange implements Module {
     @Override
     public Entry entry(Context context) {
         final String task = context.value("task");
-        return Entry.require("a commit waits at the gate", () -> waiting(context, task).isPresent());
+        return Entry.require("Porelo has the task", () -> context.reader(Porelo.class).task(task).isPresent());
     }
 
+    /** The agent may still be at work, so the person waits in front of the window. */
     @Override
     public void act(Context context) throws Exception {
         context.surface(WindowSurface.class).showWaiting(context.value("task"));

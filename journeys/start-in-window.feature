@@ -1,4 +1,3 @@
-# Disabled at night: it needs an SSH key and a token for GitHub
 Feature: Start a task with several repositories in the window of Porelo
 
   Scenario: The person starts in the window and goes on in the console
