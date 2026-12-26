@@ -34,7 +34,10 @@ hosts:
   - host: download.jetbrains.com
     kind: file
     mechanism: pinned_fetch
-    reason: The address and the digest of the IDE stand in ci/prepare-account.sh.
+    pins:
+      - file: ci/prepare-account.sh
+        url: idea
+        sha256: idea_sha256
   - host: fuinorg.jfrog.io
     kind: file
     mechanism: pinned_fetch
