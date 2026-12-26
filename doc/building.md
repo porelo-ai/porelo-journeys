@@ -29,6 +29,10 @@ The workflow [Journeys](../.github/workflows/journeys.yml) runs every night and 
 
 The first journey that stops ends the run. What the journeys have saved is kept with the run for 14 days.
 
+If a journey stops, the folder `stopped` of the kept results shows why: Porelo's tasks, what waits at the gate, and for each
+running task the agent's commands, their outputs, and its answers. Long outputs lose their beginning. What cannot be read
+or searched for secrets is left out, and the log says so.
+
 The page shows a journey as passed only if its records prove every step. If a green run lacks that proof, the run fails.
 What a command wrote is never on the page: it says at which step a journey failed, and the log and the records say why.
 

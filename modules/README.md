@@ -6,6 +6,7 @@ product could use belongs in Provewalk.
 - `PoreloProject` binds everything together.
 - `IdeReview` works with Porelo's plugin in IntelliJ. A person's approval is read from Git, never from the IDE.
 - `WindowTasks` works with Porelo's window. It finds the controls by their English text.
+- `TaskTranscript` picks an agent's commands, their outputs, and its answers out of a transcript, for a run that has stopped.
 - `RunPage` shows the journeys of a run every night on its page on GitHub. It never shows a text out of the records.
 - The tests replace `porelo`, `podman`, and `apt` with small scripts and the IDE and the window with stand-ins, so they prove the modules,
   not Porelo.
