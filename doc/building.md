@@ -39,7 +39,8 @@ What a command wrote is never on the page: it says at which step a journey faile
 
 - **Secret:** `OPEN_ROUTER_API_KEY`, the key of OpenRouter that serves the agent's model. The results are searched for it before
   they are kept.
-- **Model:** `z-ai/glm-5.3-flash`, named in `ci/run-journeys.sh`. Claude Code's own key in the account is an invented one.
+- **Model:** `z-ai/glm-5.3-flash`, named in `ci/run-journeys.sh`. Claude Code's own key in the account is an invented one,
+  which leaves the vault after *Install*, so that every later journey uses OpenRouter.
 - **Claude Code itself is not installed**, only its account file, because Porelo reads nothing else of it.
 
 ### The forge of the journey in Porelo's window
@@ -50,6 +51,3 @@ machine, copies `utils4j`, `units4j`, and `objects4j` to it, and puts its token 
 certificate are made on the machine and end with it, and the results are searched for both before they are kept.
 
 By hand, the journey works as well with GitHub and an SSH key. It uses SSH if the window offers it.
-
-The script also gives Claude Code's own provider the address of OpenRouter, because the window cannot start an agent with another
-provider yet.

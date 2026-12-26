@@ -8,7 +8,7 @@ forge_image=$(grep -v "^#" "$(dirname "${BASH_SOURCE[0]}")/local-forge.image")
 forge_url=https://localhost:3443
 
 start_forge() {
-	local fetch repository branch definition
+	local fetch repository branch
 	fetch=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.github/actions/porelo-fetch
 	# shellcheck source=../.github/actions/porelo-fetch/porelo-image.sh
 	. "$fetch/porelo-image.sh"
@@ -62,16 +62,6 @@ start_forge() {
 	done
 	as_account "porelo credentials declare --id=journeys-forge --instance=forgejo@$forge_url/ --kind=token --holder=PERSON \
 		--account=alex" <"$forge/token"
-
-	# A way around a fault of Porelo: its window starts an agent only with the agent's own provider, also when the person has
-	# signed in to another one alone. So the account's own file gives that provider the address of OpenRouter. It goes, with
-	# the second copy of the key, once the window takes the provider that the person has.
-	definition=$(sed -e 's/^name: .*/name: anthropic/' -e 's/^label: .*/label: OpenRouter for Claude Code/' \
-		-e 's/OPENROUTER_API_KEY/ANTHROPIC_API_KEY/' /usr/share/porelo/providers/openrouter.yaml)
-	[ "$(grep -cE '^name: anthropic$|^label: OpenRouter for|ANTHROPIC_API_KEY' <<<"$definition")" -ge 3 ] ||
-		{ echo "Porelo's file for OpenRouter has another form now" >&2; return 1; }
-	as_account 'mkdir -p ~/.local/share/porelo/providers; cat >~/.local/share/porelo/providers/anthropic.yaml' <<<"$definition"
-	as_account "porelo vault put anthropic --type api-key" <<<"$key"
 }
 
 # What must not be in the results: the token, the password, and the certificate's key without its first and last line.

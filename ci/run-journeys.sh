@@ -122,7 +122,12 @@ for journey in "$@"; do
 	as_account "cd ~/journeys-run && timeout --kill-after=30 900 ./provewalk run 'journeys/$journey.feature'" </dev/null
 	if [ "$journey" = install ]; then
 		as_account "porelo vault put $provider --type api-key" <<<"$key"
-		# The invented key has served its purpose. Beside it, Porelo asks at every start whether to refresh the real one.
+		# The invented key has served its purpose. In the vault it would be used before the real one, and in the account's
+		# file Porelo would ask at every start whether to refresh it.
+		removed=$(as_account "porelo vault remove anthropic" </dev/null)
+		echo "$removed"
+		# Porelo does not call it an error if there was nothing to remove.
+		grep -q '^removed ' <<<"$removed" || { echo "The vault did not hold the invented key as anthropic" >&2; exit 1; }
 		rm "$home/.claude.json"
 	fi
 done
