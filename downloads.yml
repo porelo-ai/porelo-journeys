@@ -34,10 +34,8 @@ hosts:
   - host: download.jetbrains.com
     kind: file
     mechanism: pinned_fetch
-    pins:
-      - file: ci/prepare-account.sh
-        url: idea
-        sha256: idea_sha256
+    reason: The pin of IntelliJ IDEA in ci/prepare-account.sh gets no second copy. Ours would be open to anybody, and whether
+      JetBrains allows that is not settled.
   - host: fuinorg.jfrog.io
     kind: file
     mechanism: pinned_fetch
