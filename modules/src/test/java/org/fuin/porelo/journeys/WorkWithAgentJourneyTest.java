@@ -10,6 +10,7 @@ import java.lang.ProcessBuilder.Redirect;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -114,7 +115,15 @@ class WorkWithAgentJourneyTest {
     void saysThatNoChangeIsWaitingIfTheAgentDoesNotPush() throws Exception {
         given("no-push");
 
-        assertStop(run(), "change-waits-at-gate", Phase.OUTCOME, "a commit waits at the gate: does not hold");
+        assertStop(run(Duration.ofSeconds(1)), "change-waits-at-gate", Phase.OUTCOME,
+                "a commit waits at the gate: does not hold (waited ");
+    }
+
+    @Test
+    void waitsForAnAgentThatPushesOnlyAfterItsAnswer() throws Exception {
+        given("late-push");
+
+        assertThat(run().stop()).as("the change comes while the person waits").isEmpty();
     }
 
     @Test
@@ -258,7 +267,7 @@ class WorkWithAgentJourneyTest {
     @Test
     void resumesWithoutStartingTheTaskAgain() throws Exception {
         given("no-push");
-        final RunResult stopped = run();
+        final RunResult stopped = run(Duration.ofSeconds(1));
 
         Files.delete(fake.resolve("no-push"));
         final PoreloProject project = new PoreloProject(workstation, example, Installer.APT);
@@ -323,7 +332,11 @@ class WorkWithAgentJourneyTest {
     }
 
     private RunResult run() throws Exception {
-        final PoreloProject project = new PoreloProject(workstation, example, Installer.APT);
+        return run(Duration.ofSeconds(30));
+    }
+
+    private RunResult run(Duration gateLimit) throws Exception {
+        final PoreloProject project = new PoreloProject(workstation, example, Installer.APT, gateLimit);
         final Journey journey = new JourneyReader(project.modules(), project.bindings()).read(journey());
         return runner(project).run(journey).get(0);
     }

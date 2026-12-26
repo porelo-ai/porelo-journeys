@@ -42,8 +42,13 @@ work() {
     if [ -e "$FAKE/too-much" ]; then echo "<!-- more -->" >> "$FAKE/tasks/$1/workspace/pom.xml"; fi
     git -C "$FAKE/tasks/$1/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
         commit --quiet --all --message "Work of $1"
+    # An agent that ends its answer while its tests still run in the background, and goes on by itself afterwards.
+    # It does not live in the terminal, so it outlives the console.
+    if [ -e "$FAKE/late-push" ]; then
+        (trap '' HUP; sleep 2; git -C "$FAKE/tasks/$1/workspace" push --quiet porelo "HEAD:refs/porelo/incoming/$1") \
+            >/dev/null 2>&1 &
     # An agent that never hands in its work.
-    if [ ! -e "$FAKE/no-push" ]; then
+    elif [ ! -e "$FAKE/no-push" ]; then
         git -C "$FAKE/tasks/$1/workspace" push --quiet porelo "HEAD:refs/porelo/incoming/$1"
     fi
     # An agent that leaves something in the person's checkout.

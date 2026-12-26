@@ -42,6 +42,9 @@ public final class PoreloProject implements Project {
     /** What the window's session leaves. */
     static final String WINDOW = "window";
 
+    /** An agent can end its answer while its tests still run in the background. Then it commits and pushes by itself. */
+    private static final Duration GATE_LIMIT = Duration.ofMinutes(5);
+
     private final Workstation workstation;
 
     private final Example example;
@@ -52,16 +55,29 @@ public final class PoreloProject implements Project {
 
     private final WindowProgram window;
 
+    private final Duration gateLimit;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
         this(Workstation.current(), Example.UTILS4J, Installer.APT);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer) {
-        this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation));
+        this(workstation, example, installer, GATE_LIMIT);
+    }
+
+    /** Uses the programs of the workstation, and waits as long as given for what an agent pushes. */
+    PoreloProject(Workstation workstation, Example example, Installer installer, Duration gateLimit) {
+        this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation), gateLimit);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window) {
+        this(workstation, example, installer, ide, window, GATE_LIMIT);
+    }
+
+    private PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide,
+            WindowProgram window, Duration gateLimit) {
+        this.gateLimit = gateLimit;
         this.ide = ide;
         this.window = window;
         this.workstation = workstation;
@@ -87,7 +103,7 @@ public final class PoreloProject implements Project {
                 new LeaveConsole(),
                 new StartUnattended(workstation, example),
                 new FollowLog(),
-                new ChangeWaitsAtGate(workstation, example),
+                new ChangeWaitsAtGate(workstation, example, gateLimit),
                 new LookAtSetup(workstation, example),
                 new OpenProject(workstation, ide),
                 new OpenReview(workstation, example),

@@ -1,6 +1,7 @@
 package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -21,9 +22,13 @@ final class ChangeWaitsAtGate implements Module {
 
     private final Example example;
 
-    ChangeWaitsAtGate(Workstation workstation, Example example) {
+    /** How long the agent may still work after its answer. */
+    private final Duration limit;
+
+    ChangeWaitsAtGate(Workstation workstation, Example example, Duration limit) {
         this.workstation = workstation;
         this.example = example;
+        this.limit = limit;
     }
 
     @Override
@@ -70,6 +75,7 @@ final class ChangeWaitsAtGate implements Module {
         final Git git = context.reader(Git.class);
         final Gate gate = context.reader(Gate.class);
         return Outcome.temporary("a commit waits at the gate", () -> gate.waiting(repository, task).isPresent())
+                .within(limit)
                 .and(Outcome.temporary("the waiting commit builds on the initial one",
                         () -> git.descends(mirror, initial, gate.waiting(repository, task).orElseThrow())))
                 // How the agent solves the request is its own choice, but the class and its test are part of it.
