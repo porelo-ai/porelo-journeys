@@ -86,7 +86,7 @@ class ReviewInIntelliJJourneyTest {
         assertThat(pictures()).as("pictures for the report").anyMatch(name -> name.endsWith("review-of-console.png"))
                 .anyMatch(name -> name.endsWith("branch-porelo-console.png"));
         assertThat(Files.readString(result.files().timeline())).as("where the person clicked")
-                .contains("\"control\":\"porelo.approve.ok\"", "\"bounds\":[0,0,100,100]")
+                .contains("\"control\":\"porelo.approveNoBranch.ok\"", "\"bounds\":[0,0,100,100]")
                 .containsSubsequence("Porelo.ShowWaiting", "HideAllWindows", "porelo.review.files", "Vcs.Show.Log",
                         "MaximizeToolWindow", "BranchesTreeComponent");
     }
@@ -122,7 +122,17 @@ class ReviewInIntelliJJourneyTest {
         ide.faults.add(StandInIde.Fault.OTHER_BRANCH);
 
         WorkWithAgentJourneyTest.assertStop(run(), "approve-change", Phase.ACTION,
-                "Expected the suggested branch porelo/console but was other");
+                "Expected a question about " + workstation.checkout("tool") + " as porelo/console but it was \"Bring Work");
+
+        assertNotApproved();
+    }
+
+    @Test
+    void doesNotConfirmAnotherCheckout() throws Exception {
+        ide.faults.add(StandInIde.Fault.OTHER_CHECKOUT);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "approve-change", Phase.ACTION,
+                "Expected a question about " + workstation.checkout("tool") + " as porelo/console but it was \"Bring Work");
 
         assertNotApproved();
     }

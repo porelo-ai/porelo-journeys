@@ -29,8 +29,10 @@ final class StandInIde implements IdeProgram {
         QUESTION,
         /** The list of files is not complete. */
         FILE_MISSING,
-        /** The dialog suggests a branch of its own. */
+        /** The dialog names a branch that nobody expects. */
         OTHER_BRANCH,
+        /** The dialog names a checkout that lies beside the person's own. */
+        OTHER_CHECKOUT,
         /** The approval has no effect. */
         APPROVAL_LOST,
         /** The approval works, but the run ends before anybody can see it. */
@@ -119,8 +121,7 @@ final class StandInIde implements IdeProgram {
             if (question && faults.contains(Fault.QUESTION)) {
                 return List.of(new Dialog("Unread files", Set.of("porelo.approveUnread.yes"), List.of("Approve anyway?")));
             }
-            return question ? List.of(new Dialog("Approve", Set.of(IdeReview.QUESTION, IdeReview.BRANCH, IdeReview.OK),
-                    List.of())) : List.of();
+            return question ? List.of(new Dialog("Approve", Set.of(IdeReview.QUESTION, IdeReview.OK), List.of())) : List.of();
         }
 
         @Override
@@ -133,8 +134,7 @@ final class StandInIde implements IdeProgram {
                 case IdeReview.FILES -> shown(review, name, "");
                 case IdeReview.DIFFERENCE -> shown(review, name, difference ? "first // changed by " + TASK : "Nothing to show");
                 case IdeReview.APPROVE -> shown(review, name, "Approve");
-                case IdeReview.QUESTION -> shown(question, name, "Approve " + incoming() + "?");
-                case IdeReview.BRANCH -> shown(question, name, faults.contains(Fault.OTHER_BRANCH) ? "other" : BRANCH);
+                case IdeReview.QUESTION -> shown(question, name, question());
                 case IdeReview.OK -> shown(question, name, "OK");
                 case IdeReview.BRANCHES -> shown(log, name, "");
                 case IdeReview.COMMITS -> shown(log, name, branches.contains(BRANCH) ? BRANCH : "main");
@@ -142,6 +142,18 @@ final class StandInIde implements IdeProgram {
                         : git.branch(checkout, BRANCH).orElseThrow().substring(0, 8) + " Agent");
                 default -> List.of();
             });
+        }
+
+        /** For work that goes into a checkout, the dialog has no field for a branch. It names the branch in its question. */
+        private String question() throws Exception {
+            final boolean elsewhere = faults.contains(Fault.OTHER_CHECKOUT) || faults.contains(Fault.OTHER_BRANCH);
+            // The agent writes the title of the commit, so it may name the right place while the work goes to another one.
+            final String title = "Work of " + TASK + (elsewhere ? " into the checkout " + checkout + " as " + BRANCH + "?" : "");
+            // The dialog is narrow and wraps a longer line. The IDE's text comes with "||" where a new line begins.
+            return "Bring " + title + " || (commit " + incoming() + ") || from default / tool on This computer || into the checkout "
+                    + checkout + (faults.contains(Fault.OTHER_CHECKOUT) ? ".other" : "")
+                    + " as  || " + BRANCH + (faults.contains(Fault.OTHER_BRANCH) ? ".other" : "")
+                    + "? || Nothing is pushed; you push it from there.";
         }
 
         private List<Control> shown(boolean visible, String name, String text) {

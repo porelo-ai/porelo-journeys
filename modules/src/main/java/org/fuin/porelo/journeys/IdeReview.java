@@ -44,11 +44,9 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
 
     static final String APPROVE = "porelo.review.approve";
 
-    static final String QUESTION = "porelo.approve.question";
+    static final String QUESTION = "porelo.approveNoBranch.question";
 
-    static final String BRANCH = "porelo.approve.branch";
-
-    static final String OK = "porelo.approve.ok";
+    static final String OK = "porelo.approveNoBranch.ok";
 
     static final String BRANCHES = "BranchesTreeComponent";
 
@@ -67,6 +65,8 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
 
     /** What follows the name of a directory in the list of files. */
     private static final Pattern FILE_COUNT = Pattern.compile("[\\s\\u2009]+\\d+ files?$");
+
+    private static final Pattern LINE_BREAK = Pattern.compile("\\s|\\|\\|");
 
     private static final Pattern HASH = Pattern.compile("[0-9a-f]{7,40}");
 
@@ -145,11 +145,11 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
         ide.await(HEADER, LIMIT, "names commit " + review.commit(),
                 header -> header.text().contains(shortCommit(review)));
         ide.click(APPROVE, LIMIT);
-        ide.await(QUESTION, LIMIT, "asks about commit " + review.commit(),
-                question -> question.text().contains(review.commit()));
-        final String branch = ide.await(BRANCH, LIMIT).text();
-        if (!branch.equals(Review.branch(review.task()))) {
-            throw new IdeFailedException("Expected the suggested branch " + Review.branch(review.task()) + " but was " + branch);
+        final String question = ide.await(QUESTION, LIMIT, "asks about commit " + review.commit(),
+                shown -> afterLast(shown.text(), "(commit ").startsWith(review.commit() + ")")).text();
+        final String target = review.checkout() + " as " + Review.branch(review.task());
+        if (!afterLast(unwrapped(question), unwrapped("into the checkout ")).startsWith(unwrapped(target + "?"))) {
+            throw new IdeFailedException("Expected a question about " + target + " but it was \"" + question + "\"");
         }
         ide.screenshot("approval-of-" + review.task());
         ide.read();
@@ -217,6 +217,17 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
             openProject(checkout);
         }
         return ide();
+    }
+
+    /** A text without its spaces and line breaks. The dialog wraps a long line, and the IDE's text has "||" there. */
+    private static String unwrapped(String text) {
+        return LINE_BREAK.matcher(text).replaceAll("");
+    }
+
+    /** What follows the last such words. The title of the commit stands before them, and the agent chooses it. */
+    private static String afterLast(String question, String words) {
+        final int start = question.lastIndexOf(words);
+        return start < 0 ? "" : question.substring(start + words.length());
     }
 
     private static String shortCommit(Review review) {
