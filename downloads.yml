@@ -14,7 +14,7 @@ hosts:
   - host: central.sonatype.com
     kind: registry
     mechanism: none
-    reason: The snapshots of Provewalk are published there; there is no second source.
+    reason: The snapshots of Provewalk and of Porelo's build tools are published there; there is no second source.
   - host: packages.jetbrains.team
     kind: registry
     mechanism: none
@@ -34,8 +34,7 @@ hosts:
   - host: download.jetbrains.com
     kind: file
     mechanism: pinned_fetch
-    reason: The pin of IntelliJ IDEA in ci/prepare-account.sh gets no second copy. Ours would be open to anybody, and whether
-      JetBrains allows that is not settled.
+    reason: The one pin, in ci/prepare-account.sh, has no second copy; its entry under exempt says why.
   - host: fuinorg.jfrog.io
     kind: file
     mechanism: pinned_fetch
@@ -44,3 +43,7 @@ hosts:
     kind: package
     mechanism: none
     reason: The journey itself adds this source and installs the newest packages of Porelo, as a person does it.
+exempt:
+  - file: ci/prepare-account.sh
+    reason: Its pin of IntelliJ IDEA gets no second copy. Ours would be open to anybody, and whether JetBrains allows that
+      is not settled.

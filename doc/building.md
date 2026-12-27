@@ -21,11 +21,13 @@ journey.
 The workflow [Journeys](../.github/workflows/journeys.yml) runs every night and can be started by hand. On a fresh Ubuntu
 26.04 machine of GitHub, it
 
-1. builds the modules and runs their tests,
-2. makes a new account with [`ci/prepare-account.sh`](../ci/prepare-account.sh),
-3. runs *Install*, *Work with an agent*, *Review in IntelliJ*, and *One task, several repositories* with
+1. checks with `check-fetches` of Porelo's build tools that `downloads.yml` is valid and no workflow downloads past the
+   shared scripts,
+2. builds the modules and runs their tests,
+3. makes a new account with [`ci/prepare-account.sh`](../ci/prepare-account.sh),
+4. runs *Install*, *Work with an agent*, *Review in IntelliJ*, and *One task, several repositories* with
    [`ci/run-journeys.sh`](../ci/run-journeys.sh), with the newest published packages of Porelo and a real agent,
-4. shows the journeys on the page of the run with [`ci/show-journeys.sh`](../ci/show-journeys.sh), also after a failure.
+5. shows the journeys on the page of the run with [`ci/show-journeys.sh`](../ci/show-journeys.sh), also after a failure.
 
 The first journey that stops ends the run. What the journeys have saved is kept with the run for 14 days.
 

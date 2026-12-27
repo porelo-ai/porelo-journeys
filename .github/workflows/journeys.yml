@@ -27,6 +27,12 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: No workflow downloads past the shared scripts, and downloads.yml is valid
+              run: |
+                  export JAVA_HOME="${JAVA_HOME_25_X64:?this machine has no Java 25}"
+                  ./mvnw -B -q -s settings.xml -f ci/pom.xml dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/tools-cp.txt"
+                  "$JAVA_HOME/bin/java" -cp "$(cat "$RUNNER_TEMP/tools-cp.txt")" org.fuin.porelo.release.Main check-fetches .
+
             - name: Build the modules and run their tests
               run: |
                   # The machine brings this JDK, so none is downloaded.
