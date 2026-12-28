@@ -123,7 +123,7 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
         final List<Row> rows = ide().rows(FILES);
         final Set<String> files = new TreeSet<>();
         for (final Row row : rows) {
-            if (!FILE_COUNT.matcher(row.text()).find()) {
+            if (rows.stream().noneMatch(other -> isBelow(other, row))) {
                 files.add(path(row));
             }
         }
@@ -245,6 +245,12 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
     private static String path(Row row) {
         final String path = String.join("/", row.path().stream().map(part -> FILE_COUNT.matcher(part).replaceAll("")).toList());
         return path.replaceFirst("^/[^/]+/", "");
+    }
+
+    /** Only a directory has rows below it. The number of files after its name is missing if it lies beyond the edge. */
+    private static boolean isBelow(Row row, Row directory) {
+        final int depth = directory.path().size();
+        return row.path().size() > depth && row.path().subList(0, depth).equals(directory.path());
     }
 
     /** The name of a branch of the checkout, or empty for a row that is something else. */

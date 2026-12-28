@@ -29,6 +29,8 @@ final class StandInIde implements IdeProgram {
         QUESTION,
         /** The list of files is not complete. */
         FILE_MISSING,
+        /** The window is so small that the number of files after a directory lies beyond its edge. The IDE leaves it out. */
+        SMALL_WINDOW,
         /** The dialog names a branch that nobody expects. */
         OTHER_BRANCH,
         /** The dialog names a checkout that lies beside the person's own. */
@@ -189,7 +191,9 @@ final class StandInIde implements IdeProgram {
             if (!faults.contains(Fault.FILE_MISSING)) {
                 files.add(List.of(root, "src/test/java/com/example\u20091 file", "ToolTest.java"));
             }
-            return files;
+            return faults.contains(Fault.SMALL_WINDOW)
+                    ? files.stream().map(path -> path.stream().map(part -> part.replaceAll("\u2009.*", "")).toList()).toList()
+                    : files;
         }
 
         @Override

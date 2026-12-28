@@ -146,6 +146,13 @@ class ReviewInIntelliJJourneyTest {
     }
 
     @Test
+    void tellsDirectoriesFromFilesInASmallWindow() throws Exception {
+        ide.faults.add(StandInIde.Fault.SMALL_WINDOW);
+
+        assertThat(run().stop()).as("the change was approved").isEmpty();
+    }
+
+    @Test
     void noticesThatTheIdeShowsAnotherCommit() throws Exception {
         ide.faults.add(StandInIde.Fault.OTHER_COMMIT);
 
