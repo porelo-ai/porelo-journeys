@@ -26,8 +26,8 @@ final class CreateServerVault implements Module {
 
     @Override
     public Entry entry(Context context) {
-        return Entry.require("the window can create the vault",
-                () -> context.surface(WindowSurface.class).machineSetup().shows(MachineSetup.VAULT));
+        return Entry.require("the window asks for the passphrase of a vault",
+                () -> context.surface(WindowSurface.class).machineSetup().asksForPassphrase());
     }
 
     @Override
@@ -35,18 +35,19 @@ final class CreateServerVault implements Module {
         final MachineSetup setup = context.surface(WindowSurface.class).machineSetup();
         final Server server = context.reader(Server.class);
         final String passphrase = passphrase();
-        setup.openVaultTerminal();
         // Typed too early, the terminal would show it.
         awaitQuestion(server);
         setup.enterPassphrase(passphrase);
         awaitQuestion(server);
         setup.enterPassphrase(passphrase);
-        setup.awaitVault();
+        setup.awaitReady();
     }
 
     @Override
     public Outcome outcome(Context context) {
-        return Outcome.lasting("the vault on the server is open", () -> context.reader(Server.class).vaultIsOpen());
+        return Outcome.temporary("the vault on the server is open", () -> context.reader(Server.class).vaultIsOpen())
+                .and(Outcome.temporary("the window calls the server ready",
+                        () -> context.surface(WindowSurface.class).machineSetup().isReady()));
     }
 
     /** The question came after 2 s. */

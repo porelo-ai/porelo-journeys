@@ -29,7 +29,16 @@ final class InstallOnServer implements Module {
     @Override
     public Outcome outcome(Context context) {
         final Set<String> packages = new TreeSet<>(Set.of("porelo", context.value("agent"), context.value("homeserver")));
-        return Outcome.temporary(Condition.equal("packages on the server", packages,
-                () -> context.reader(Server.class).installed(packages)));
+        final Server server = context.reader(Server.class);
+        return Outcome.temporary(Condition.equal("packages on the server", packages, () -> server.installed(packages)))
+                .and(Outcome.temporary(Condition.equal("user for the work", Server.WORKER, server::worker)))
+                // The setup itself closes everything but SSH, and there only a key opens.
+                .and(Outcome.lasting(Condition.equal("answer to root without a key", Server.ONLY_KEYS,
+                        () -> server.answerWithoutKey(Server.ROOT))))
+                .and(Outcome.temporary(Condition.equal("answer to the user for the work without a key", Server.ONLY_KEYS,
+                        () -> server.answerWithoutKey(Server.WORKER))))
+                .and(Outcome.lasting(Condition.equal("ways past the firewall", List.of(), server::openings)))
+                .and(Outcome.temporary("the window asks for the passphrase of a vault",
+                        () -> context.surface(WindowSurface.class).machineSetup().asksForPassphrase()));
     }
 }

@@ -11,16 +11,19 @@ echo "$user" >> "$FAKE/logins"
 if [ "$address" != "$(cat "$SERVER/address")" ] || [ -e "$SERVER/off" ]; then
     echo "ssh: connect to host $address port 22: No route to host" >&2; exit 255
 fi
-if [ "$user" = root ] && [ -e "$SERVER/root-closed" ]; then
-    # One that still takes passwords says so.
-    if [ -e "$SERVER/passwords" ]; then ways="publickey,password"; else ways=publickey; fi
-    echo "$user@$address: Permission denied ($ways)." >&2; exit 255
-fi
+case "$*" in *"-p 47281 "*)
+    # Somebody listens there for the test, and only the firewall can keep others away.
+    if [ -e "$SERVER/closed" ] && [ ! -e "$SERVER/leaky" ]; then echo "ssh: connect to host $address port 47281: Connection timed out" >&2
+    else echo "Connection timed out during banner exchange" >&2; fi
+    exit 255 ;;
+esac
 case "$*" in *PreferredAuthentications=none*)
-    if [ -e "$SERVER/worker-passwords" ]; then ways="publickey,password"; else ways=publickey; fi
+    # One that still takes passwords says so, and so does every server before its setup.
+    if [ ! -e "$SERVER/setup-was-here" ] || [ -e "$SERVER/passwords" ] ||
+        { [ "$user" = agents ] && [ -e "$SERVER/worker-passwords" ]; }; then ways="publickey,password"; else ways=publickey; fi
     echo "$user@$address: Permission denied ($ways)." >&2; exit 255 ;;
 esac
-if [ "$user" = agent ] && [ ! -e "$SERVER/agent" ]; then
+if [ "$user" = agents ] && [ ! -e "$SERVER/agents" ]; then
     echo "$user@$address: Permission denied (publickey)." >&2; exit 255
 fi
 
@@ -28,9 +31,18 @@ case "$command" in *dpkg-query*) [ ! -e "$SERVER/packages-unreadable" ] || exit 
 case "$command" in
     true) ;;
     *os-release*) cat "$SERVER/system" ;;
-    *Status-Status*) [ ! -e "$SERVER/packages" ] || sed 's/$/ installed/' "$SERVER/packages" ;;
-    *dpkg-query*) [ ! -e "$SERVER/packages" ] || cat "$SERVER/packages"; [ ! -e "$SERVER/agent" ] || echo agent ;;
-    *ssh-keygen*) echo "256 $(cat "$SERVER/key") root@server (ED25519)" ;;
+    *getent*) grep '^porelo' "$SERVER/packages" || true; [ ! -e "$SERVER/agents" ] || echo agents
+        case "$command" in *"/home/agents"*) [ ! -e "$SERVER/home" ] || echo /home/agents ;; esac
+        # The closed firewall stays in the record, and nobody but the entry of a new server minds.
+        case "$command" in *added.jsonl*) [ ! -e "$SERVER/recorded" ] || echo "recorded: account" ;; esac
+        case "$command" in *"-e /var/lib/porelo "*) [ ! -e "$SERVER/record" ] || echo /var/lib/porelo ;; esac ;;
+    *47281*) ;;
+    *dpkg-query*) cat "$SERVER/packages" ;;
+    *"nft list"*)
+        if [ -e "$SERVER/ipv4-only" ]; then family=ip; else family=inet; fi
+        if [ -e "$SERVER/closed" ]; then
+            printf 'table %s porelo_firewall {\n\tchain input {\n\t\ttype filter hook input priority filter; policy drop;\n' $family
+        else printf 'table ip nat {\n'; fi ;;
     *authorized_keys*) cat "$SERVER/authorized_keys" ;;
     "id -un") echo "$user" ;;
     *"vault init"*)

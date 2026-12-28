@@ -15,7 +15,7 @@ final class ServerIsReady implements Module {
     @Override
     public Entry entry(Context context) {
         return Entry.require("the window can end the setup",
-                () -> context.surface(WindowSurface.class).machineSetup().shows(MachineSetup.LOCK));
+                () -> context.surface(WindowSurface.class).machineSetup().isReady());
     }
 
     @Override
@@ -27,7 +27,7 @@ final class ServerIsReady implements Module {
     public Outcome outcome(Context context) {
         return Outcome.temporary("the window lists the machine",
                         () -> context.surface(WindowSurface.class).machineSetup().machines().contains(context.value("machine")))
-                .and(Outcome.lasting(Condition.equal("missing on the server", List.of(),
+                .and(Outcome.temporary(Condition.equal("missing on the server", List.of(),
                         () -> context.reader(Server.class).missing())));
     }
 }

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -26,25 +27,54 @@ final class StandInSetupWindow implements WindowProgram {
         OTHER_KEY,
         /** What should only be shown is done. */
         SHOWING_INSTALLS,
+        /** The window leaves out what the person has chosen. */
+        OTHER_CHOICE,
         /** The commands on the server end with an error. */
         INSTALL_FAILS,
         /** One of the chosen packages is left out. */
         ONE_PACKAGE_LESS,
-        /** The window goes on without having set up the connection. */
-        NOT_CONNECTED,
         /** The terminal asks, but still shows what is typed. */
         TERMINAL_ECHOES,
         /** The terminal never asks for a passphrase. */
         NO_QUESTION,
-        /** The window says that root is locked out, but the server still takes passwords. */
+        /** The setup is done, but the server still takes passwords. */
         PASSWORDS_STAY,
-        /** Root is locked out, but the user for the work can still come with a password. */
+        /** Root needs a key, but the user for the work can still come with a password. */
         WORKER_PASSWORD_STAYS,
+        /** The setup is done, but the firewall lets in everything. */
+        FIREWALL_OPEN,
+        /** The firewall would drop everything, but one rule lets everything in. */
+        FIREWALL_LEAKS,
+        /** The firewall only knows IPv4. */
+        FIREWALL_IPV4_ONLY,
+        /** The window opens the list of commands, but nothing stands there. */
+        NO_COMMAND,
         /** The window says that nothing is missing, but the server says otherwise. */
-        INCOMPLETE
+        INCOMPLETE,
+        /** Something on the server stands in the way of taking Porelo off. */
+        TAKING_OFF_FAILS,
+        /** The window says that Porelo is off, but its user is still there. */
+        USER_STAYS,
+        /** The user is gone, but not what it had. */
+        HOME_STAYS,
+        /** The server still has it in its list of what the setup has added. */
+        RECORD_STAYS,
+        /** Porelo is gone, and with it the closed firewall. */
+        FIREWALL_OPENS_AGAIN,
+        /** A package that came with Porelo is still there. */
+        PACKAGE_STAYS,
+        /** A package that was there before is gone as well. */
+        PACKAGE_LOST,
+        /** The machine is still in the window. */
+        ROW_STAYS
     }
 
     private static final int HEIGHT = 10;
+
+    private static final String WHERE = "Where";
+
+    private static final List<String> PAGES = List.of(WHERE, MachineSetup.MACHINE, MachineSetup.USE, MachineSetup.PARTS,
+            MachineSetup.REVIEW, MachineSetup.INSTALL);
 
     private final Path server;
 
@@ -90,24 +120,30 @@ final class StandInSetupWindow implements WindowProgram {
     /** Every element has a row of its own. */
     private final class Page implements AppUi {
 
+        private boolean atTheEnd;
+
         private String page = "work";
 
-        private String name = "";
+        private String name = WindowMachineSetup.PROPOSED_NAME;
 
         private String address = "";
 
+        private String login = "";
+
         private String focus = "";
 
-        private boolean administrator;
+        private boolean compared;
 
-        private boolean isNew;
+        private boolean moreParts;
 
         private boolean added;
 
-        /** Whether the step of the current page is done. */
-        private boolean done;
+        private boolean showsCommand;
 
-        private final Set<String> chosen = new HashSet<>();
+        /** What the dialog says at last. */
+        private String end = "";
+
+        private final Set<String> chosen = new HashSet<>(Set.of("Message filter"));
 
         private Point pointer = new Point();
 
@@ -123,8 +159,9 @@ final class StandInSetupWindow implements WindowProgram {
                     button(WindowTasks.NEW_WORK);
                 }
                 case "machines" -> {
-                    button(WindowTasks.ANOTHER_MACHINE);
                     menu();
+                    // The one of the title bar, which stands above the page.
+                    button(WindowTasks.ANOTHER_MACHINE);
                     add("header", WindowTasks.MACHINES, "", Set.of());
                     add("panel", WindowTasks.MACHINES, "", Set.of());
                     button(WindowTasks.ANOTHER_MACHINE);
@@ -133,13 +170,14 @@ final class StandInSetupWindow implements WindowProgram {
                 case "health", "machine" -> {
                     menu();
                     button(WindowTasks.MACHINES);
-                    add("panel", "Connected to " + name + ", Porelo 1.0", "", Set.of());
                     if (page.equals("machine")) {
                         add("panel", WindowMachineSetup.READY, "", Set.of());
+                        button("Check again");
+                        button(WindowMachineSetup.TAKE_OFF);
                     }
                 }
-                case "choice" -> button(WindowMachineSetup.NEW_MACHINE);
-                default -> dialog();
+                case "taking off" -> takingOff();
+                default -> wizard();
             }
             return List.copyOf(shown);
         }
@@ -154,66 +192,76 @@ final class StandInSetupWindow implements WindowProgram {
             }
         }
 
-        private void dialog() {
+        private void takingOff() {
             add("panel", "Alert", "", Set.of());
-            if (!page.equals("form")) {
-                add("panel", page, "", Set.of());
-            }
-            switch (page) {
-                case "form" -> form();
-                case MachineSetup.IDENTITY -> action(WindowMachineSetup.IDENTIFY, true);
-                case MachineSetup.ADDRESS -> {
-                    add("text", address.isEmpty() ? WindowMachineSetup.SERVER : "", address, Set.of());
-                    action(WindowMachineSetup.LOG_IN, !address.isEmpty());
-                }
-                case MachineSetup.PREPARE -> prepare();
-                case MachineSetup.CONNECT -> action(WindowMachineSetup.REACH, !done);
-                case MachineSetup.VAULT -> action(WindowMachineSetup.OPEN_TERMINAL, true);
-                case MachineSetup.LOCK -> action(WindowMachineSetup.TURN_OFF, true);
-                default -> { }
-            }
-            switch (page) {
-                case "trust" -> {
-                    add("text", "", faults.contains(Fault.OTHER_KEY) ? "ED25519 SHA256:other" : "ED25519 " + read("key"), Set.of());
-                    button(WindowMachineSetup.TRUST);
-                }
-                case MachineSetup.LOCK -> button(WindowMachineSetup.WATCH);
-                default -> action(WindowMachineSetup.NEXT, done);
-            }
-            if (done && page.equals(MachineSetup.ADDRESS)) {
-                add("text", "", "Logged in as root on ███", Set.of());
-            }
-            if (done && page.equals(MachineSetup.VAULT)) {
-                add("text", "", WindowMachineSetup.VAULT_DONE, Set.of());
-            }
-            if (done && page.equals(MachineSetup.LOCK)) {
-                add("text", "", WindowMachineSetup.TURNED_OFF, Set.of());
+            if (end.isEmpty()) {
+                add("panel", WindowMachineSetup.LOST, "", Set.of());
+                button(WindowMachineSetup.TAKE_OFF_NOW);
+            } else {
+                add("panel", end, "", Set.of());
+                button(end.equals(WindowMachineSetup.IS_OFF) ? WindowMachineSetup.CLOSE : "Ask again");
             }
         }
 
-        private void form() {
-            add("text", name.isEmpty() ? WindowMachineSetup.NAME : "", name, Set.of());
-            button(WindowMachineSetup.ADMINISTRATOR);
-            button(WindowMachineSetup.IS_ADMINISTRATOR);
-            if (administrator) {
-                button("How to reach it");
-            }
-            if (isNew) {
-                add("text", "", Server.WORKER, Set.of());
+        private void wizard() {
+            add("panel", "Alert", "", Set.of());
+            add("panel", "Step " + (PAGES.indexOf(page) + 1) + " of 6: " + page, "", Set.of());
+            switch (page) {
+                case WHERE -> {
+                    add("radio button", WindowMachineSetup.OVER_SSH + "\nA server, or another computer.", "", Set.of());
+                    field(WindowMachineSetup.ADDRESS, address);
+                    field(WindowMachineSetup.LOGIN, login);
+                    action(WindowMachineSetup.NEXT, !address.isEmpty() && !login.isEmpty());
+                }
+                case MachineSetup.MACHINE -> {
+                    add("text", "", faults.contains(Fault.OTHER_KEY) ? "SHA256:other (ED25519)" : read("key") + " (ED25519)", Set.of());
+                    box(WindowMachineSetup.COMPARED, compared);
+                    if (compared) {
+                        add("panel", WindowMachineSetup.FOUND, "", Set.of());
+                        // It has a value from the beginning, so it does not say its label.
+                        field("", name);
+                    }
+                    action(WindowMachineSetup.NEXT, compared);
+                }
+                case MachineSetup.USE -> {
+                    add("radio button", WindowMachineSetup.OWN_WORK + "\nIts firewall is closed.", "", Set.of());
+                    button(WindowMachineSetup.NEXT);
+                }
+                case MachineSetup.PARTS -> {
+                    box("Claude Code", chosen.contains("Claude Code"));
+                    if (moreParts) {
+                        box("Message filter", chosen.contains("Message filter"));
+                        box("Chat", chosen.contains("Chat"));
+                    } else {
+                        button(WindowMachineSetup.MORE_PARTS);
+                    }
+                    button(WindowMachineSetup.NEXT);
+                }
+                case MachineSetup.REVIEW -> {
+                    add("panel", faults.contains(Fault.OTHER_CHOICE) ? "Porelo, Claude Code and the message filter"
+                            : "Porelo, Claude Code, the message filter and the chat", "", Set.of());
+                    button(WindowMachineSetup.SHOW);
+                    if (showsCommand) {
+                        add("text", "", "sh porelo-setup.sh --user agents --close-server", Set.of());
+                    }
+                    button(WindowMachineSetup.RUN);
+                }
+                default -> {
+                    if (!end.isEmpty()) {
+                        button(end);
+                    } else {
+                        add("panel", WindowMachineSetup.PASSPHRASE, "", Set.of());
+                    }
+                }
             }
         }
 
-        private void prepare() {
-            button(WindowMachineSetup.LIST);
-            if (!chosen.isEmpty()) {
-                for (final String choice : List.of("porelo-agent-claude", "porelo-agent-claude-extra", "porelo-matrix-homeserver")) {
-                    add("check box", choice + " — for something", "", chosen.contains(choice) ? Set.of("checked") : Set.of());
-                }
-                button(WindowMachineSetup.SHOW);
-            }
-            if (chosen.contains("commands")) {
-                action(WindowMachineSetup.RUN, !done);
-            }
+        private void field(String label, String value) {
+            add("text", label, value, Set.of());
+        }
+
+        private void box(String label, boolean checked) {
+            add("check box", label + "\nSome words about it.", "", checked ? Set.of("checked") : Set.of());
         }
 
         private void button(String label) {
@@ -239,93 +287,107 @@ final class StandInSetupWindow implements WindowProgram {
             final String first = element.label().lines().findFirst().orElse("");
             focus = first;
             if (element.role().equals("check box")) {
-                chosen.add(first.substring(0, first.indexOf(' ')));
+                if (first.equals(WindowMachineSetup.COMPARED)) {
+                    compared = true;
+                } else {
+                    chosen.add(first);
+                }
                 return;
             }
             switch (first) {
                 case WindowTasks.MACHINES -> page = "machines";
-                case WindowTasks.ANOTHER_MACHINE -> page = "form";
-                case WindowMachineSetup.IS_ADMINISTRATOR -> administrator = true;
-                case WindowMachineSetup.NEW_MACHINE -> {
-                    isNew = true;
-                    page = "form";
-                }
-                case WindowMachineSetup.IDENTIFY, WindowMachineSetup.TURN_OFF -> done = true;
-                case WindowMachineSetup.LOG_IN -> page = "trust";
-                case WindowMachineSetup.TRUST -> {
-                    page = MachineSetup.ADDRESS;
-                    done = true;
-                }
-                case WindowMachineSetup.LIST -> chosen.add("");
+                case WindowTasks.ANOTHER_MACHINE -> page = WHERE;
+                case WindowMachineSetup.NEXT -> page = PAGES.get(PAGES.indexOf(page) + 1);
+                case WindowMachineSetup.MORE_PARTS -> moreParts = true;
                 case WindowMachineSetup.SHOW -> {
-                    chosen.add("commands");
+                    showsCommand = !faults.contains(Fault.NO_COMMAND);
                     if (faults.contains(Fault.SHOWING_INSTALLS)) {
-                        Files.writeString(server.resolve("packages"), "porelo\n");
+                        install("porelo");
                     }
                 }
                 case WindowMachineSetup.RUN -> install();
-                case WindowMachineSetup.REACH -> {
-                    if (!faults.contains(Fault.NOT_CONNECTED)) {
-                        final Path config = workstation.ssh().resolve("config");
-                        Workstation.createDirectoryOf(config);
-                        Files.writeString(config, "Host porelo-" + name + "\n    User agent\n");
-                    }
-                    done = true;
-                }
-                case WindowMachineSetup.OPEN_TERMINAL -> {
-                    focus = "terminal";
-                    if (!faults.contains(Fault.NO_QUESTION)) {
-                        change("asks");
-                    }
-                    if (faults.contains(Fault.TERMINAL_ECHOES)) {
-                        change("echoes");
-                    }
-                }
-                case WindowMachineSetup.NEXT -> next();
-                case WindowMachineSetup.WATCH -> {
+                case WindowMachineSetup.OPEN -> {
                     added = true;
                     page = "health";
                 }
+                case WindowMachineSetup.TAKE_OFF -> {
+                    // Before that it lies below the lower edge of the window, where a click reaches nothing.
+                    if (atTheEnd) {
+                        end = "";
+                        page = "taking off";
+                    }
+                }
+                case WindowMachineSetup.TAKE_OFF_NOW -> takeOff();
+                case WindowMachineSetup.CLOSE -> page = "machines";
                 default -> {
                     if (first.equals(name + ", connected")) {
                         page = "machine";
+                        atTheEnd = false;
                     }
-                }
-            }
-            if (first.equals(WindowMachineSetup.TURN_OFF)) {
-                change("root-closed");
-                if (faults.contains(Fault.PASSWORDS_STAY)) {
-                    change("passwords");
-                }
-                if (faults.contains(Fault.WORKER_PASSWORD_STAYS)) {
-                    change("worker-passwords");
                 }
             }
         }
 
         private void install() throws IOException {
+            page = MachineSetup.INSTALL;
             if (faults.contains(Fault.INSTALL_FAILS)) {
+                end = "Try again";
                 return;
             }
-            final List<String> packages = new ArrayList<>(List.of("porelo"));
-            chosen.stream().filter(choice -> choice.startsWith("porelo-")).sorted().forEach(packages::add);
-            if (faults.contains(Fault.ONE_PACKAGE_LESS)) {
-                packages.remove(packages.size() - 1);
+            install("porelo", "porelo-agent-claude", "podman");
+            if (!faults.contains(Fault.ONE_PACKAGE_LESS)) {
+                install("porelo-matrix-homeserver");
             }
-            Files.write(server.resolve("packages"), packages);
-            change("agent");
-            if (faults.contains(Fault.INCOMPLETE)) {
-                change("incomplete");
+            change("agents");
+            changeIf(Fault.PASSWORDS_STAY, "passwords");
+            changeIf(Fault.WORKER_PASSWORD_STAYS, "worker-passwords");
+            changeIf(Fault.INCOMPLETE, "incomplete");
+            changeIf(Fault.TERMINAL_ECHOES, "echoes");
+            changeIf(Fault.FIREWALL_LEAKS, "leaky");
+            changeIf(Fault.FIREWALL_IPV4_ONLY, "ipv4-only");
+            change("record");
+            change("setup-was-here");
+            if (!faults.contains(Fault.FIREWALL_OPEN)) {
+                change("closed");
             }
-            done = true;
+            if (!faults.contains(Fault.NO_QUESTION)) {
+                change("asks");
+            }
         }
 
-        private void next() {
-            final List<String> pages = List.of(MachineSetup.IDENTITY, MachineSetup.ADDRESS, MachineSetup.PREPARE,
-                    MachineSetup.CONNECT, MachineSetup.VAULT, MachineSetup.DRIVE, MachineSetup.LOCK);
-            page = pages.get(pages.indexOf(page) + 1);
-            // The drive is optional.
-            done = page.equals(MachineSetup.DRIVE);
+        private void takeOff() throws IOException {
+            if (faults.contains(Fault.TAKING_OFF_FAILS)) {
+                end = "The machine did not say what taking Porelo off means.";
+                return;
+            }
+            final List<String> left = new ArrayList<>(List.of("bash", "openssh-server"));
+            if (faults.contains(Fault.PACKAGE_STAYS)) {
+                left.add("podman");
+            }
+            if (faults.contains(Fault.PACKAGE_LOST)) {
+                left.remove("bash");
+            }
+            Files.write(server.resolve("packages"), left);
+            if (!faults.contains(Fault.USER_STAYS)) {
+                Files.delete(server.resolve("agents"));
+            }
+            changeIf(Fault.HOME_STAYS, "home");
+            changeIf(Fault.RECORD_STAYS, "recorded");
+            if (faults.contains(Fault.FIREWALL_OPENS_AGAIN)) {
+                Files.delete(server.resolve("closed"));
+            }
+            added = faults.contains(Fault.ROW_STAYS);
+            end = WindowMachineSetup.IS_OFF;
+        }
+
+        private void install(String... packages) throws IOException {
+            Files.write(server.resolve("packages"), List.of(packages), StandardOpenOption.APPEND);
+        }
+
+        private void changeIf(Fault fault, String state) throws IOException {
+            if (faults.contains(fault)) {
+                change(state);
+            }
         }
 
         private void change(String state) throws IOException {
@@ -342,8 +404,10 @@ final class StandInSetupWindow implements WindowProgram {
 
         @Override
         public void type(String text) {
-            if (focus.equals("terminal")) {
+            if (page.equals(MachineSetup.INSTALL)) {
                 typed.add(text);
+            } else if (focus.equals(WindowMachineSetup.LOGIN)) {
+                login = text;
             } else {
                 name = text;
             }
@@ -356,22 +420,16 @@ final class StandInSetupWindow implements WindowProgram {
 
         @Override
         public void turnWheel(int steps) {
-            // Every page fits.
+            // Only the page of a machine is longer than the window.
+            atTheEnd = page.equals("machine") && steps > 0;
         }
 
-        /** The answer of the second list has no place that can be trusted, so the person goes on with the keyboard. */
+        /** The terminal has the cursor from the beginning. */
         @Override
         public void press(String keys) throws IOException {
-            if (page.equals("form") && keys.equals("space")) {
-                if (isNew) {
-                    page = MachineSetup.IDENTITY;
-                    done = false;
-                } else {
-                    page = "choice";
-                }
-            } else if (page.equals(MachineSetup.VAULT) && keys.equals("Return") && typed.size() == 2) {
+            if (page.equals(MachineSetup.INSTALL) && keys.equals("Return") && typed.size() == 2) {
                 change("vault");
-                done = true;
+                end = WindowMachineSetup.OPEN;
             }
         }
 

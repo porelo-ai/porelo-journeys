@@ -34,10 +34,20 @@ record WindowSettings(Path file) {
                 machines.remove();
             }
         }
-        // What the person had entered for a machine that was not finished.
-        if (settings.path("setupDraft").path("name").asText().equals(machine)) {
-            settings.putNull("setupDraft");
-        }
         Files.writeString(file, JSON.writeValueAsString(settings));
+    }
+
+    /** Whether the person has entered something for a machine at this address and not finished. */
+    boolean hasEntered(String address) throws IOException {
+        return Files.exists(file) && JSON.readTree(file.toFile()).path("setupDraft").path("host").asText().equals(address);
+    }
+
+    /** Takes out what the person had entered for a machine at this address and not finished. The window must not be open. */
+    void forgetEntered(String address) throws IOException {
+        if (hasEntered(address)) {
+            final ObjectNode settings = (ObjectNode) JSON.readTree(file.toFile());
+            settings.putNull("setupDraft");
+            Files.writeString(file, JSON.writeValueAsString(settings));
+        }
     }
 }

@@ -10,7 +10,7 @@ exactly what happens.
 | [Review in IntelliJ](#review-in-intellij) | IntelliJ | The approved change is on a branch of its own |
 | [One task, several repositories](#one-task-several-repositories) | Porelo's window and terminal | One change for three repositories waits at the gate |
 | [Have a pull request reviewed](#have-a-pull-request-reviewed) | Window, IntelliJ, and Firefox | One comment and a repair are at the pull request, each when the person decided it |
-| [Set up a server](#set-up-a-server) | Porelo's window | A rented server is ready for work, and only the person's key opens it |
+| [Set up a server](#set-up-a-server) | Porelo's window | A rented server is ready for work, only a key opens it, and Porelo can be taken off again |
 
 The first three build on each other and run in this order.
 
@@ -79,25 +79,30 @@ about 25 cents.
 
 ## Set up a server
 
-[set-up-server.feature](set-up-server.feature): *A rented server with nothing but Ubuntu becomes a machine for work*
+[set-up-server.feature](set-up-server.feature): *A rented server with nothing but Ubuntu becomes a machine for work, and is
+given back without Porelo*
 
-A person adds a new server in Porelo's window, compares its key, chooses what gets installed, and reads the commands before
-they run. They create a vault there and turn off the login as root and with a password. The outcomes are read over SSH on the
-server itself.
+A person adds a new server in Porelo's window, compares its key, chooses what gets installed, and reads everything once more
+before it runs. The setup closes the server, so that only a key opens it. They create a vault there, and at the end they take
+Porelo off again. The outcomes are read over SSH on the server itself, and the firewall is
+also tried from the person's PC, while a small listener runs on the server for a moment.
 
-**It needs a server that is used only once**, because the journey locks root out, and `clean` takes the server out of the
-window but changes nothing on it. It also needs what *One task, several repositories* names for the window, and:
+**It needs a server that has never been used**, and `clean` takes the server out of the window but changes nothing on it. After
+the whole journey the server has the packages it had before, but its firewall and the login by key stay. It also needs what
+*One task, several repositories* names for the window, and:
 
 - the person's SSH key as `id_ed25519` and `id_ed25519.pub` in the SSH folder, and in their SSH agent,
 - a new server with Ubuntu 26.04 where root logs in with this key,
 - the file `.config/porelo-journeys/server-address` in the home directory with its address,
+- the file `server-fingerprint` beside it with the fingerprint of the server's ED25519 key, as `SHA256:...`,
 - the program `xclip`, and
 - the window's option *Hide addresses*. Without it the journey does not begin, because every picture would show the address.
 
+**Read the fingerprint on the provider's console, never over SSH**, with
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`: only then does the comparison show that nobody stands between.
+
 The address goes into the window through the clipboard, and neither it nor the passphrase of the new vault is saved with a
-run. The journey compares the key that the window shows with the one it reads itself over SSH. That proves that the window
-tells the truth, not that nobody stands between: only the provider's console could show that. **Look at every picture of a
-recording all the same before you show it to somebody.**
+run. **Look at every picture of a recording all the same before you show it to somebody.**
 
 ## Files beside a journey
 

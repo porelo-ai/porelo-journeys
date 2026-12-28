@@ -54,6 +54,9 @@ public final class PoreloProject implements Project {
     /** The keys of the server, as the reader has seen them. */
     static final String SERVER_KEYS = "server-keys";
 
+    /** What the person's SSH and window have of the server, once its address is entered. */
+    static final String SERVER = "server";
+
     private static final String SSH = "ssh";
 
     /** An agent can end its answer while its tests still run in the background. Then it commits and pushes by itself. */
@@ -178,16 +181,15 @@ public final class PoreloProject implements Project {
                 new PullRequestIsReviewed(workstation),
                 new NewServer(workstation, window),
                 new KeyIsOnServer(workstation),
-                new AddMachine(workstation),
-                new Identify(),
-                new EnterAddress(),
+                new EnterAddress(workstation),
+                new CompareKey(),
+                new UseServerAlone(),
                 new ChooseForServer(),
                 new ReadServerSetup(),
                 new InstallOnServer(),
-                new ConnectToServer(workstation),
                 new CreateServerVault(window),
-                new LockServer(),
-                new ServerIsReady());
+                new ServerIsReady(),
+                new TakePoreloOff(workstation));
     }
 
     @Override
@@ -234,6 +236,7 @@ public final class PoreloProject implements Project {
                 .cleaner(NEW_CHECKOUT, cleanup::removeNewCheckout)
                 .cleaner(MACHINE, cleanup::removeMachine)
                 .cleaner(SERVER_KEYS, name -> cleanup.removeServerKeys())
+                .cleaner(SERVER, name -> cleanup.forgetServer())
                 .cleaner(WINDOW, name -> cleanup.removeWindow())
                 .cleaner(FORGE_REPOSITORY, cleanup::removeForgeRepository)
                 .cleaner(REPOSITORY, cleanup::removeRepository)

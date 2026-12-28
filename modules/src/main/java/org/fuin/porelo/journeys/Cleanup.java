@@ -6,7 +6,6 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
@@ -54,39 +53,25 @@ final class Cleanup {
         delete(workstation.window());
     }
 
+    /** Removes what the reader of the server has kept. */
     void removeServerKeys() throws IOException {
         Files.deleteIfExists(workstation.serverKeys());
+        Files.deleteIfExists(workstation.serverPackages());
     }
 
-    /** Takes the machine out of the window and out of SSH's files. What was done on the machine itself stays there. */
-    void removeMachine(String machine) throws IOException, InterruptedException, CommandFailedException {
+    /** Takes the server out of SSH's files, and what the person had entered for it out of the window. */
+    void forgetServer() throws IOException, InterruptedException {
+        final Server server = new Server(workstation, "ssh");
+        // Without the file nobody knows any more which address it was.
+        if (server.isKnown()) {
+            new KnownServers(workstation.ssh()).forget(server.address());
+            new WindowSettings(workstation.windowSettings()).forgetEntered(server.address());
+        }
+    }
+
+    /** Takes the machine out of the window. What was done on the machine itself stays there. */
+    void removeMachine(String machine) throws IOException {
         new WindowSettings(workstation.windowSettings()).forget(machine);
-        final SshHosts hosts = new SshHosts(workstation.ssh());
-        final String name = SshHosts.name(machine);
-        final Optional<String> address = hosts.address(name);
-        final Path known = workstation.ssh().resolve("known_hosts");
-        if (address.isPresent() && Files.exists(known)) {
-            forget(address.get(), known);
-        }
-        // Last, because only it says which address is to be forgotten if this has to be done again.
-        hosts.remove(name);
-    }
-
-    /** Works on a copy, because ssh-keygen replaces the person's own backup of the file. */
-    private void forget(String address, Path known) throws IOException, InterruptedException {
-        final Path directory = Files.createTempDirectory("known-hosts");
-        try {
-            final Path copy = Files.copy(known, directory.resolve("known_hosts"));
-            // The message of a failure would name the address, which must not be saved.
-            if (CommandLine.unrecorded().run(Command.of("ssh-keygen", "-R", address, "-f", copy.toString())).exitCode() != 0) {
-                throw new IOException("ssh-keygen could not take the server out of " + known);
-            }
-            Files.write(known, Files.readAllBytes(copy));
-        } catch (CommandFailedException ex) {
-            throw new IOException("ssh-keygen could not be used to take the server out of " + known);
-        } finally {
-            delete(directory);
-        }
     }
 
     void removeNewCheckout(String name) throws IOException {

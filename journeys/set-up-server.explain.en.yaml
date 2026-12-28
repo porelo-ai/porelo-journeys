@@ -8,55 +8,53 @@ steps:
   - step: the public part of the person's SSH key "id_ed25519" is on the server
     bubble: Rented, with my key
     speech: >
-      I have just rented a server from a hosting provider for a while. For that, I made a pair of SSH keys on my PC. It is
-      in the ".ssh" folder. I gave the public part of the key to the provider when I started the server.
+      I have just rented a server from a hosting provider for a while. For that, I made a pair of SSH keys on my PC.
+      It is in the ".ssh" folder. I gave the public part of the key to the provider when I started the server.
   - step: the person opens the window of Porelo on window
     bubble: Open Porelo
     speech: >
       So far, the server only has Ubuntu on it. I do everything else in Porelo's window.
-  - step: the person adds the new machine "my-server" on window
+  - step: the person enters the address of the server on window
     bubble: Add a new machine
     speech: >
-      I add it under "My machines". I give it a name and say that I am an administrator there, and that it is a new
-      machine.
-  - step: the person identifies themselves with their SSH key on window
-    bubble: My key
-    speech: >
-      Porelo logs in with my own SSH key. The key stays in my SSH agent.
-  - step: the person enters the address of the server and compares its key on window
+      I add it under "My machines". I enter its address, which I have hidden here, and log in as root. Porelo logs in
+      with my own SSH key. The key stays in my SSH agent.
+  - step: the person compares the key of the server and calls it "my-server" on window
     bubble: Is it really my server?
     speech: >
-      Now the address, which I have hidden here. Porelo shows me the server's fingerprint. I compare it with what the
-      server shows in its own console.
-  - step: the person chooses "porelo-agent-claude" and "porelo-matrix-homeserver" for the server on window
+      Porelo shows me the server's fingerprint. I compare it with what the server shows in its own console. Then I see
+      what is on the server, and give it a name.
+  - step: the person says that the server is only for their own work on window
+    bubble: What is the server for?
+    speech: >
+      The server is only for my own work. So Porelo closes its firewall except for SSH, and from then on only a key
+      can log in.
+  - step: the person chooses "Claude Code" and "Chat" for the server on window
     bubble: What goes on the server?
     speech: >
-      Porelo asks the server what can be installed there. I take Claude as the agent, and a homeserver that carries the
+      Porelo shows me what this server can get. I take Claude as the agent, and a homeserver that carries the
       messages.
   - step: the person reads what the setup would do to the server on window
     bubble: Look first
     speech: >
-      "Show what it would do" lists every command that would run on the server. Nothing is run yet, so I can take my time
-      to check what would change.
+      Before the start, I see everything I have chosen once more. "Show what runs on the machine" also shows me the
+      command. Nothing is run yet, so I can take my time to check what would change.
   - step: the person installs "porelo-agent-claude" and "porelo-matrix-homeserver" on the server on window
     bubble: Then run it as root
     speech: >
-      "Run it as root" starts exactly these commands. They need root because they install packages and create a separate
-      user for the work. Porelo itself later works without these rights. Installing takes a while, so we fast-forward.
-  - step: the person connects to "my-server" on window
-    bubble: Connect
-    speech: >
-      The work gets a user of its own on the server. Porelo connects as that user and checks that everything is ready.
+      "Install Porelo" starts the setup. It needs root because it installs packages and creates a separate user for
+      the work. Porelo itself later works without these rights. Installing takes a while, so we fast-forward.
   - step: the person creates the vault of "my-server" on window
     bubble: A vault of its own
     speech: >
       The server gets a vault too. I type the passphrase into a terminal that is connected directly to the server.
-  - step: the person closes the way in for root and passwords on window
-    bubble: Lock it down
-    speech: >
-      I don't need a drive of my own, so I skip that. Finally, I turn off logging in as root and with a password.
   - step: the person sees on window that "my-server" is ready for work
     bubble: Done
     speech: >
-      My server is now in the list, next to my PC. I can now start my tasks there just as I do
-      locally. Also in addition to local tasks, if I want to.
+      My server is now in the list, next to my PC. I can now start my tasks there just as I do locally. Also in
+      addition to local tasks, if I want to.
+  - step: the person takes Porelo off "my-server" on window
+    bubble: Take Porelo off again
+    speech: >
+      When I no longer need the server, I take Porelo off again. First I see what is lost, what goes, and what stays.
+      After that, Porelo and everything it brought along is gone. The closed firewall and the login by key stay.

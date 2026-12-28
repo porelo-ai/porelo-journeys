@@ -14,8 +14,8 @@ final class ReadServerSetup implements Module {
 
     @Override
     public Entry entry(Context context) {
-        return Entry.require("something is chosen for the server",
-                () -> !context.surface(WindowSurface.class).machineSetup().chosen().isEmpty());
+        return Entry.require("the window shows everything once more",
+                () -> context.surface(WindowSurface.class).machineSetup().shows(MachineSetup.REVIEW));
     }
 
     @Override

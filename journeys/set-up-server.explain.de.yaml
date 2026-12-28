@@ -10,59 +10,56 @@ steps:
     bubble: Gemietet, mit meinem Schlüssel
     speech: >
       Ich habe gerade einen Server zeitweise bei einem Hosting-Anbieter gemietet. Dafür habe ich mir lokal ein
-      Schlüsselpaar mit SSH erzeugt. Es liegt im Ordner „.ssh“. Den öffentlichen Teil des Schlüssels habe ich beim Starten
-      des Servers hinterlegt.
+      Schlüsselpaar mit SSH erzeugt. Es liegt im Ordner „.ssh“. Den öffentlichen Teil des Schlüssels habe ich beim
+      Starten des Servers hinterlegt.
   - step: the person opens the window of Porelo on window
     bubble: Porelo öffnen
     speech: >
       Auf dem Server ist bisher nur Ubuntu. Alles Weitere mache ich im Fenster von Porelo.
-  - step: the person adds the new machine "my-server" on window
+  - step: the person enters the address of the server on window
     bubble: Eine neue Maschine hinzufügen
     speech: >
-      Unter „My machines“ füge ich ihn hinzu. Ich gebe ihm einen Namen und sage, dass ich dort Administrator bin und
-      dass es eine neue Maschine ist.
-  - step: the person identifies themselves with their SSH key on window
-    bubble: Mein Schlüssel
-    speech: >
-      Angemeldet wird mit meinem eigenen SSH-Schlüssel. Er bleibt in meinem SSH-Agenten.
-  - step: the person enters the address of the server and compares its key on window
+      Unter „My machines“ füge ich ihn hinzu. Ich gebe die Adresse ein, die ich hier unkenntlich gemacht habe, und
+      melde mich als root an. Angemeldet wird mit meinem eigenen SSH-Schlüssel. Er bleibt in meinem SSH-Agenten.
+  - step: the person compares the key of the server and calls it "my-server" on window
     bubble: Ist es wirklich mein Server?
     speech: >
-      Jetzt die Adresse, die ich hier unkenntlich gemacht habe. Porelo zeigt mir den Fingerabdruck des Servers. Ich
-      vergleiche ihn mit dem, was der Server in seiner eigenen Konsole anzeigt.
-  - step: the person chooses "porelo-agent-claude" and "porelo-matrix-homeserver" for the server on window
+      Porelo zeigt mir den Fingerabdruck des Servers. Ich vergleiche ihn mit dem, was der Server in seiner eigenen
+      Konsole anzeigt. Dann sehe ich, was auf dem Server ist, und gebe ihm einen Namen.
+  - step: the person says that the server is only for their own work on window
+    bubble: Wofür ist der Server?
+    speech: >
+      Der Server ist nur für meine eigene Arbeit. Deshalb schließt Porelo die Firewall bis auf SSH, und anmelden kann
+      man sich dann nur noch mit einem Schlüssel.
+  - step: the person chooses "Claude Code" and "Chat" for the server on window
     bubble: Was soll auf den Server?
     speech: >
-      Porelo fragt den Server, was dort installiert werden kann. Ich nehme Claude als Agenten und einen Homeserver, über
-      den Nachrichten laufen.
+      Porelo zeigt mir, was dieser Server bekommen kann. Ich nehme Claude als Agenten und einen Homeserver, über den
+      Nachrichten laufen.
   - step: the person reads what the setup would do to the server on window
     bubble: Erst ansehen
     speech: >
-      „Show what it would do“ zeigt mir alle Befehle, die auf dem Server laufen würden. Ausgeführt wird dabei noch nichts.
-      So kann ich in Ruhe prüfen, was sich ändert.
+      Vor dem Start sehe ich noch einmal alles, was ich gewählt habe. „Show what runs on the machine“ zeigt mir auch
+      den Befehl. Ausgeführt wird dabei noch nichts. So kann ich in Ruhe prüfen, was sich ändert.
   - step: the person installs "porelo-agent-claude" and "porelo-matrix-homeserver" on the server on window
     bubble: Dann als root ausführen
     speech: >
-      Mit „Run it as root“ starte ich genau diese Befehle. Dafür braucht es root, denn es werden Pakete installiert und ein
-      eigener Benutzer für die Arbeit angelegt. Porelo selbst arbeitet später ohne diese Rechte. Das Installieren dauert
-      ein wenig, deshalb spulen wir vor.
-  - step: the person connects to "my-server" on window
-    bubble: Verbinden
-    speech: >
-      Für die Arbeit gibt es auf dem Server einen eigenen Benutzer. Porelo verbindet sich mit ihm und prüft, ob alles
-      bereit ist.
+      Mit „Install Porelo“ starte ich die Einrichtung. Dafür braucht es root, denn es werden Pakete installiert und
+      ein eigener Benutzer für die Arbeit angelegt. Porelo selbst arbeitet später ohne diese Rechte. Das Installieren
+      dauert ein wenig, deshalb spulen wir vor.
   - step: the person creates the vault of "my-server" on window
     bubble: Ein eigener Vault
     speech: >
       Auch der Server bekommt einen Vault. Die Passphrase tippe ich in ein Terminal, das direkt mit dem Server
       verbunden ist.
-  - step: the person closes the way in for root and passwords on window
-    bubble: Absichern
-    speech: >
-      Ein eigenes Laufwerk brauche ich nicht, das überspringe ich. Zum Schluss schalte ich die Anmeldung als root und
-      mit Passwort ab.
   - step: the person sees on window that "my-server" is ready for work
     bubble: Fertig
     speech: >
-      Mein Server steht jetzt neben meinem PC in der Liste. Ich kann nun dort meine Tasks genauso
-      starten wie lokal. Auch zusätzlich zu lokalen Tasks, wenn ich das will.
+      Mein Server steht jetzt neben meinem PC in der Liste. Ich kann nun dort meine Tasks genauso starten wie lokal.
+      Auch zusätzlich zu lokalen Tasks, wenn ich das will.
+  - step: the person takes Porelo off "my-server" on window
+    bubble: Porelo wieder entfernen
+    speech: >
+      Wenn ich den Server nicht mehr brauche, nehme ich Porelo wieder herunter. Vorher sehe ich, was verloren geht,
+      was entfernt wird und was bleibt. Danach sind Porelo und alles, was es mitgebracht hat, weg. Die geschlossene
+      Firewall und die Anmeldung mit Schlüssel bleiben.

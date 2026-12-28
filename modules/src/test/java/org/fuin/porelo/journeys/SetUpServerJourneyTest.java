@@ -1,7 +1,6 @@
 package org.fuin.porelo.journeys;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +27,11 @@ class SetUpServerJourneyTest {
     /** From the range that is reserved for documentation. */
     private static final String ADDRESS = "192.0.2.17";
 
+    /** A key that ssh-keygen can read. */
+    private static final String PUBLIC_KEY = "AAAAC3NzaC1lZDI1NTE5AAAAI" + "A".repeat(43);
+
+    private static final String KEY = "SHA256:" + "k".repeat(43);
+
     @TempDir
     private Path fake;
 
@@ -48,9 +52,11 @@ class SetUpServerJourneyTest {
         server = Files.createDirectory(fake.resolve("server"));
         Files.writeString(server.resolve("address"), ADDRESS + "\n");
         Files.writeString(server.resolve("system"), "ubuntu 26.04\n");
-        Files.writeString(server.resolve("key"), "SHA256:itsOwnKey\n");
+        Files.writeString(server.resolve("packages"), "bash\nopenssh-server\n");
+        Files.writeString(server.resolve("key"), KEY + "\n");
         Files.writeString(server.resolve("authorized_keys"), "ssh-ed25519 AAAAmine person@provider\n");
         write(workstation.serverAddress(), ADDRESS + "\n");
+        write(workstation.serverFingerprint(), KEY + "\n");
         write(workstation.windowSettings(), "{\"form\":2,\"hideAddresses\":true}");
         write(workstation.ssh().resolve("id_ed25519"), "the private part");
         write(workstation.ssh().resolve("id_ed25519.pub"), "ssh-ed25519 AAAAmine person@pc\n");
@@ -63,11 +69,11 @@ class SetUpServerJourneyTest {
     }
 
     @Test
-    void anEmptyServerBecomesAMachineForWork() throws Exception {
+    void anEmptyServerBecomesAMachineForWorkAndIsGivenBack() throws Exception {
         final RunResult result = run();
 
         assertThat(result.stop()).as("the server is ready").isEmpty();
-        assertThat(result.passed()).as("every sentence of the journey").hasSize(13);
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(12);
     }
 
     @Test
@@ -87,7 +93,7 @@ class SetUpServerJourneyTest {
 
         final RunResult result = run();
 
-        WorkWithAgentJourneyTest.assertStop(result, "new-server", Phase.OUTCOME, "<the server>");
+        WorkWithAgentJourneyTest.assertStop(result, "new-server", Phase.ACTION, "<the server>");
         assertThat(result.stop().orElseThrow().reason()).as("it is saved and shown").doesNotContain(ADDRESS);
         assertThat(saved()).as("what is saved").doesNotContain(ADDRESS);
     }
@@ -104,16 +110,18 @@ class SetUpServerJourneyTest {
     void saysWhatElseIsMissing() throws Exception {
         window.missing.add("xclip");
         Files.delete(workstation.serverAddress());
+        Files.delete(workstation.serverFingerprint());
 
         final RunResult result = run();
 
         WorkWithAgentJourneyTest.assertStop(result, "new-server", Phase.ENTRY, "xclip");
         WorkWithAgentJourneyTest.assertStop(result, "new-server", Phase.ENTRY, "server-address");
+        WorkWithAgentJourneyTest.assertStop(result, "new-server", Phase.ENTRY, "server-fingerprint");
     }
 
     @Test
     void refusesAServerThatHasBeenUsed() throws Exception {
-        Files.writeString(server.resolve("packages"), "porelo\n");
+        Files.writeString(server.resolve("packages"), "bash\nporelo\n");
 
         WorkWithAgentJourneyTest.assertStop(run(), "new-server", Phase.OUTCOME, "what Porelo has left on the server");
     }
@@ -122,7 +130,7 @@ class SetUpServerJourneyTest {
     void doesNotTakeAServerForNewWhosePackagesCannotBeRead() throws Exception {
         Files.createFile(server.resolve("packages-unreadable"));
 
-        WorkWithAgentJourneyTest.assertStop(run(), "new-server", Phase.OUTCOME, "could not answer root. Exit code 3");
+        WorkWithAgentJourneyTest.assertStop(run(), "new-server", Phase.ACTION, "could not answer root. Exit code 3");
     }
 
     @Test
@@ -150,14 +158,14 @@ class SetUpServerJourneyTest {
     void doesNotTrustAnotherKey() throws Exception {
         window.faults.add(StandInSetupWindow.Fault.OTHER_KEY);
 
-        WorkWithAgentJourneyTest.assertStop(run(), "enter-address", Phase.ACTION, "another key");
+        WorkWithAgentJourneyTest.assertStop(run(), "compare-key", Phase.ACTION, "another key");
     }
 
     @Test
     void saysThatTheInstallationFailed() throws Exception {
         window.faults.add(StandInSetupWindow.Fault.INSTALL_FAILS);
 
-        WorkWithAgentJourneyTest.assertStop(run(), "install-on-server", Phase.ACTION, "Run it as root");
+        WorkWithAgentJourneyTest.assertStop(run(), "install-on-server", Phase.ACTION, "the question for the passphrase");
     }
 
     @Test
@@ -184,34 +192,6 @@ class SetUpServerJourneyTest {
     }
 
     @Test
-    void noticesThatTheWindowDidNotConnect() throws Exception {
-        window.faults.add(StandInSetupWindow.Fault.NOT_CONNECTED);
-
-        WorkWithAgentJourneyTest.assertStop(run(), "connect-to-server", Phase.OUTCOME, "user in the settings of SSH");
-    }
-
-    @Test
-    void noticesThatTheUserForTheWorkMayStillUseAPassword() throws Exception {
-        window.faults.add(StandInSetupWindow.Fault.WORKER_PASSWORD_STAYS);
-
-        WorkWithAgentJourneyTest.assertStop(run(), "lock-server", Phase.OUTCOME, "answer to somebody without a key");
-    }
-
-    @Test
-    void doesNotTakeOverAHostThatSshAlreadyHas() throws Exception {
-        write(workstation.ssh().resolve("config"), "  host porelo-my-server\n    HostName 192.0.2.99\n");
-
-        WorkWithAgentJourneyTest.assertStop(run(), "add-machine", Phase.ENTRY, "SSH does not know the machine");
-    }
-
-    @Test
-    void noticesThatAPasswordStillOpensTheServer() throws Exception {
-        window.faults.add(StandInSetupWindow.Fault.PASSWORDS_STAY);
-
-        WorkWithAgentJourneyTest.assertStop(run(), "lock-server", Phase.OUTCOME, "publickey,password");
-    }
-
-    @Test
     void doesNotBelieveTheWindowThatNothingIsMissing() throws Exception {
         window.faults.add(StandInSetupWindow.Fault.INCOMPLETE);
 
@@ -219,69 +199,186 @@ class SetUpServerJourneyTest {
     }
 
     @Test
+    void noticesThatTheUserForTheWorkMayStillUseAPassword() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.WORKER_PASSWORD_STAYS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "install-on-server", Phase.OUTCOME, "answer to the user for the work without a key");
+    }
+
+    @Test
+    void noticesThatAPasswordStillOpensTheServer() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.PASSWORDS_STAY);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "install-on-server", Phase.OUTCOME, "publickey,password");
+    }
+
+    @Test
+    void noticesThatTheFirewallIsOpen() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.FIREWALL_OPEN);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "install-on-server", Phase.OUTCOME, "ways past the firewall");
+    }
+
+    @Test
+    void noticesThatTheWindowLeavesOutWhatWasChosen() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.OTHER_CHOICE);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "choose-for-server", Phase.OUTCOME, "the chat");
+    }
+
+    @Test
+    void saysThatPoreloCouldNotBeTakenOff() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.TAKING_OFF_FAILS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.ACTION, "the end of taking Porelo off");
+    }
+
+    @Test
+    void noticesThatTheUserForTheWorkIsStillThere() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.USER_STAYS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "what Porelo has left on the server");
+    }
+
+    @Test
+    void noticesThatAPackageOfTheSetupIsStillThere() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.PACKAGE_STAYS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "packages that were not there before");
+    }
+
+    @Test
+    void noticesThatAPackageFromBeforeIsGone() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.PACKAGE_LOST);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "packages that are gone");
+    }
+
+    @Test
+    void noticesThatTheWindowStillHasTheMachine() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.ROW_STAYS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "the window has forgotten the machine");
+    }
+
+    @Test
+    void doesNotBeginWithAServerThatSshKnows() throws Exception {
+        write(workstation.ssh().resolve("known_hosts"), ADDRESS + " ssh-ed25519 " + PUBLIC_KEY + "\n");
+
+        WorkWithAgentJourneyTest.assertStop(run(), "enter-address", Phase.ENTRY, "SSH does not know the server");
+    }
+
+    @Test
+    void refusesSomethingElseThanAFingerprint() throws Exception {
+        write(workstation.serverFingerprint(), "256 " + KEY + " root@server (ED25519)\n");
+
+        WorkWithAgentJourneyTest.assertStop(run(), "compare-key", Phase.ACTION, "something else than one fingerprint");
+    }
+
+    @Test
     void cleanupForgetsTheServerButNoOther() throws Exception {
         final RunResult result = run();
-        write(workstation.windowSettings(), "{\"form\":2,\"machines\":[{\"name\":\"this machine\"},{\"name\":\"my-server\"}]}");
-        final Path key = workstation.ssh().resolve("porelo-person-1.pub");
-        write(key, "ssh-ed25519 AAAA");
-        write(workstation.ssh().resolve("config"), "Host other\n    HostName 192.0.2.99\nHost porelo-my-server\n    HostName "
-                + ADDRESS + "\n    IdentityFile " + key + "\n  host indented\n    Port 23\n");
+        write(workstation.windowSettings(), "{\"form\":2,\"machines\":[{\"name\":\"this machine\"},{\"name\":\"my-server\"}],"
+                + "\"setupDraft\":{\"host\":\"" + ADDRESS + "\"}}");
         write(workstation.ssh().resolve("known_hosts.old"), "the person's own backup");
         final Path known = workstation.ssh().resolve("known_hosts");
-        write(known, ADDRESS + " ssh-ed25519 AAAA\n192.0.2.99 ssh-ed25519 BBBB\n");
+        write(known, ADDRESS + " ssh-ed25519 " + PUBLIC_KEY + "\n192.0.2.99 ssh-ed25519 " + PUBLIC_KEY + "\n");
 
         clean(result);
 
-        assertThat(workstation.windowSettings()).as("the list of the window").content().contains("this machine", "\"form\":2")
-                .doesNotContain("my-server");
-        assertThat(workstation.ssh().resolve("config")).as("the settings of SSH").content()
-                .isEqualTo("Host other\n    HostName 192.0.2.99\n  host indented\n    Port 23\n");
+        assertThat(workstation.windowSettings()).as("the window's settings").content().contains("this machine", "\"form\":2")
+                .doesNotContain("my-server", ADDRESS);
         assertThat(workstation.ssh().resolve("known_hosts.old")).as("the backup").content().isEqualTo("the person's own backup");
         assertThat(known).as("the known servers").content().contains("192.0.2.99").doesNotContain(ADDRESS);
-        assertThat(key).as("the public key for the server").doesNotExist();
         assertThat(workstation.serverKeys()).as("what the reader has seen").doesNotExist();
         assertThat(workstation.serverAddress()).as("the person has made this file").exists();
     }
 
     @Test
-    void cleanupCanBeDoneAgainAfterItStopped() throws Exception {
-        final RunResult result = run();
-        final Path config = workstation.ssh().resolve("config");
-        write(config, "Host porelo-my-server\n    HostName " + ADDRESS + "\n");
-        final Path known = workstation.ssh().resolve("known_hosts");
-        write(known, "not a line of this file\n");
-
-        assertThatThrownBy(() -> clean(result)).as("ssh-keygen refuses the file").hasStackTraceContaining("ssh-keygen");
-        assertThat(config).as("it still says which address is to be forgotten").content().contains(ADDRESS);
-
-        write(known, ADDRESS + " ssh-ed25519 AAAA\n");
-        clean(result);
-
-        assertThat(known).as("the known servers").content().doesNotContain(ADDRESS);
-        assertThat(config).as("the settings of SSH").content().doesNotContain(ADDRESS);
-    }
-
-    @Test
     void cleanupKeepsWhatThePersonEnteredForAnotherMachine() throws Exception {
         final RunResult result = run();
-        write(workstation.windowSettings(), "{\"setupDraft\":{\"name\":\"another\"}}");
+        write(workstation.windowSettings(), "{\"setupDraft\":{\"host\":\"192.0.2.99\"}}");
 
         clean(result);
 
-        assertThat(workstation.windowSettings()).as("the draft").content().contains("another");
+        assertThat(workstation.windowSettings()).as("the draft").content().contains("192.0.2.99");
     }
 
     @Test
-    void cleanupKeepsAPublicKeyThatAnotherServerUses() throws Exception {
-        final RunResult result = run();
-        final Path key = workstation.ssh().resolve("porelo-person-1.pub");
-        write(key, "ssh-ed25519 AAAA");
-        write(workstation.ssh().resolve("config"), "Host porelo-my-server\n    IdentityFile " + key
-                + "\nHost porelo-other\n    IdentityFile " + key + "\n");
+    void noticesThatARuleLetsEverythingIn() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.FIREWALL_LEAKS);
 
-        clean(result);
+        WorkWithAgentJourneyTest.assertStop(run(), "install-on-server", Phase.OUTCOME, "ways past the firewall");
+    }
 
-        assertThat(key).as("the key of the other server").exists();
+    @Test
+    void noticesThatTheFirewallKnowsOnlyIpv4() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.FIREWALL_IPV4_ONLY);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "install-on-server", Phase.OUTCOME, "ways past the firewall");
+    }
+
+    @Test
+    void noticesThatNoCommandIsShown() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.NO_COMMAND);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "read-server-setup", Phase.ACTION, "the command");
+    }
+
+    @Test
+    void noticesThatTheHomeOfTheUserIsStillThere() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.HOME_STAYS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "what Porelo has left on the server");
+    }
+
+    @Test
+    void noticesThatTheServerStillListsWhatWasAdded() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.RECORD_STAYS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "what Porelo has left on the server");
+    }
+
+    @Test
+    void noticesThatTheFirewallIsOpenAgain() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.FIREWALL_OPENS_AGAIN);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "ways past the firewall");
+    }
+
+    @Test
+    void doesNotBeginWhereASetupHasBeen() throws Exception {
+        Files.createFile(server.resolve("record"));
+
+        WorkWithAgentJourneyTest.assertStop(run(), "new-server", Phase.OUTCOME, "/var/lib/porelo");
+    }
+
+    @Test
+    void doesNotBeginWithASetupThatThePersonHasNotFinished() throws Exception {
+        write(workstation.windowSettings(), "{\"form\":2,\"hideAddresses\":true,\"setupDraft\":{\"host\":\"" + ADDRESS + "\"}}");
+
+        WorkWithAgentJourneyTest.assertStop(run(), "enter-address", Phase.ENTRY, "unfinished setup");
+    }
+
+    @Test
+    void cleanupKeepsAServerThatThePersonKnewBefore() throws Exception {
+        final Path known = workstation.ssh().resolve("known_hosts");
+        write(known, ADDRESS + " ssh-ed25519 " + PUBLIC_KEY + "\n");
+
+        clean(run());
+
+        assertThat(known).as("the person has accepted this key themselves").content().contains(ADDRESS);
+    }
+
+    @Test
+    void goesOnAfterThePackagesCouldNotBeRead() throws Exception {
+        Files.createFile(server.resolve("packages-unreadable"));
+        final RunResult stopped = run();
+        Files.delete(server.resolve("packages-unreadable"));
+
+        final RunResult resumed = resume(stopped);
+
+        assertThat(resumed.stop()).as("the packages are read then, and are there for the comparison at the end").isEmpty();
     }
 
     private static void write(Path file, String text) throws IOException {
@@ -308,6 +405,11 @@ class SetUpServerJourneyTest {
 
     private void clean(RunResult result) throws Exception {
         new Runner(project().bindings(), fake.resolve("runs"), RunListener.NONE).clean(result.files());
+    }
+
+    private RunResult resume(RunResult stopped) throws Exception {
+        final Journey journey = new JourneyReader(project().modules(), project().bindings()).read(JOURNEY);
+        return new Runner(project().bindings(), fake.resolve("runs"), RunListener.NONE).resume(journey, stopped.files());
     }
 
     private RunResult run() throws Exception {

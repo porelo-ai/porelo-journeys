@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
@@ -20,13 +21,13 @@ import org.fuin.provewalk.surface.cli.CommandResult;
  */
 public final class Server {
 
-    /** The user that Porelo's window proposes for the work. */
-    static final String WORKER = "agent";
+    /** The user that Porelo's setup makes for the work if the person logs in as root. */
+    static final String WORKER = "agents";
 
     /** What SSH says when only a key could open the door, and the one of the person does not. */
     static final String ONLY_KEYS = "Permission denied (publickey).";
 
-    private static final String ROOT = "root";
+    static final String ROOT = "root";
 
     /** The exit code of ssh itself, if there was no connection. */
     private static final int NO_CONNECTION = 255;
@@ -36,6 +37,19 @@ public final class Server {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final CommandLine commandLine = CommandLine.unrecorded();
+
+    /** Where the setup keeps what it has added. The directory stays, because it has the lock. */
+    private static final String RECORDS = "/var/lib/porelo";
+
+    /** A port that nothing of Ubuntu or Porelo uses. */
+    private static final int PORT = 47281;
+
+    private static final String LISTENER = "porelo-journeys-listener";
+
+    private static final String LISTENS = "ss -H -tln 'sport = :" + PORT + "' | grep -q .";
+
+    private static final Pattern DROPS_ALL_ELSE =
+            Pattern.compile("(?m)^table inet [^\\n]*\\{\\n(?:[^}].*\\n|\\n)*?.*hook input [^\\n]*policy drop;");
 
     private final Workstation workstation;
 
@@ -66,18 +80,50 @@ public final class Server {
         return read(ROOT, ". /etc/os-release; echo \"$ID $VERSION_ID\"").strip();
     }
 
-    /** What an earlier setup has left there. A new server has nothing of it. */
+    /**
+     * What a setup has left there: packages, also those of which only the configuration is left, the user for the work and
+     * what it had, the source of the packages, and what the server lists as added. The closed firewall and the login by
+     * key alone may stay, so they do not count.
+     */
     List<String> traces() throws IOException, InterruptedException {
-        return read(ROOT, packages("${Package}") + "; getent passwd " + WORKER
-                + " >/dev/null; case $? in 0) echo " + WORKER + " ;; 2) ;; *) exit 4 ;; esac").lines().toList();
+        return traces("");
+    }
+
+    /** As {@link #traces()}, and that a setup has ever been there. */
+    List<String> tracesOfAnySetup() throws IOException, InterruptedException {
+        return traces(RECORDS + " ");
+    }
+
+    private List<String> traces(String more) throws IOException, InterruptedException {
+        return read(ROOT, packages("porelo*")
+                + "; getent passwd " + WORKER + " >/dev/null; case $? in 0) echo " + WORKER + " ;; 2) ;; *) exit 4 ;; esac"
+                + "; for f in /etc/apt/sources.list.d/porelo.list /usr/share/keyrings/porelo.gpg /home/" + WORKER
+                + "; do if [ -e $f ]; then echo $f; fi; done"
+                + (more.isEmpty() ? "" : "; if [ -e " + more + "]; then echo " + more + "; fi")
+                + "; r=" + RECORDS + "/added.jsonl; if [ -e $r ]; then sed -E '/\"kind\":\"(firewall|ssh)\"/d; "
+                + "s/.*\"kind\":\"([a-z]*)\".*/recorded: \\1/' $r; fi").lines().map(String::strip).toList();
+    }
+
+    /** All packages that are there, also those of which only the configuration is left. */
+    List<String> packages() throws IOException, InterruptedException {
+        return read(ROOT, packages("")).lines().sorted().toList();
+    }
+
+    /** Whether the person has said which key the server shows on its own console. */
+    boolean namesItsKey() {
+        return Files.isReadable(workstation.serverFingerprint());
     }
 
     /**
-     * The fingerprint of the key of the server that answers at the address. It shows whether the window tells the truth, not
-     * whether somebody stands between: only the provider's console could say that.
+     * The fingerprint of the server's key, as the person has read it on the server's own console. It is not asked over the
+     * network, where somebody could stand between.
      */
-    String fingerprint() throws IOException, InterruptedException {
-        return read(ROOT, "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub").split(" ")[1];
+    String fingerprint() throws IOException {
+        final String fingerprint = Files.readString(workstation.serverFingerprint()).strip();
+        if (!fingerprint.matches("SHA256:[A-Za-z0-9+/]{43}")) {
+            throw new IOException("The file " + workstation.serverFingerprint() + " has something else than one fingerprint");
+        }
+        return fingerprint;
     }
 
     /** Whether root lets in the person with this public key. */
@@ -89,15 +135,15 @@ public final class Server {
     /** Which of these packages are installed. */
     Set<String> installed(Set<String> packages) throws IOException, InterruptedException {
         final Set<String> installed = new TreeSet<>();
-        read(ROOT, packages("${Package} ${db:Status-Status}")).lines()
-                .map(line -> line.split(" ")).filter(parts -> parts[1].equals("installed") && packages.contains(parts[0]))
-                .forEach(parts -> installed.add(parts[0]));
+        packages().stream().filter(packages::contains).forEach(installed::add);
         return installed;
     }
 
-    /** Lists Porelo's packages. The exit code 1 says that there is none, and a higher one that the list could not be read. */
-    private static String packages(String format) {
-        return "dpkg-query -W -f '" + format + "\\n' 'porelo*' 2>/dev/null; [ $? -le 1 ] || exit 3";
+    /** Lists packages by their names, or all. The exit code 1 says that there is none, and a higher one is an error. */
+    private static String packages(String names) {
+        return "l=$(dpkg-query -W -f '${Package} ${db:Status-Status}\\n' " + (names.isEmpty() ? "" : "'" + names + "' ")
+                + "2>/dev/null); [ $? -le 1 ] || exit 3; printf '%s\\n' \"$l\" | awk '$2 == \"installed\" {print $1}"
+                + " $2 != \"installed\" && $2 != \"not-installed\" && NF {print $1 \" (\" $2 \")\"}'";
     }
 
     /** The user whom the person's key lets in for the work. */
@@ -108,7 +154,7 @@ public final class Server {
     /** Whether somebody is about to type a passphrase for a new vault, and the terminal no longer shows what is typed. */
     boolean waitsForPassphrase() throws IOException, InterruptedException {
         // The brackets keep this command itself out of the list.
-        return read(WORKER, "t=$(ps -u " + WORKER + " -o tty=,args= | awk '/[p]orelo vault init/ && $1 ~ /^pts/ {print $1; exit}')"
+        return read(WORKER, "t=$(ps -u " + WORKER + " -o tty=,args= | awk '/[p]orelo (setup|vault init)/ && $1 ~ /^pts/ {print $1; exit}')"
                 + "; if [ -n \"$t\" ] && stty -F \"/dev/$t\" -a | grep -q -- ' -echo '; then echo hidden; fi").strip().equals("hidden");
     }
 
@@ -130,14 +176,33 @@ public final class Server {
         return missing;
     }
 
-    /** How the server answers somebody who comes as the user for the work without a key. */
-    String answerWithoutKey() throws IOException, InterruptedException {
-        return refusal(run(WORKER, "true", "-o", "PreferredAuthentications=none"));
+    /** How the server answers somebody who comes without a key. It names every way in that is still open. */
+    String answerWithoutKey(String user) throws IOException, InterruptedException {
+        return refusal(run(user, "true", "-o", "PreferredAuthentications=none"));
     }
 
-    /** How the server answers somebody who wants to be root. It names every way in that is still open. */
-    String answerToRoot() throws IOException, InterruptedException {
-        return refusal(run(ROOT, "true"));
+    /**
+     * What the firewall lets in besides SSH. Its rules alone do not say it, because one can let in everything. So somebody
+     * listens on the server for a moment, and the person's PC tries to reach them.
+     */
+    List<String> openings() throws IOException, InterruptedException {
+        final List<String> openings = new ArrayList<>();
+        // Only a table of this family counts for IPv4 and IPv6. The person's PC may have no IPv6 to try it.
+        if (!DROPS_ALL_ELSE.matcher(read(ROOT, "nft list ruleset")).find()) {
+            openings.add("no rule for IPv4 and IPv6 drops the rest");
+        }
+        read(ROOT, "systemctl stop " + LISTENER + " 2>/dev/null; systemd-run --quiet --collect --unit=" + LISTENER
+                + " python3 -c 'import socket, time; s = socket.create_server((\"::\", " + PORT
+                + "), family=socket.AF_INET6, dualstack_ipv6=True); time.sleep(60)'"
+                + "; for i in 1 2 3 4 5 6 7 8 9 10; do " + LISTENS + " && exit 0; sleep 0.5; done; exit 5");
+        // SSH says "connect to host" only if nobody could be reached. Everything else comes from a connection.
+        final CommandResult knock = run(ROOT, "true", "-p", String.valueOf(PORT), "-o", "ConnectTimeout=5");
+        // If nobody listens any more, the answer says nothing about the firewall.
+        read(ROOT, LISTENS + " || exit 5; systemctl stop " + LISTENER);
+        if (!knock.err().contains("connect to host")) {
+            openings.add("port " + PORT);
+        }
+        return openings;
     }
 
     private String refusal(CommandResult result) throws IOException {

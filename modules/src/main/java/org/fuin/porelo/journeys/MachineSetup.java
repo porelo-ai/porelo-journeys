@@ -3,71 +3,73 @@ package org.fuin.porelo.journeys;
 import java.util.List;
 import java.util.Set;
 
-/** The pages on which a person sets up a new machine, in their order. Every method ends on the next page. */
+/** The pages on which a person adds a machine, in their order, and the way back. Every method ends on the next page. */
 public interface MachineSetup {
 
-    String IDENTITY = "1. Your person identity";
+    String MACHINE = "The machine";
 
-    String ADDRESS = "2. Where it is";
+    String USE = "Its use";
 
-    String PREPARE = "3. Preparing it";
+    String PARTS = "What it gets";
 
-    String CONNECT = "4. Reaching it as " + Server.WORKER;
+    String REVIEW = "Check and start";
 
-    String VAULT = "5. The vault";
-
-    String DRIVE = "6. Your own drive (optional)";
-
-    String LOCK = "7. Closing the way root came in (optional)";
+    String INSTALL = "Install";
 
     /** Whether the person sees the page with this title. */
     boolean shows(String page) throws Exception;
 
-    /** Adds a machine that is new, and on which the person is an administrator. */
-    void begin(String name) throws Exception;
+    /** Begins to add a machine that is reached over SSH, and enters its address and who logs in. */
+    void begin(String address, String login) throws Exception;
 
-    /** The person says who they are with the key in their SSH agent. */
-    void identify() throws Exception;
+    /** What the window shows of the server's key. The window waits for {@link #trust(String)}. */
+    String key() throws Exception;
 
-    /** Enters the address, and returns what the window shows of the server's key. The window waits for {@link #trust()}. */
-    String askForKey(String address) throws Exception;
+    /** The person knows the key, sees what is on the machine, and gives it a name. */
+    void trust(String name) throws Exception;
 
-    /** The person knows the key, and logs in. */
-    void trust() throws Exception;
+    /** The server is only for the person's own work, so everything but SSH is closed. */
+    void useForOwnWork() throws Exception;
 
-    /** Asks the server what it can get, and chooses these packages. */
-    void choose(List<String> packages) throws Exception;
+    /** Chooses an agent and one more part. */
+    void choose(String agent, String part) throws Exception;
 
-    /** The packages that are chosen. */
+    /** The agents and parts that the window would install, by its own summary. */
     Set<String> chosen() throws Exception;
 
-    /** Lets the window show what the setup would do. */
+    /** Lets the window show what runs on the machine. */
     void preview() throws Exception;
 
     /** Whether the person has seen what the setup would do, and can run it. */
     boolean canInstall() throws Exception;
 
-    /** Runs the setup. */
+    /** Runs the setup until the window asks for the passphrase of the new vault. */
     void install() throws Exception;
 
-    /** Connects as the user for the work. */
-    void connect() throws Exception;
-
-    /** Opens the terminal in which the vault is made. It asks for a passphrase some time later. */
-    void openVaultTerminal() throws Exception;
+    /** Whether the window waits for the passphrase, in a terminal that it has opened itself. */
+    boolean asksForPassphrase() throws Exception;
 
     /** Types a passphrase into that terminal. It is not saved. */
     void enterPassphrase(String passphrase) throws Exception;
 
-    /** Waits until the vault is there. */
-    void awaitVault() throws Exception;
+    /** Waits until the window has checked the machine and calls it ready. */
+    void awaitReady() throws Exception;
 
-    /** Goes on without a drive, and turns off the login as root and with a password. */
-    void lock() throws Exception;
+    /** Whether the setup has ended well, and the machine can be opened. */
+    boolean isReady() throws Exception;
 
-    /** Ends the setup, and sees whether the machine can work. */
+    /** Opens the machine, and sees whether it can work. */
     void finish(String name) throws Exception;
+
+    /** Whether the window shows the page of a machine that can work. */
+    boolean showsReadyMachine() throws Exception;
+
+    /** Reads what is lost, what goes, and what stays, and takes Porelo off the machine whose page is open. */
+    void takeOff() throws Exception;
 
     /** The names of all machines in the window. */
     Set<String> machines() throws Exception;
+
+    /** What every installation gets unless the person leaves it out. */
+    List<String> ALWAYS = List.of("Porelo", "the message filter");
 }

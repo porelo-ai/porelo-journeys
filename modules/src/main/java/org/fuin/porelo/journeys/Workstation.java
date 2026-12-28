@@ -72,9 +72,19 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         return home.resolve(".config/porelo-journeys/server-address");
     }
 
+    /** File with the fingerprint that the server shows on its own console. The person has copied it from there. */
+    Path serverFingerprint() {
+        return home.resolve(".config/porelo-journeys/server-fingerprint");
+    }
+
     /** The server's keys, as the reader has seen them. */
     Path serverKeys() {
         return cache().resolve("server-keys");
+    }
+
+    /** The packages that were on the server before anything of Porelo. */
+    Path serverPackages() {
+        return cache().resolve("server-packages");
     }
 
     /** What Porelo's window keeps for its next start. */

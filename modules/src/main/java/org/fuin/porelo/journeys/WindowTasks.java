@@ -70,7 +70,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     static final String MACHINES = "My machines";
 
-    static final String ANOTHER_MACHINE = "Watch another machine…";
+    static final String ANOTHER_MACHINE = "Add a machine…";
 
     static final String REFRESH_MACHINES = "Refresh every machine now";
 

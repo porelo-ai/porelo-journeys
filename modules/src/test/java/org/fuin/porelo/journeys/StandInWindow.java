@@ -204,8 +204,9 @@ final class StandInWindow implements WindowProgram {
                 }
                 case "machines" -> {
                     menu();
-                    button("Watch another machine…");
-                    button("Watch another machine…");
+                    // The one of the title bar, and the one of the page.
+                    button("Add a machine…");
+                    button("Add a machine…");
                     button("Refresh every machine now");
                 }
                 case "needs" -> {
