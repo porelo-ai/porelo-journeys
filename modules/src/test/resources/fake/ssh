@@ -24,6 +24,7 @@ if [ "$user" = agent ] && [ ! -e "$SERVER/agent" ]; then
     echo "$user@$address: Permission denied (publickey)." >&2; exit 255
 fi
 
+case "$command" in *dpkg-query*) [ ! -e "$SERVER/packages-unreadable" ] || exit 3 ;; esac
 case "$command" in
     true) ;;
     *os-release*) cat "$SERVER/system" ;;

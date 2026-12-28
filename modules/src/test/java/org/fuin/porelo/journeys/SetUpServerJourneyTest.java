@@ -1,6 +1,7 @@
 package org.fuin.porelo.journeys;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -115,6 +116,13 @@ class SetUpServerJourneyTest {
         Files.writeString(server.resolve("packages"), "porelo\n");
 
         WorkWithAgentJourneyTest.assertStop(run(), "new-server", Phase.OUTCOME, "what Porelo has left on the server");
+    }
+
+    @Test
+    void doesNotTakeAServerForNewWhosePackagesCannotBeRead() throws Exception {
+        Files.createFile(server.resolve("packages-unreadable"));
+
+        WorkWithAgentJourneyTest.assertStop(run(), "new-server", Phase.OUTCOME, "could not answer root. Exit code 3");
     }
 
     @Test
@@ -233,6 +241,34 @@ class SetUpServerJourneyTest {
         assertThat(key).as("the public key for the server").doesNotExist();
         assertThat(workstation.serverKeys()).as("what the reader has seen").doesNotExist();
         assertThat(workstation.serverAddress()).as("the person has made this file").exists();
+    }
+
+    @Test
+    void cleanupCanBeDoneAgainAfterItStopped() throws Exception {
+        final RunResult result = run();
+        final Path config = workstation.ssh().resolve("config");
+        write(config, "Host porelo-my-server\n    HostName " + ADDRESS + "\n");
+        final Path known = workstation.ssh().resolve("known_hosts");
+        write(known, "not a line of this file\n");
+
+        assertThatThrownBy(() -> clean(result)).as("ssh-keygen refuses the file").hasStackTraceContaining("ssh-keygen");
+        assertThat(config).as("it still says which address is to be forgotten").content().contains(ADDRESS);
+
+        write(known, ADDRESS + " ssh-ed25519 AAAA\n");
+        clean(result);
+
+        assertThat(known).as("the known servers").content().doesNotContain(ADDRESS);
+        assertThat(config).as("the settings of SSH").content().doesNotContain(ADDRESS);
+    }
+
+    @Test
+    void cleanupKeepsWhatThePersonEnteredForAnotherMachine() throws Exception {
+        final RunResult result = run();
+        write(workstation.windowSettings(), "{\"setupDraft\":{\"name\":\"another\"}}");
+
+        clean(result);
+
+        assertThat(workstation.windowSettings()).as("the draft").content().contains("another");
     }
 
     @Test

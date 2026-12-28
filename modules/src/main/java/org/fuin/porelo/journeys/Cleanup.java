@@ -61,11 +61,15 @@ final class Cleanup {
     /** Takes the machine out of the window and out of SSH's files. What was done on the machine itself stays there. */
     void removeMachine(String machine) throws IOException, InterruptedException, CommandFailedException {
         new WindowSettings(workstation.windowSettings()).forget(machine);
-        final Optional<SshHosts.Host> host = new SshHosts(workstation.ssh()).remove(SshHosts.name(machine));
+        final SshHosts hosts = new SshHosts(workstation.ssh());
+        final String name = SshHosts.name(machine);
+        final Optional<String> address = hosts.address(name);
         final Path known = workstation.ssh().resolve("known_hosts");
-        if (host.isPresent() && Files.exists(known)) {
-            forget(host.get().address(), known);
+        if (address.isPresent() && Files.exists(known)) {
+            forget(address.get(), known);
         }
+        // Last, because only it says which address is to be forgotten if this has to be done again.
+        hosts.remove(name);
     }
 
     /** Works on a copy, because ssh-keygen replaces the person's own backup of the file. */

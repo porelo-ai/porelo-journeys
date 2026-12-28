@@ -130,10 +130,12 @@ review() {
     if [ -e "$FAKE/pushes" ]; then git -C "$repair" push --quiet "$(git remote get-url origin)" "HEAD:$(git symbolic-ref HEAD)"; fi
     average=15
     if [ -e "$FAKE/one-mistake" ]; then average=9; fi
+    third=src/Invoice.java
+    if [ -e "$FAKE/comment-elsewhere" ]; then third=../private.txt; fi
     cat > "$FAKE/held-review-1.json" <<HELD
 [{"id":"a1","direction":"outgoing","operation":"comment","path":"src/Invoice.java","startLine":$average,"endLine":$average,"text":"The loop runs one step too far.\n\nFixed in commit 1."},
 {"id":"a2","direction":"outgoing","operation":"comment","path":"src/Invoice.java","startLine":9,"endLine":9,"text":"The discount is added. It must be taken off the price, as the comment above the method says."},
-{"id":"a3","direction":"outgoing","operation":"comment","path":"src/Invoice.java","startLine":1,"endLine":1,"text":"Nothing tests these methods."}]
+{"id":"a3","direction":"outgoing","operation":"comment","path":"$third","startLine":1,"endLine":1,"text":"Nothing tests these methods."}]
 HELD
     echo "-- done, 2 turns"
 }

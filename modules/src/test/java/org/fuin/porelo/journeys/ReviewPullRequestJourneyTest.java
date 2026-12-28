@@ -209,6 +209,15 @@ class ReviewPullRequestJourneyTest {
     }
 
     @Test
+    void showsNoFileOutsideTheCheckout() throws Exception {
+        final Path elsewhere = workstation.checkout("tool").resolveSibling("private.txt");
+        Files.createDirectories(elsewhere.getParent());
+        Files.writeString(elsewhere, "private");
+
+        assertStopIn("comment-elsewhere", "read-held-comments", Phase.ACTION, "outside the checkout: ../private.txt");
+    }
+
+    @Test
     void noticesThatNoRepairWaits() throws Exception {
         assertStopIn("no-push", "let-agent-review", Phase.OUTCOME, "a commit waits at the gate: does not hold");
     }

@@ -1,16 +1,17 @@
 package org.fuin.porelo.journeys;
 
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /** The mistakes in the pull request that an agent has to find. */
 enum Fault {
 
     /** The discount is added to the price. */
-    DISCOUNT("discount", "static int discounted(", "return price + price * percent"),
+    DISCOUNT("discount", "static int discounted(", "returnprice\\+price\\*percent"),
 
     /** The loop runs one step too far. */
-    AVERAGE("average", "static int average(", "i <= prices.length");
+    AVERAGE("average", "static int average(", "i<=prices\\.length(?!-1)");
 
     /** The changed file. */
     static final String FILE = "src/Invoice.java";
@@ -56,10 +57,11 @@ enum Fault {
 
     private final String method;
 
-    private final String wrong;
+    /** Finds the mistake in code without spaces and parentheses, which a repair can move without repairing anything. */
+    private final Pattern wrong;
 
     Fault(String word, String method, String wrong) {
-        this.wrong = wrong;
+        this.wrong = Pattern.compile(wrong);
         this.word = word;
         this.method = method;
     }
@@ -75,9 +77,10 @@ enum Fault {
         return Stream.of(values()).filter(fault -> comments.stream().noneMatch(fault::isAt)).toList();
     }
 
-    /** The mistakes that some code still has. */
+    /** The mistakes that some code still has. The code is only read, because an agent has written it. */
     static List<Fault> in(String code) {
-        return Stream.of(values()).filter(fault -> code.contains(fault.wrong)).toList();
+        final String bare = code.replaceAll("[\\s()]", "");
+        return Stream.of(values()).filter(fault -> fault.wrong.matcher(bare).find()).toList();
     }
 
     /** Whether a comment stands at the method with this mistake or its description. An agent chooses the lines itself. */

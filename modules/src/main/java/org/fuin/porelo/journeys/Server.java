@@ -68,8 +68,8 @@ public final class Server {
 
     /** What an earlier setup has left there. A new server has nothing of it. */
     List<String> traces() throws IOException, InterruptedException {
-        return read(ROOT, "dpkg-query -W -f '${Package}\\n' 'porelo*' 2>/dev/null; getent passwd " + WORKER
-                + " | cut -d: -f1").lines().toList();
+        return read(ROOT, packages("${Package}") + "; getent passwd " + WORKER
+                + " >/dev/null; case $? in 0) echo " + WORKER + " ;; 2) ;; *) exit 4 ;; esac").lines().toList();
     }
 
     /**
@@ -89,10 +89,15 @@ public final class Server {
     /** Which of these packages are installed. */
     Set<String> installed(Set<String> packages) throws IOException, InterruptedException {
         final Set<String> installed = new TreeSet<>();
-        read(ROOT, "dpkg-query -W -f '${Package} ${db:Status-Status}\\n' 'porelo*' 2>/dev/null || true").lines()
+        read(ROOT, packages("${Package} ${db:Status-Status}")).lines()
                 .map(line -> line.split(" ")).filter(parts -> parts[1].equals("installed") && packages.contains(parts[0]))
                 .forEach(parts -> installed.add(parts[0]));
         return installed;
+    }
+
+    /** Lists Porelo's packages. The exit code 1 says that there is none, and a higher one that the list could not be read. */
+    private static String packages(String format) {
+        return "dpkg-query -W -f '" + format + "\\n' 'porelo*' 2>/dev/null; [ $? -le 1 ] || exit 3";
     }
 
     /** The user whom the person's key lets in for the work. */
@@ -159,6 +164,10 @@ public final class Server {
         final CommandResult result = run(user, command);
         if (result.exitCode() == NO_CONNECTION) {
             throw new IOException("No connection to the server as " + user + ": " + unnamed(result.err().strip()));
+        }
+        if (result.exitCode() != 0) {
+            throw new IOException("The server could not answer " + user + ". Exit code " + result.exitCode() + ": "
+                    + unnamed(result.err().strip()));
         }
         return result.out();
     }

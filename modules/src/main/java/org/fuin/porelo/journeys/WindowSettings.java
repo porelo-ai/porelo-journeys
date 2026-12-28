@@ -35,7 +35,9 @@ record WindowSettings(Path file) {
             }
         }
         // What the person had entered for a machine that was not finished.
-        settings.putNull("setupDraft");
+        if (settings.path("setupDraft").path("name").asText().equals(machine)) {
+            settings.putNull("setupDraft");
+        }
         Files.writeString(file, JSON.writeValueAsString(settings));
     }
 }

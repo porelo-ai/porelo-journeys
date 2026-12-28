@@ -15,14 +15,6 @@ import java.util.regex.Pattern;
  */
 record SshHosts(Path directory) {
 
-    /**
-     * A host that Porelo's window has written.
-     *
-     * @param address Its {@code HostName}.
-     */
-    record Host(String address) {
-    }
-
     /** How the window names the public key by which SSH finds the person's key in the agent. */
     private static final String PERSON_KEY = "porelo-person-";
 
@@ -36,9 +28,18 @@ record SshHosts(Path directory) {
 
     /** The user as whom SSH reaches a host, if the settings have the host. */
     Optional<String> user(String name) throws IOException {
+        return value(block(name), "User");
+    }
+
+    /** The address of a host, if the settings have the host. */
+    Optional<String> address(String name) throws IOException {
+        return value(block(name), "HostName");
+    }
+
+    private List<String> block(String name) throws IOException {
         final Path file = directory.resolve("config");
         if (!Files.exists(file)) {
-            return Optional.empty();
+            return List.of();
         }
         final List<String> block = new ArrayList<>();
         boolean inside = false;
@@ -50,7 +51,7 @@ record SshHosts(Path directory) {
                 block.add(line);
             }
         }
-        return value(block, "User");
+        return block;
     }
 
     /** Whether the settings have the host. */
@@ -64,10 +65,10 @@ record SshHosts(Path directory) {
     }
 
     /** Removes the block of a host, and its public key if no other host uses it. */
-    Optional<Host> remove(String name) throws IOException {
+    void remove(String name) throws IOException {
         final Path file = directory.resolve("config");
         if (!Files.exists(file)) {
-            return Optional.empty();
+            return;
         }
         final List<String> kept = new ArrayList<>();
         final List<String> removed = new ArrayList<>();
@@ -79,7 +80,7 @@ record SshHosts(Path directory) {
             (inside ? removed : kept).add(line);
         }
         if (removed.isEmpty()) {
-            return Optional.empty();
+            return;
         }
         Files.write(file, kept);
         final Optional<Path> key = value(removed, "IdentityFile").map(Path::of);
@@ -87,7 +88,6 @@ record SshHosts(Path directory) {
                 && kept.stream().noneMatch(line -> line.contains(key.get().toString()))) {
             Files.deleteIfExists(key.get());
         }
-        return value(removed, "HostName").map(Host::new);
     }
 
     private static Optional<String> value(List<String> block, String key) {

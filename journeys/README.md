@@ -95,7 +95,9 @@ window but changes nothing on it. It also needs what *One task, several reposito
 - the window's option *Hide addresses*. Without it the journey does not begin, because every picture would show the address.
 
 The address goes into the window through the clipboard, and neither it nor the passphrase of the new vault is saved with a
-run. **Look at every picture of a recording all the same before you show it to somebody.**
+run. The journey compares the key that the window shows with the one it reads itself over SSH. That proves that the window
+tells the truth, not that nobody stands between: only the provider's console could show that. **Look at every picture of a
+recording all the same before you show it to somebody.**
 
 ## Files beside a journey
 

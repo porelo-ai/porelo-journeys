@@ -134,7 +134,11 @@ final class HeldTab {
         if (shown.equals(place)) {
             return;
         }
-        final Path file = checkout.resolve(comment.path());
+        // An agent has chosen the path. What lies elsewhere, also behind a link, must not reach a picture.
+        final Path file = checkout.resolve(comment.path()).toRealPath();
+        if (!file.startsWith(checkout.toRealPath())) {
+            throw new IOException("The comment " + comment.id() + " is about a file outside the checkout: " + comment.path());
+        }
         final String line = Files.readAllLines(file, StandardCharsets.UTF_8).get(comment.startLine() - 1);
         ide.open(file, comment.startLine());
         ide.await(IdeReview.EDITOR, LIMIT, "shows " + place, editor -> plain(editor.text()).contains(plain(line)));
