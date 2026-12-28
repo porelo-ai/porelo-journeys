@@ -13,6 +13,9 @@ interface WindowProgram {
     /** What is not installed but needed. */
     List<String> missing();
 
+    /** What is not installed but needed to paste into it. */
+    List<String> missingForPasting();
+
     /** How long it may take until it shows what a person waits for. Asking the forge took at most 9 s. */
     default Duration limit() {
         return Duration.ofSeconds(60);

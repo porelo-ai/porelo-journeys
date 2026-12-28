@@ -71,6 +71,11 @@ final class StandInWindow implements WindowProgram {
         return missing;
     }
 
+    @Override
+    public List<String> missingForPasting() {
+        return List.of();
+    }
+
     /** Nothing here takes long. */
     @Override
     public Duration limit() {
@@ -400,12 +405,12 @@ final class StandInWindow implements WindowProgram {
 
         @Override
         public void paste(String text) {
-            throw new UnsupportedOperationException();
+            type(text);
         }
 
         @Override
         public void turnWheel(int steps) {
-            throw new UnsupportedOperationException();
+            // Every page fits.
         }
 
         @Override

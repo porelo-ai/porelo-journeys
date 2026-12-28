@@ -10,6 +10,7 @@ exactly what happens.
 | [Review in IntelliJ](#review-in-intellij) | IntelliJ | The approved change is on a branch of its own |
 | [One task, several repositories](#one-task-several-repositories) | Porelo's window and terminal | One change for three repositories waits at the gate |
 | [Have a pull request reviewed](#have-a-pull-request-reviewed) | Window, IntelliJ, and Firefox | One comment and a repair are at the pull request, each when the person decided it |
+| [Set up a server](#set-up-a-server) | Porelo's window | A rented server is ready for work, and only the person's key opens it |
 
 The first three build on each other and run in this order.
 
@@ -75,6 +76,25 @@ certificate. The journey makes the colleague's repository there, and `clean` del
 
 A review has no choice of a model, so the agent uses its own. A run took two and a half minutes for the review and cost
 about 25 cents.
+
+## Set up a server
+
+[set-up-server.feature](set-up-server.feature): *A rented server with nothing but Ubuntu becomes a machine for work*
+
+A person adds a new server in Porelo's window, compares its key, chooses what gets installed, and reads the commands before
+they run. They create a vault there and turn off the login as root and with a password. The outcomes are read over SSH on the
+server itself.
+
+**It needs a server that is used only once**, because the journey locks root out, and `clean` takes the server out of the
+window but changes nothing on it. It also needs what *One task, several repositories* names for the window, and:
+
+- a new server with Ubuntu 26.04 where root logs in with the person's SSH key, and that key in the person's SSH agent,
+- the file `.config/porelo-journeys/server-address` in the home directory with its address,
+- the program `xclip`, and
+- the window's option *Hide addresses*. Without it the journey does not begin, because every picture would show the address.
+
+The address goes into the window through the clipboard, and neither it nor the passphrase of the new vault is saved with a
+run. **Look at every picture of a recording all the same before you show it to somebody.**
 
 ## Files beside a journey
 

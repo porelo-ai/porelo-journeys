@@ -36,6 +36,7 @@ final class Scenes implements RunListener {
             OpenPullRequest.class, this::pullRequest,
             PrivateFile.class, this::privateFile,
             AskAgent.class, this::answer,
+            NewServer.class, this::allTasks,
             LeaveConsole.class, this::runningTasks,
             ChangeWaitsAtGate.class, this::waitingChange);
 
@@ -75,6 +76,11 @@ final class Scenes implements RunListener {
 
     private void answer(Call call) throws InterruptedException {
         terminal.read();
+    }
+
+    /** Before the first server, all work runs on the PC. */
+    private void allTasks(Call call) throws IOException, InterruptedException, CommandFailedException {
+        show(workstation.poreloCommand("task", "list"));
     }
 
     private void runningTasks(Call call) throws IOException, InterruptedException, CommandFailedException {

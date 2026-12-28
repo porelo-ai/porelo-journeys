@@ -339,6 +339,11 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     }
 
     @Override
+    public MachineSetup machineSetup() {
+        return new WindowMachineSetup(app(), limit);
+    }
+
+    @Override
     public void showWaiting(String task) throws Exception {
         final App app = app();
         goTo(app, NEEDS_YOU);

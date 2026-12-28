@@ -48,6 +48,14 @@ public final class PoreloProject implements Project {
     /** What the window's session leaves. */
     static final String WINDOW = "window";
 
+    /** A machine in the list of Porelo's window, by its name there. */
+    static final String MACHINE = "machine";
+
+    /** The keys of the server, as the reader has seen them. */
+    static final String SERVER_KEYS = "server-keys";
+
+    private static final String SSH = "ssh";
+
     /** An agent can end its answer while its tests still run in the background. Then it commits and pushes by itself. */
     private static final Duration GATE_LIMIT = Duration.ofMinutes(5);
 
@@ -72,6 +80,8 @@ public final class PoreloProject implements Project {
 
     private final Duration forgeLimit;
 
+    private final String ssh;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
         this(Workstation.current(), Example.UTILS4J, Installer.APT);
@@ -84,7 +94,7 @@ public final class PoreloProject implements Project {
     /** Uses the programs of the workstation, and waits as long as given for what an agent pushes. */
     PoreloProject(Workstation workstation, Example example, Installer installer, Duration gateLimit) {
         this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation), gateLimit,
-                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT);
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, SSH);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window) {
@@ -93,13 +103,20 @@ public final class PoreloProject implements Project {
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window,
             BrowserProgram browser, Forge forge, Duration forgeLimit) {
-        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit);
+        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit, SSH);
+    }
+
+    /** Reaches the server with the given program {@code ssh}. */
+    PoreloProject(Workstation workstation, WindowProgram window, String ssh) {
+        this(workstation, Example.UTILS4J, Installer.APT, IntelliJ.on(workstation), window, GATE_LIMIT,
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, ssh);
     }
 
     private PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide,
-            WindowProgram window, Duration gateLimit, BrowserProgram browser, Forge forge, Duration forgeLimit) {
+            WindowProgram window, Duration gateLimit, BrowserProgram browser, Forge forge, Duration forgeLimit, String ssh) {
         this.forge = forge;
         this.forgeLimit = forgeLimit;
+        this.ssh = ssh;
         this.gateLimit = gateLimit;
         this.ide = ide;
         this.window = window;
@@ -157,7 +174,16 @@ public final class PoreloProject implements Project {
                 new PushRepair(workstation, forgeLimit),
                 new LookAtConversation(workstation),
                 new LookAtRepair(workstation),
-                new PullRequestIsReviewed(workstation));
+                new PullRequestIsReviewed(workstation),
+                new NewServer(workstation, window),
+                new AddMachine(workstation),
+                new Identify(),
+                new EnterAddress(),
+                new InstallOnServer(),
+                new ConnectToServer(workstation),
+                new CreateServerVault(window),
+                new LockServer(),
+                new ServerIsReady());
     }
 
     @Override
@@ -186,6 +212,7 @@ public final class PoreloProject implements Project {
                 .reader(Forge.class, forge)
                 .reader(Setup.class, new Setup())
                 .reader(Gate.class, new Gate(workstation, git))
+                .reader(Server.class, new Server(workstation, ssh))
                 .reader(TaskContainer.class, new TaskContainer(workstation))
                 .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
                 .surface("cli", InstallationSurface.class,
@@ -201,6 +228,8 @@ public final class PoreloProject implements Project {
                 .cleaner(PRIVATE_FILE, cleanup::removePrivateFile)
                 .cleaner(CHECKOUT, cleanup::removeCheckout)
                 .cleaner(NEW_CHECKOUT, cleanup::removeNewCheckout)
+                .cleaner(MACHINE, cleanup::removeMachine)
+                .cleaner(SERVER_KEYS, name -> cleanup.removeServerKeys())
                 .cleaner(WINDOW, name -> cleanup.removeWindow())
                 .cleaner(FORGE_REPOSITORY, cleanup::removeForgeRepository)
                 .cleaner(REPOSITORY, cleanup::removeRepository)

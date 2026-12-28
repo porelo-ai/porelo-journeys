@@ -6,7 +6,9 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
+import org.fuin.provewalk.surface.cli.Command;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
 
@@ -50,6 +52,37 @@ final class Cleanup {
 
     void removeWindow() throws IOException {
         delete(workstation.window());
+    }
+
+    void removeServerKeys() throws IOException {
+        Files.deleteIfExists(workstation.serverKeys());
+    }
+
+    /** Takes the machine out of the window and out of SSH's files. What was done on the machine itself stays there. */
+    void removeMachine(String machine) throws IOException, InterruptedException, CommandFailedException {
+        new WindowSettings(workstation.windowSettings()).forget(machine);
+        final Optional<SshHosts.Host> host = new SshHosts(workstation.ssh()).remove(SshHosts.name(machine));
+        final Path known = workstation.ssh().resolve("known_hosts");
+        if (host.isPresent() && Files.exists(known)) {
+            forget(host.get().address(), known);
+        }
+    }
+
+    /** Works on a copy, because ssh-keygen replaces the person's own backup of the file. */
+    private void forget(String address, Path known) throws IOException, InterruptedException {
+        final Path directory = Files.createTempDirectory("known-hosts");
+        try {
+            final Path copy = Files.copy(known, directory.resolve("known_hosts"));
+            // The message of a failure would name the address, which must not be saved.
+            if (CommandLine.unrecorded().run(Command.of("ssh-keygen", "-R", address, "-f", copy.toString())).exitCode() != 0) {
+                throw new IOException("ssh-keygen could not take the server out of " + known);
+            }
+            Files.write(known, Files.readAllBytes(copy));
+        } catch (CommandFailedException ex) {
+            throw new IOException("ssh-keygen could not be used to take the server out of " + known);
+        } finally {
+            delete(directory);
+        }
     }
 
     void removeNewCheckout(String name) throws IOException {

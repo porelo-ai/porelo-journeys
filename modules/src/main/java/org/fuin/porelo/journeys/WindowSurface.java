@@ -54,6 +54,9 @@ public interface WindowSurface {
     /** Whether the person could add another machine. */
     boolean offersAnotherMachine() throws Exception;
 
+    /** The pages on which the person sets up a new machine. */
+    MachineSetup machineSetup() throws Exception;
+
     /** Shows what waits for the person. */
     void showWaiting(String task) throws Exception;
 

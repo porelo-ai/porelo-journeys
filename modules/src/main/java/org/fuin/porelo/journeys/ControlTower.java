@@ -3,6 +3,7 @@ package org.fuin.porelo.journeys;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.fuin.provewalk.core.Timeline;
 import org.fuin.provewalk.display.Viewer;
 import org.fuin.provewalk.surface.desktop.App;
@@ -33,6 +34,11 @@ record ControlTower(Path directory, Path screenshots) implements WindowProgram {
         programs.add(SERVICES);
         programs.add(PROGRAM);
         return programs.stream().filter(program -> !Workstation.isInstalled(program)).toList();
+    }
+
+    @Override
+    public List<String> missingForPasting() {
+        return Stream.of(RunningApp.clipboardProgram()).filter(program -> !Workstation.isInstalled(program)).toList();
     }
 
     @Override

@@ -1,0 +1,43 @@
+#!/bin/sh
+# Plays a server as the journey reads it. FAKE/server holds its state, which the stand-in for the window changes.
+set -eu
+FAKE=$(cd "$(dirname "$0")/.." && pwd)
+SERVER="$FAKE/server"
+for command; do target=${previous:-}; previous=$command; done
+user=${target%@*}
+address=${target#*@}
+echo "$user" >> "$FAKE/logins"
+
+if [ "$address" != "$(cat "$SERVER/address")" ] || [ -e "$SERVER/off" ]; then
+    echo "ssh: connect to host $address port 22: No route to host" >&2; exit 255
+fi
+if [ "$user" = root ] && [ -e "$SERVER/root-closed" ]; then
+    # One that still takes passwords says so.
+    if [ -e "$SERVER/passwords" ]; then ways="publickey,password"; else ways=publickey; fi
+    echo "$user@$address: Permission denied ($ways)." >&2; exit 255
+fi
+case "$*" in *PreferredAuthentications=none*)
+    if [ -e "$SERVER/worker-passwords" ]; then ways="publickey,password"; else ways=publickey; fi
+    echo "$user@$address: Permission denied ($ways)." >&2; exit 255 ;;
+esac
+if [ "$user" = agent ] && [ ! -e "$SERVER/agent" ]; then
+    echo "$user@$address: Permission denied (publickey)." >&2; exit 255
+fi
+
+case "$command" in
+    true) ;;
+    *os-release*) cat "$SERVER/system" ;;
+    *Status-Status*) [ ! -e "$SERVER/packages" ] || sed 's/$/ installed/' "$SERVER/packages" ;;
+    *dpkg-query*) [ ! -e "$SERVER/packages" ] || cat "$SERVER/packages"; [ ! -e "$SERVER/agent" ] || echo agent ;;
+    *ssh-keygen*) echo "256 $(cat "$SERVER/key") root@server (ED25519)" ;;
+    "id -un") echo "$user" ;;
+    *"vault init"*)
+        # Only a command that asks the terminal learns that it still shows what is typed.
+        case "$command" in *stty*) [ ! -e "$SERVER/echoes" ] || exit 0 ;; esac
+        [ ! -e "$SERVER/asks" ] || echo hidden ;;
+    *"vault status"*) if [ -e "$SERVER/vault" ]; then echo '{"open":true}'; else echo '{"open":false}'; fi ;;
+    *doctor*)
+        if [ -e "$SERVER/incomplete" ]; then state=MISSING; else state=OK; fi
+        echo "{\"findings\":[{\"check\":\"podman\",\"state\":\"$state\"}]}" ;;
+    *) echo "unknown command: $command" >&2; exit 64 ;;
+esac

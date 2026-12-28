@@ -1,0 +1,46 @@
+journey: set-up-server
+title: Set up a server of your own with Porelo
+steps:
+  - step: a new server with nothing but Ubuntu
+    bubble: A server for my agents
+    speech: >
+      So far, all tasks ran on my PC. But I can also use a server for them, so my PC doesn't have to stay on.
+  - step: the person opens the window of Porelo on window
+    bubble: Just rented
+    speech: >
+      I have just rented this one. It only has Ubuntu on it, and my SSH key is already there.
+  - step: the person adds the new machine "my-server" on window
+    bubble: Add a new machine
+    speech: >
+      I add it under "My machines". I give it a name and say that I am an administrator there, and that it is a new
+      machine.
+  - step: the person identifies themselves with their SSH key on window
+    bubble: My key
+    speech: >
+      Porelo logs in with my own SSH key. The key stays in my SSH agent.
+  - step: the person enters the address of the server and compares its key on window
+    bubble: Is it really my server?
+    speech: >
+      Now the address, which I have hidden here. Porelo shows me the server's fingerprint. I compare it with what the
+      server shows in its own console.
+  - step: the person installs "porelo-agent-claude" and "porelo-matrix-homeserver" on the server on window
+    bubble: Look first, then run
+    speech: >
+      I choose what gets installed. Before anything happens, I see all the commands. Only then do I start the setup as
+      root. It takes a while, so we fast-forward.
+  - step: the person connects to "my-server" on window
+    bubble: Connect
+    speech: >
+      The work gets a user of its own on the server. Porelo connects as that user and checks that everything is ready.
+  - step: the person creates the vault of "my-server" on window
+    bubble: A vault of its own
+    speech: >
+      The server gets a vault too. I type the passphrase into a terminal that is connected directly to the server.
+  - step: the person closes the way in for root and passwords on window
+    bubble: Lock it down
+    speech: >
+      I don't need a drive of my own, so I skip that. Finally, I turn off logging in as root and with a password.
+  - step: the person sees on window that "my-server" is ready for work
+    bubble: Done
+    speech: >
+      My server is now in the list, next to my PC. Next, I can start my first task there.

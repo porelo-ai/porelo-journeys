@@ -67,6 +67,26 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         return home.resolve(".config/porelo-journeys/vault-passphrase");
     }
 
+    /** File with the address of the server that a journey sets up. The person rents it, so it is there before. */
+    Path serverAddress() {
+        return home.resolve(".config/porelo-journeys/server-address");
+    }
+
+    /** The server's keys, as the reader has seen them. */
+    Path serverKeys() {
+        return cache().resolve("server-keys");
+    }
+
+    /** What Porelo's window keeps for its next start. */
+    Path windowSettings() {
+        return home.resolve(".config/porelo/frontend.json");
+    }
+
+    /** The directory in which SSH keeps what it knows. */
+    Path ssh() {
+        return home.resolve(".ssh");
+    }
+
     /** Where Maven keeps what it has downloaded for the person. */
     Path mavenRepository() {
         return home.resolve(".m2/repository");
