@@ -17,11 +17,16 @@ steps:
   - step: the person begins a new task on this computer in the project "Default" on window
     bubble: Eine neue Aufgabe
     speech: >
-      Hier beginne ich eine neue Aufgabe auf meinem PC.
+      Hier beginne ich eine neue Aufgabe auf meinem PC. Da ich ohne echtes Projekt arbeite, ist das angezeigte
+      Projekt "Default" schon richtig ausgewählt.
+  - step: the person chooses the checkout "invoices" on window
+    bubble: Mein Git-Checkout
+    speech: >
+      Ich wähle das Verzeichnis mit meinem Git-Checkout auf meinem Laptop aus.
   - step: the person chooses the pull request "Add discount and average" of "invoices" on window
     bubble: Den Pull Request auswählen
     speech: >
-      Ich wähle mein Verzeichnis aus. Porelo findet den Pull Request, der zu diesem Branch gehört.
+      Dann wähle ich den Pull Request zum Branch meines Kollegen aus.
   - step: the person lets the agent of "review-1" review the pull request in "invoices" on window and asks "Also fix the faults in the code."
     bubble: Der Agent prüft und repariert
     speech: >

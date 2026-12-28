@@ -11,18 +11,15 @@ import org.fuin.provewalk.core.Step;
 @Step(value = "the person chooses the pull request {title} of {repository} on {surface}", surface = WindowSurface.class)
 final class ChoosePullRequest implements Module {
 
-    /** The project every installation has. */
-    private static final String PROJECT = "Default";
-
     @Override
     public Entry entry(Context context) {
-        return Entry.require("the window prepares a task in the project",
-                () -> context.surface(WindowSurface.class).preparesTaskIn(PROJECT));
+        return Entry.require("the window asks for a pull request of the checkout",
+                () -> context.surface(WindowSurface.class).offersPullRequests());
     }
 
     @Override
     public void act(Context context) throws Exception {
-        context.surface(WindowSurface.class).choosePullRequest(context.value("repository"), context.value("title"));
+        context.surface(WindowSurface.class).choosePullRequest(context.value("title"));
     }
 
     @Override

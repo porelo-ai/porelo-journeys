@@ -68,7 +68,7 @@ class ReviewPullRequestJourneyTest {
         final RunResult result = run();
 
         assertThat(result.stop()).as("the pull request was reviewed").isEmpty();
-        assertThat(result.passed()).as("every sentence of the journey").hasSize(20);
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(21);
         assertThat(browser.pages).as("the page that the person looks at").singleElement().asString()
                 .endsWith("/kim/tool/pulls/1/files");
         assertThat(forge.comments).as("comments at the forge, as Porelo sends them").extracting(HeldComment::shown)

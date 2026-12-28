@@ -31,7 +31,12 @@ public interface WindowSurface {
     String checkoutName() throws Exception;
 
     /** Chooses a checkout on this computer and a pull request that is open from its branch, by its title. */
-    void choosePullRequest(String checkout, String title) throws Exception;
+    void chooseCheckout(String checkout) throws Exception;
+
+    /** Whether the window asks which pull request of the chosen checkout it is about. */
+    boolean offersPullRequests() throws Exception;
+
+    void choosePullRequest(String title) throws Exception;
 
     /** The title of the chosen pull request, or empty if none is. */
     String chosenPullRequest() throws Exception;

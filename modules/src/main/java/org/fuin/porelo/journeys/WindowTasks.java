@@ -154,9 +154,13 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     public void beginTask(String project) throws Exception {
         final App app = app();
         app.click(button(NEW_WORK), Element.button(NEW_WORK), limit);
-        app.click(button(PROJECT), Element.button(PROJECT), limit);
-        // The window chooses the only project by itself, so the button that opened the list can name it as well.
-        app.click(button(project), Element.button(project).and(Element.button(PROJECT).negate()), limit);
+        app.await(button(PROJECT), Element.button(PROJECT), limit);
+        app.read();
+        // The window chooses the only project by itself.
+        if (!shows(chosen(project))) {
+            app.click(button(PROJECT), Element.button(PROJECT), limit);
+            app.click(button(project), Element.button(project).and(Element.button(PROJECT).negate()), limit);
+        }
         app.await("the project " + project, chosen(project), limit);
         app.read();
     }
@@ -167,7 +171,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     }
 
     @Override
-    public void choosePullRequest(String checkout, String title) throws Exception {
+    public void chooseCheckout(String checkout) throws Exception {
         final App app = app();
         app.click(button(TO_REPOSITORIES), Element.button(TO_REPOSITORIES), limit);
         app.click(button(CHOOSE_CHECKOUT), Element.button(CHOOSE_CHECKOUT), limit);
@@ -176,7 +180,18 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.click("the checkout " + checkout, element -> element.role().equals(Element.BUTTON)
                 && element.lines().equals(List.of(checkout, IS_CHECKOUT)), limit);
         app.click(button(USE_CHECKOUT), Element.button(USE_CHECKOUT), limit);
+        app.await("the field \"" + PULL_REQUEST + "\"", Element.says(PULL_REQUEST), limit);
         app.read();
+    }
+
+    @Override
+    public boolean offersPullRequests() throws Exception {
+        return shows(Element.says(PULL_REQUEST));
+    }
+
+    @Override
+    public void choosePullRequest(String title) throws Exception {
+        final App app = app();
         app.click("the field \"" + PULL_REQUEST + "\"", Element.says(PULL_REQUEST), limit);
         app.read();
         app.click("the pull request " + title, Element.button(title), limit);

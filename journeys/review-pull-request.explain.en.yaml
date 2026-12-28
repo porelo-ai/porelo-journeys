@@ -17,11 +17,16 @@ steps:
   - step: the person begins a new task on this computer in the project "Default" on window
     bubble: A new task
     speech: >
-      Here I begin a new task on my PC.
+      Here I begin a new task on my PC. I work without a real project, so the project "Default" that it shows
+      is already the right one.
+  - step: the person chooses the checkout "invoices" on window
+    bubble: My Git checkout
+    speech: >
+      I choose the folder with my Git checkout on my laptop.
   - step: the person chooses the pull request "Add discount and average" of "invoices" on window
     bubble: Choose the pull request
     speech: >
-      I choose my checkout. Porelo finds the pull request that belongs to this branch.
+      Then I choose the pull request for my colleague's branch.
   - step: the person lets the agent of "review-1" review the pull request in "invoices" on window and asks "Also fix the faults in the code."
     bubble: The agent reviews and repairs
     speech: >

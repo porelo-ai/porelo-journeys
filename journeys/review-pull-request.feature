@@ -5,6 +5,7 @@ Feature: Have a pull request reviewed
     And the pull request "Add discount and average" of a colleague in the repository "invoices"
     When the person opens the window of Porelo on window
     And the person begins a new task on this computer in the project "Default" on window
+    And the person chooses the checkout "invoices" on window
     And the person chooses the pull request "Add discount and average" of "invoices" on window
     And the person lets the agent of "review-1" review the pull request in "invoices" on window and asks "Also fix the faults in the code."
     And the person opens "invoices" on ide

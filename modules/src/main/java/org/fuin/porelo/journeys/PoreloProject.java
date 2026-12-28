@@ -163,6 +163,7 @@ public final class PoreloProject implements Project {
                 new LookAtMachines(),
                 new SeeWaitingChange(workstation),
                 new OpenPullRequest(workstation, forgeLimit),
+                new ChooseCheckout(),
                 new ChoosePullRequest(),
                 new LetAgentReview(workstation, forgeLimit),
                 new ReadHeldComments(workstation),
