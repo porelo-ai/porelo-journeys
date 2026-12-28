@@ -29,7 +29,8 @@ openssl x509 -req -in "$work/forge.csr" -CA "$directory/ca.pem" -CAkey "$work/ca
 sudo install -m 644 "$directory/ca.pem" /usr/local/share/ca-certificates/journeys-forge.crt
 sudo update-ca-certificates >/dev/null 2>&1
 cat "$directory/ca.pem" >>"$HOME/.config/porelo/ca-certificates.pem"
-sudo mkdir -p /etc/firefox/policies
+# Firefox runs as the person and has to read them, whatever the umask above.
+sudo install -d -m 755 /etc/firefox /etc/firefox/policies
 sudo tee /etc/firefox/policies/policies.json >/dev/null <<'POLICIES'
 {"policies": {"Certificates": {"Install": ["/etc/firefox/policies/journeys-forge.pem"]}, "DisableTelemetry": true,
  "OverrideFirstRunPage": "", "DontCheckDefaultBrowser": true}}
