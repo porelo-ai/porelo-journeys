@@ -127,7 +127,8 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         final App app = app();
         app.click(button(NEW_WORK), Element.button(NEW_WORK), limit);
         app.click(button(PROJECT), Element.button(PROJECT), limit);
-        app.click(button(project), Element.button(project), limit);
+        // The window chooses the only project by itself, so the button that opened the list can name it as well.
+        app.click(button(project), Element.button(project).and(Element.button(PROJECT).negate()), limit);
         app.await("the project " + project, chosen(project), limit);
         app.read();
     }

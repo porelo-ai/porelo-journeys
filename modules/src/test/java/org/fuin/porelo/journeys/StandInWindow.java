@@ -94,7 +94,8 @@ final class StandInWindow implements WindowProgram {
 
         private String page = "work";
 
-        private String project = "Choose a project on this machine";
+        /** The window chooses the only project of a machine by itself. */
+        private String project = "Default\nAny repository";
 
         private final List<String> chosen = new ArrayList<>();
 
@@ -119,7 +120,10 @@ final class StandInWindow implements WindowProgram {
                     button("Project\n" + project);
                     button("Next: the repositories");
                 }
-                case "projects" -> button("Default\nAny repository");
+                case "projects" -> {
+                    button("Project\n" + project);
+                    button("Default\nAny repository");
+                }
                 case "machine" -> button("From my forges");
                 case "forges" -> forges();
                 case "task" -> {
@@ -252,7 +256,7 @@ final class StandInWindow implements WindowProgram {
                 case "New work" -> page = "project";
                 case "Project" -> page = "projects";
                 case "Default" -> {
-                    project = "Default";
+                    project = "Default\nAny repository";
                     page = "project";
                 }
                 case "Next: the repositories" -> page = "machine";
