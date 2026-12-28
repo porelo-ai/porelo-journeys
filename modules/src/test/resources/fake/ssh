@@ -30,6 +30,7 @@ case "$command" in
     *Status-Status*) [ ! -e "$SERVER/packages" ] || sed 's/$/ installed/' "$SERVER/packages" ;;
     *dpkg-query*) [ ! -e "$SERVER/packages" ] || cat "$SERVER/packages"; [ ! -e "$SERVER/agent" ] || echo agent ;;
     *ssh-keygen*) echo "256 $(cat "$SERVER/key") root@server (ED25519)" ;;
+    *authorized_keys*) cat "$SERVER/authorized_keys" ;;
     "id -un") echo "$user" ;;
     *"vault init"*)
         # Only a command that asks the terminal learns that it still shows what is typed.

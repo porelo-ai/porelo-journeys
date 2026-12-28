@@ -35,8 +35,20 @@ public interface MachineSetup {
     /** The person knows the key, and logs in. */
     void trust() throws Exception;
 
-    /** Chooses these packages, looks at the commands, and runs them. */
-    void install(List<String> packages) throws Exception;
+    /** Asks the server what it can get, and chooses these packages. */
+    void choose(List<String> packages) throws Exception;
+
+    /** The packages that are chosen. */
+    Set<String> chosen() throws Exception;
+
+    /** Lets the window show what the setup would do. */
+    void preview() throws Exception;
+
+    /** Whether the person has seen what the setup would do, and can run it. */
+    boolean canInstall() throws Exception;
+
+    /** Runs the setup. */
+    void install() throws Exception;
 
     /** Connects as the user for the work. */
     void connect() throws Exception;

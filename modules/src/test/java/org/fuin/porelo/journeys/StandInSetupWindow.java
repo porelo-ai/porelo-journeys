@@ -24,6 +24,8 @@ final class StandInSetupWindow implements WindowProgram {
     enum Fault {
         /** Somebody else answers at the address. */
         OTHER_KEY,
+        /** What should only be shown is done. */
+        SHOWING_INSTALLS,
         /** The commands on the server end with an error. */
         INSTALL_FAILS,
         /** One of the chosen packages is left out. */
@@ -255,7 +257,12 @@ final class StandInSetupWindow implements WindowProgram {
                     done = true;
                 }
                 case WindowMachineSetup.LIST -> chosen.add("");
-                case WindowMachineSetup.SHOW -> chosen.add("commands");
+                case WindowMachineSetup.SHOW -> {
+                    chosen.add("commands");
+                    if (faults.contains(Fault.SHOWING_INSTALLS)) {
+                        Files.writeString(server.resolve("packages"), "porelo\n");
+                    }
+                }
                 case WindowMachineSetup.RUN -> install();
                 case WindowMachineSetup.REACH -> {
                     if (!faults.contains(Fault.NOT_CONNECTED)) {

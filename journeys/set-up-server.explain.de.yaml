@@ -6,10 +6,16 @@ steps:
     speech: >
       Bisher liefen alle Tasks auf meinem PC. Ich kann dafür aber auch einen Server nehmen, dann muss mein PC nicht an
       bleiben.
-  - step: the person opens the window of Porelo on window
-    bubble: Frisch gemietet
+  - step: the public part of the person's SSH key "id_ed25519" is on the server
+    bubble: Gemietet, mit meinem Schlüssel
     speech: >
-      Diesen hier habe ich gerade gemietet. Darauf ist nur Ubuntu, und mein SSH-Schlüssel ist hinterlegt.
+      Ich habe gerade einen Server zeitweise bei einem Hosting-Anbieter gemietet. Dafür habe ich mir lokal ein
+      Schlüsselpaar mit SSH erzeugt. Es liegt im Ordner „.ssh“. Den öffentlichen Teil des Schlüssels habe ich beim Starten
+      des Servers hinterlegt.
+  - step: the person opens the window of Porelo on window
+    bubble: Porelo öffnen
+    speech: >
+      Auf dem Server ist bisher nur Ubuntu. Alles Weitere mache ich im Fenster von Porelo.
   - step: the person adds the new machine "my-server" on window
     bubble: Eine neue Maschine hinzufügen
     speech: >
@@ -24,11 +30,22 @@ steps:
     speech: >
       Jetzt die Adresse, die ich hier unkenntlich gemacht habe. Porelo zeigt mir den Fingerabdruck des Servers. Ich
       vergleiche ihn mit dem, was der Server in seiner eigenen Konsole anzeigt.
-  - step: the person installs "porelo-agent-claude" and "porelo-matrix-homeserver" on the server on window
-    bubble: Erst ansehen, dann ausführen
+  - step: the person chooses "porelo-agent-claude" and "porelo-matrix-homeserver" for the server on window
+    bubble: Was soll auf den Server?
     speech: >
-      Ich wähle aus, was installiert wird. Bevor etwas passiert, sehe ich alle Befehle. Erst dann starte ich die
-      Einrichtung als root. Das dauert ein wenig, deshalb spulen wir vor.
+      Porelo fragt den Server, was dort installiert werden kann. Ich nehme Claude als Agenten und einen Homeserver, über
+      den Nachrichten laufen.
+  - step: the person reads what the setup would do to the server on window
+    bubble: Erst ansehen
+    speech: >
+      „Show what it would do“ zeigt mir alle Befehle, die auf dem Server laufen würden. Ausgeführt wird dabei noch nichts.
+      So kann ich in Ruhe prüfen, was sich ändert.
+  - step: the person installs "porelo-agent-claude" and "porelo-matrix-homeserver" on the server on window
+    bubble: Dann als root ausführen
+    speech: >
+      Mit „Run it as root“ starte ich genau diese Befehle. Dafür braucht es root, denn es werden Pakete installiert und ein
+      eigener Benutzer für die Arbeit angelegt. Porelo selbst arbeitet später ohne diese Rechte. Das Installieren dauert
+      ein wenig, deshalb spulen wir vor.
   - step: the person connects to "my-server" on window
     bubble: Verbinden
     speech: >
@@ -47,4 +64,5 @@ steps:
   - step: the person sees on window that "my-server" is ready for work
     bubble: Fertig
     speech: >
-      Mein Server steht jetzt neben meinem PC in der Liste. Als Nächstes kann ich dort meinen ersten Task starten.
+      Mein Server steht jetzt neben meinem PC in der Liste. Ich kann nun dort meine Tasks genauso
+      starten wie lokal. Auch zusätzlich zu lokalen Tasks, wenn ich das will.

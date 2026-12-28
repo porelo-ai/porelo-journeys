@@ -5,10 +5,15 @@ steps:
     bubble: A server for my agents
     speech: >
       So far, all tasks ran on my PC. But I can also use a server for them, so my PC doesn't have to stay on.
-  - step: the person opens the window of Porelo on window
-    bubble: Just rented
+  - step: the public part of the person's SSH key "id_ed25519" is on the server
+    bubble: Rented, with my key
     speech: >
-      I have just rented this one. It only has Ubuntu on it, and my SSH key is already there.
+      I have just rented a server from a hosting provider for a while. For that, I made a pair of SSH keys on my PC. It is
+      in the ".ssh" folder. I gave the public part of the key to the provider when I started the server.
+  - step: the person opens the window of Porelo on window
+    bubble: Open Porelo
+    speech: >
+      So far, the server only has Ubuntu on it. I do everything else in Porelo's window.
   - step: the person adds the new machine "my-server" on window
     bubble: Add a new machine
     speech: >
@@ -23,11 +28,21 @@ steps:
     speech: >
       Now the address, which I have hidden here. Porelo shows me the server's fingerprint. I compare it with what the
       server shows in its own console.
-  - step: the person installs "porelo-agent-claude" and "porelo-matrix-homeserver" on the server on window
-    bubble: Look first, then run
+  - step: the person chooses "porelo-agent-claude" and "porelo-matrix-homeserver" for the server on window
+    bubble: What goes on the server?
     speech: >
-      I choose what gets installed. Before anything happens, I see all the commands. Only then do I start the setup as
-      root. It takes a while, so we fast-forward.
+      Porelo asks the server what can be installed there. I take Claude as the agent, and a homeserver that carries the
+      messages.
+  - step: the person reads what the setup would do to the server on window
+    bubble: Look first
+    speech: >
+      "Show what it would do" lists every command that would run on the server. Nothing is run yet, so I can take my time
+      to check what would change.
+  - step: the person installs "porelo-agent-claude" and "porelo-matrix-homeserver" on the server on window
+    bubble: Then run it as root
+    speech: >
+      "Run it as root" starts exactly these commands. They need root because they install packages and create a separate
+      user for the work. Porelo itself later works without these rights. Installing takes a while, so we fast-forward.
   - step: the person connects to "my-server" on window
     bubble: Connect
     speech: >
@@ -43,4 +58,5 @@ steps:
   - step: the person sees on window that "my-server" is ready for work
     bubble: Done
     speech: >
-      My server is now in the list, next to my PC. Next, I can start my first task there.
+      My server is now in the list, next to my PC. I can now start my tasks there just as I do
+      locally. Also in addition to local tasks, if I want to.

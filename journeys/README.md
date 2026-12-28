@@ -88,7 +88,8 @@ server itself.
 **It needs a server that is used only once**, because the journey locks root out, and `clean` takes the server out of the
 window but changes nothing on it. It also needs what *One task, several repositories* names for the window, and:
 
-- a new server with Ubuntu 26.04 where root logs in with the person's SSH key, and that key in the person's SSH agent,
+- the person's SSH key as `id_ed25519` and `id_ed25519.pub` in the SSH folder, and in their SSH agent,
+- a new server with Ubuntu 26.04 where root logs in with this key,
 - the file `.config/porelo-journeys/server-address` in the home directory with its address,
 - the program `xclip`, and
 - the window's option *Hide addresses*. Without it the journey does not begin, because every picture would show the address.

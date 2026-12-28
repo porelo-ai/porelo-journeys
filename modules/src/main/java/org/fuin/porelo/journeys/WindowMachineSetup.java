@@ -52,6 +52,8 @@ final class WindowMachineSetup implements MachineSetup {
 
     private static final String KEY = "SHA256:";
 
+    private static final String CHECK_BOX = "check box";
+
     /** How the window calls the dialog in which everything happens. */
     private static final String DIALOG = "Alert";
 
@@ -121,7 +123,7 @@ final class WindowMachineSetup implements MachineSetup {
     }
 
     @Override
-    public void install(List<String> packages) throws Exception {
+    public void choose(List<String> packages) throws Exception {
         app.click(button(LIST), Element.button(LIST), limit);
         app.pause();
         app.await("the list of packages", Element.button(SHOW), INSTALL_LIMIT);
@@ -132,6 +134,21 @@ final class WindowMachineSetup implements MachineSetup {
         }
         app.read();
         app.screenshot("packages");
+    }
+
+    @Override
+    public Set<String> chosen() throws Exception {
+        final Set<String> chosen = new TreeSet<>();
+        for (final Element element : app.elements()) {
+            if (element.role().equals(CHECK_BOX) && element.states().contains("checked")) {
+                chosen.add(element.label().split(" ", 2)[0]);
+            }
+        }
+        return chosen;
+    }
+
+    @Override
+    public void preview() throws Exception {
         toTheEnd();
         app.click(button(SHOW), Element.button(SHOW), limit);
         app.pause();
@@ -140,6 +157,15 @@ final class WindowMachineSetup implements MachineSetup {
         toTheEnd();
         app.read();
         app.screenshot("commands");
+    }
+
+    @Override
+    public boolean canInstall() throws Exception {
+        return app.elements().stream().filter(Element.button(RUN).and(Element::usable)).count() == 1;
+    }
+
+    @Override
+    public void install() throws Exception {
         runs(RUN, INSTALL_LIMIT);
         next(CONNECT);
     }
@@ -190,12 +216,6 @@ final class WindowMachineSetup implements MachineSetup {
         app.await("that " + name + " can run work", Element.says(READY), limit);
         app.read();
         app.screenshot("ready");
-        // The way back above the page. The menu at the side has moved on.
-        app.click("the way back to \"" + WindowTasks.MACHINES + "\"", element -> element.role().equals(Element.BUTTON)
-                && element.label().equals(WindowTasks.MACHINES), limit);
-        app.await(button(WindowTasks.REFRESH_MACHINES), Element.button(WindowTasks.REFRESH_MACHINES), limit);
-        app.read();
-        app.screenshot("machines");
     }
 
     @Override
@@ -248,7 +268,7 @@ final class WindowMachineSetup implements MachineSetup {
     }
 
     private static Predicate<Element> box(String name) {
-        return element -> element.role().equals("check box") && element.label().startsWith(name + " ");
+        return element -> element.role().equals(CHECK_BOX) && element.label().startsWith(name + " ");
     }
 
     private static String button(String name) {

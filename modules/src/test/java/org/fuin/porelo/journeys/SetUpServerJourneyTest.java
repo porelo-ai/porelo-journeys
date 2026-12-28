@@ -48,8 +48,11 @@ class SetUpServerJourneyTest {
         Files.writeString(server.resolve("address"), ADDRESS + "\n");
         Files.writeString(server.resolve("system"), "ubuntu 26.04\n");
         Files.writeString(server.resolve("key"), "SHA256:itsOwnKey\n");
+        Files.writeString(server.resolve("authorized_keys"), "ssh-ed25519 AAAAmine person@provider\n");
         write(workstation.serverAddress(), ADDRESS + "\n");
         write(workstation.windowSettings(), "{\"form\":2,\"hideAddresses\":true}");
+        write(workstation.ssh().resolve("id_ed25519"), "the private part");
+        write(workstation.ssh().resolve("id_ed25519.pub"), "ssh-ed25519 AAAAmine person@pc\n");
         window = new StandInSetupWindow(server, workstation);
     }
 
@@ -63,7 +66,7 @@ class SetUpServerJourneyTest {
         final RunResult result = run();
 
         assertThat(result.stop()).as("the server is ready").isEmpty();
-        assertThat(result.passed()).as("every sentence of the journey").hasSize(10);
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(13);
     }
 
     @Test
@@ -112,6 +115,27 @@ class SetUpServerJourneyTest {
         Files.writeString(server.resolve("packages"), "porelo\n");
 
         WorkWithAgentJourneyTest.assertStop(run(), "new-server", Phase.OUTCOME, "what Porelo has left on the server");
+    }
+
+    @Test
+    void noticesThatTheServerHasTheKeyOfSomebodyElse() throws Exception {
+        Files.writeString(server.resolve("authorized_keys"), "ssh-ed25519 AAAAother other@provider\n");
+
+        WorkWithAgentJourneyTest.assertStop(run(), "key-is-on-server", Phase.OUTCOME, "root on the server takes the key");
+    }
+
+    @Test
+    void doesNotBeginWithoutAPairOfKeys() throws Exception {
+        Files.delete(workstation.ssh().resolve("id_ed25519"));
+
+        WorkWithAgentJourneyTest.assertStop(run(), "key-is-on-server", Phase.ENTRY, "the private key id_ed25519");
+    }
+
+    @Test
+    void noticesThatReadingTheSetupAlreadyRunsIt() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.SHOWING_INSTALLS);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "read-server-setup", Phase.OUTCOME, "what Porelo has left on the server");
     }
 
     @Test

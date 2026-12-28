@@ -10,21 +10,20 @@ import org.fuin.provewalk.core.Module;
 import org.fuin.provewalk.core.Outcome;
 import org.fuin.provewalk.core.Step;
 
-/** The person chooses what the server gets, reads the commands, and runs them as root. */
+/** The person runs the setup as root, as they have read it. */
 @Step(value = "the person installs {agent} and {homeserver} on the server on {surface}", surface = WindowSurface.class)
 final class InstallOnServer implements Module {
 
     @Override
     public Entry entry(Context context) {
-        return Entry.require("the window can prepare the server",
-                        () -> context.surface(WindowSurface.class).machineSetup().shows(MachineSetup.PREPARE))
+        return Entry.require("the window can run the setup",
+                        () -> context.surface(WindowSurface.class).machineSetup().canInstall())
                 .and(Condition.equal("what Porelo has left on the server", List.of(), () -> context.reader(Server.class).traces()));
     }
 
     @Override
     public void act(Context context) throws Exception {
-        context.surface(WindowSurface.class).machineSetup()
-                .install(List.of(context.value("agent"), context.value("homeserver")));
+        context.surface(WindowSurface.class).machineSetup().install();
     }
 
     @Override

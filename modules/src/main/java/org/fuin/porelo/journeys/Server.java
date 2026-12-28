@@ -80,6 +80,12 @@ public final class Server {
         return read(ROOT, "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub").split(" ")[1];
     }
 
+    /** Whether root lets in the person with this public key. */
+    boolean takes(Path publicKey) throws IOException, InterruptedException {
+        final String key = Files.readString(publicKey).split(" ")[1];
+        return read(ROOT, "cat ~/.ssh/authorized_keys").lines().anyMatch(line -> line.contains(" " + key));
+    }
+
     /** Which of these packages are installed. */
     Set<String> installed(Set<String> packages) throws IOException, InterruptedException {
         final Set<String> installed = new TreeSet<>();

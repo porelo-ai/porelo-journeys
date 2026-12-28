@@ -37,6 +37,7 @@ final class Scenes implements RunListener {
             PrivateFile.class, this::privateFile,
             AskAgent.class, this::answer,
             NewServer.class, this::allTasks,
+            KeyIsOnServer.class, this::keys,
             LeaveConsole.class, this::runningTasks,
             ChangeWaitsAtGate.class, this::waitingChange);
 
@@ -81,6 +82,12 @@ final class Scenes implements RunListener {
     /** Before the first server, all work runs on the PC. */
     private void allTasks(Call call) throws IOException, InterruptedException, CommandFailedException {
         show(workstation.poreloCommand("task", "list"));
+    }
+
+    /** Only the names: nobody shows a private key. */
+    private void keys(Call call) throws IOException, InterruptedException, CommandFailedException {
+        final String key = ".ssh/" + value(call, "key");
+        show(Command.of("ls", "-l", key, key + ".pub").in(workstation.home()));
     }
 
     private void runningTasks(Call call) throws IOException, InterruptedException, CommandFailedException {
