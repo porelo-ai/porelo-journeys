@@ -17,7 +17,10 @@ final class Cleanup {
 
     private final Porelo porelo;
 
-    Cleanup(Workstation workstation, Porelo porelo) {
+    private final Forge forge;
+
+    Cleanup(Workstation workstation, Porelo porelo, Forge forge) {
+        this.forge = forge;
         this.workstation = workstation;
         this.porelo = porelo;
     }
@@ -39,6 +42,10 @@ final class Cleanup {
 
     void removeIde() throws IOException {
         delete(workstation.ide());
+    }
+
+    void removeBrowser() throws IOException {
+        delete(workstation.browser());
     }
 
     void removeWindow() throws IOException {
@@ -63,6 +70,10 @@ final class Cleanup {
 
     void removeOrigin(String repository) throws IOException {
         delete(workstation.origin(repository));
+    }
+
+    void removeForgeRepository(String repository) throws IOException, InterruptedException {
+        forge.delete(repository);
     }
 
     private void run(String... arguments) throws IOException, InterruptedException, CommandFailedException {

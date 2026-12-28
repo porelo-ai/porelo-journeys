@@ -1,0 +1,90 @@
+journey: review-pull-request
+title: Den Pull Request eines Kollegen prüfen lassen
+steps:
+  - step: the environment is ready
+    bubble: Porelo ist startklar
+    speech: >
+      Porelo ist eingerichtet, und ein Agent ist angemeldet. Heute soll er mir bei einem Review helfen.
+  - step: the pull request "Add discount and average" of a colleague in the repository "invoices"
+    bubble: Der Pull Request eines Kollegen
+    speech: >
+      Ein Kollege hat einen Pull Request aufgemacht: Rechnungen bekommen einen Rabatt und einen
+      Durchschnittspreis. Ich habe seinen Branch bei mir ausgecheckt.
+  - step: the person opens the window of Porelo on window
+    bubble: Das Fenster von Porelo
+    speech: >
+      Ich möchte den Pull Request nicht allein prüfen. Also öffne ich das Fenster von Porelo.
+  - step: the person begins a new task on this computer in the project "Default" on window
+    bubble: Eine neue Aufgabe
+    speech: >
+      Hier beginne ich eine neue Aufgabe auf meinem PC.
+  - step: the person chooses the pull request "Add discount and average" of "invoices" on window
+    bubble: Den Pull Request auswählen
+    speech: >
+      Ich wähle mein Verzeichnis aus. Porelo findet den Pull Request, der zu diesem Branch gehört.
+  - step: the person lets the agent of "review-1" review the pull request in "invoices" on window and asks "Also fix the faults in the code."
+    bubble: Der Agent prüft und repariert
+    speech: >
+      Der Agent soll den Pull Request prüfen und Fehler auch gleich reparieren. Er liefert mir also zwei
+      Dinge: Kommentare und eine Code-Änderung. Beides bleibt erst einmal auf meinem PC.
+  - step: the person opens "invoices" on ide
+    bubble: Weiter in IntelliJ
+    speech: >
+      Der Agent ist fertig. Beides sehe ich mir jetzt in IntelliJ an.
+  - step: the person reads the waiting comments of "review-1" on ide
+    bubble: "Teil 1: Die Kommentare"
+    speech: >
+      Teil eins: die Kommentare. Sie warten hier auf mich, auf der Forge steht noch keiner davon. Links lese
+      ich, was der Agent meint, und rechts sehe ich die Zeile, um die es geht.
+  - step: 'the person rewords the comment about the "discount" of "review-1" as "With 10 percent off, 1000 becomes 1100 instead of 900." on ide'
+    bubble: In meinen eigenen Worten
+    speech: >
+      Beim Rabatt hat er recht. Mein Kollege soll es aber von mir hören, also schreibe ich den Kommentar um.
+  - step: the person releases the reworded comment of "review-1" on ide
+    bubble: "Freigeben: sofort auf der Forge"
+    speech: >
+      Jetzt gebe ich ihn frei. Damit geht der Kommentar sofort an den Pull Request auf der Forge.
+  - step: the person refuses another comment of "review-1" on ide
+    bubble: Einen Kommentar ablehnen
+    speech: >
+      Diesen Kommentar brauche ich nicht. Ich lehne ihn ab, und mein Kollege bekommt ihn nie zu sehen.
+  - step: the person looks at the released comment of "review-1" at the pull request on browser
+    bubble: "Auf der Forge: nur der Kommentar"
+    speech: >
+      So sieht es mein Kollege im Browser. Mein Kommentar steht direkt an der Zeile. Der Code darüber ist
+      aber noch der alte, mit dem Fehler.
+  - step: the person opens the review of "review-1" on ide
+    bubble: "Teil 2: Die Code-Änderung"
+    speech: >
+      Teil zwei: die Code-Änderung, die der Agent vorschlägt. Grau ist der alte Code, grün der neue. Ich
+      lese jede Zeile, die er geändert hat.
+  - step: the person approves "review-1" on ide
+    bubble: "Freigeben: nur auf meinem PC"
+    speech: >
+      Das passt, also gebe ich die Änderung frei. Anders als der Kommentar kommt sie damit nur in mein
+      Verzeichnis, noch nicht auf die Forge.
+  - step: the person looks at the branch of "review-1" on ide
+    bubble: Ein eigener Branch, nur hier
+    speech: >
+      Sie liegt jetzt auf einem eigenen Branch auf meinem PC. Mein Kollege sieht davon noch nichts.
+  - step: the person merges the repair of "review-1" into the branch of the pull request on ide
+    bubble: In den Branch des Pull Requests
+    speech: >
+      Mein Kollege soll die Änderung bekommen. Also übernehme ich sie in den Branch seines Pull Requests.
+  - step: the person pushes the repair of "review-1" to the pull request on ide
+    bubble: "Pushen: jetzt auf die Forge"
+    speech: >
+      Und jetzt pushe ich. Erst damit kommt die Code-Änderung auf die Forge.
+  - step: the person looks at the comment and the repair of "review-1" at the pull request on browser
+    bubble: "Auf der Forge: beides"
+    speech: >
+      Im Pull Request steht jetzt beides: oben mein Kommentar, darunter der neue Commit mit der Reparatur.
+  - step: the person looks at the changed lines of the repair of "review-1" on browser
+    bubble: Die geänderten Zeilen
+    speech: >
+      Und das sind die geänderten Zeilen, so wie mein Kollege sie sieht. Der Rabatt wird jetzt abgezogen.
+  - step: only the released comment and the repair of "review-1" are at the pull request in "invoices"
+    bubble: Du entscheidest beides
+    speech: >
+      Der Kommentar ging mit meiner Freigabe hinaus, die Code-Änderung mit meinem Push. Mehr ist nicht auf
+      der Forge, denn über beides entscheide ich.

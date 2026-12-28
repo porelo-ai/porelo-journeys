@@ -40,6 +40,8 @@ final class StandInWindow implements WindowProgram {
 
     private static final int HEIGHT = 10;
 
+    private static final String PULL_REQUEST = "Add discount and average";
+
     private final Path fake;
 
     private final Workstation workstation;
@@ -47,6 +49,9 @@ final class StandInWindow implements WindowProgram {
     final Set<Fault> faults = new HashSet<>();
 
     final List<String> missing = new ArrayList<>();
+
+    /** The window opens with the page that the person saw last. */
+    String begins = "work";
 
     int open;
 
@@ -92,7 +97,13 @@ final class StandInWindow implements WindowProgram {
     /** Every element has a row of its own. */
     private final class Page implements AppUi {
 
-        private String page = "work";
+        private String page = begins;
+
+        private String checkout = "";
+
+        private String pullRequest = "";
+
+        private String request = "";
 
         /** The window chooses the only project of a machine by itself. */
         private String project = "Default\nAny repository";
@@ -115,7 +126,33 @@ final class StandInWindow implements WindowProgram {
         public List<Element> elements() {
             shown.clear();
             switch (page) {
-                case "work" -> button("New work");
+                case "work" -> {
+                    menu();
+                    button("New work");
+                }
+                case "folders" -> {
+                    add("text", search.isEmpty() ? "Filter these folders, or type a path" : "", search, Set.of());
+                    folders().stream().filter(folder -> folder.contains(search)).forEach(folder -> button(folder + "\ncheckout"));
+                    if (!checkout.isEmpty()) {
+                        button("Use this checkout");
+                    }
+                }
+                case "checkout" -> {
+                    add("panel", "Pull request\n" + (pullRequest.isEmpty() ? "None" : "#1 into main · " + pullRequest), "", Set.of());
+                    button("Next: the task");
+                }
+                case "pull-requests" -> button("#1 into main\n" + PULL_REQUEST);
+                case "review" -> {
+                    add("text", request.isEmpty() ? "What the agent is told besides (optional)" : "", request, Set.of());
+                    button("Check and start");
+                }
+                case "check-review" -> {
+                    add("panel", "Task\nReview pull request #1 into main", "", Set.of());
+                    add("panel", "Told besides\n" + request, "", Set.of());
+                    button("Start it");
+                }
+                case "reviewed" -> add("text", "The run is finished: its agent ended.\nreview-1 · default · this machine", "",
+                        Set.of());
                 case "project" -> {
                     button("Project\n" + project);
                     button("Next: the repositories");
@@ -124,7 +161,10 @@ final class StandInWindow implements WindowProgram {
                     button("Project\n" + project);
                     button("Default\nAny repository");
                 }
-                case "machine" -> button("From my forges");
+                case "machine" -> {
+                    button("From my forges");
+                    button("Choose checkout");
+                }
                 case "forges" -> forges();
                 case "task" -> {
                     button("Choose an agent");
@@ -200,7 +240,7 @@ final class StandInWindow implements WindowProgram {
 
         /** The menu names every page twice, and the title says which one is open. */
         private void menu() {
-            for (final String entry : List.of("Tasks", "My machines", "Needs you")) {
+            for (final String entry : List.of("Work", "Tasks", "My machines", "Needs you")) {
                 button(entry + "\n" + entry);
             }
             final String title = switch (page) {
@@ -261,12 +301,26 @@ final class StandInWindow implements WindowProgram {
                 }
                 case "Next: the repositories" -> page = "machine";
                 case "From my forges" -> page = "forges";
+                case "Choose checkout" -> page = "folders";
+                case "Use this checkout" -> page = "checkout";
+                case "Pull request" -> page = "pull-requests";
+                case "#1 into main" -> {
+                    pullRequest = PULL_REQUEST;
+                    page = "checkout";
+                }
                 case "Next: the task" -> page = "task";
                 case "Choose an agent" -> page = "agents";
-                case "Claude Code · 1.0 · signed in" -> page = "ready";
+                case "Claude Code · 1.0 · signed in" -> page = pullRequest.isEmpty() ? "ready" : "review";
                 case "Use SSH for these repositories" -> ssh = true;
-                case "Check and start" -> page = "check";
-                case "Start it" -> begin();
+                case "Check and start" -> page = pullRequest.isEmpty() ? "check" : "check-review";
+                case "Start it" -> {
+                    if (pullRequest.isEmpty()) {
+                        begin();
+                    } else {
+                        review();
+                    }
+                }
+                case "Work" -> page = "work";
                 case "Tasks" -> page = "tasks";
                 case "List" -> page = "list";
                 case "My machines" -> page = "machines";
@@ -279,6 +333,28 @@ final class StandInWindow implements WindowProgram {
             if (element.role().equals("check box")) {
                 chosen.add(repository);
                 name = String.join("-", chosen);
+            } else if (page.equals("folders") && element.role().equals("button")) {
+                checkout = repository;
+            }
+        }
+
+        private List<String> folders() {
+            try (Stream<Path> folders = Files.list(workstation.checkout("any").getParent())) {
+                return folders.map(folder -> folder.getFileName().toString()).toList();
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
+
+        /** The small porelo plays the agent. */
+        private void review() throws IOException {
+            final Process review = new ProcessBuilder(fake.resolve("bin/porelo").toString(), "review", "--agent", "claude", "-P",
+                    request).directory(workstation.checkout(checkout).toFile()).inheritIO().start();
+            try {
+                page = review.waitFor() == 0 ? "reviewed" : "failed";
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new IOException(ex);
             }
         }
 
@@ -313,11 +389,23 @@ final class StandInWindow implements WindowProgram {
         public void type(String text) {
             if (focus.equals("Its name")) {
                 name = text;
+            } else if (focus.equals("What the agent is told besides (optional)")) {
+                request = text;
             } else if (focus.equals("Model")) {
                 typedModel = text;
             } else {
                 search = text;
             }
+        }
+
+        @Override
+        public void paste(String text) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void turnWheel(int steps) {
+            throw new UnsupportedOperationException();
         }
 
         @Override

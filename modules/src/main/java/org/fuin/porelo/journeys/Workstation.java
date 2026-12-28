@@ -82,6 +82,11 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         return cache().resolve("ide");
     }
 
+    /** Profile and logs of the browser that a journey starts. */
+    Path browser() {
+        return cache().resolve("browser");
+    }
+
     /** Logs of the window that a journey starts. */
     Path window() {
         return cache().resolve("window");

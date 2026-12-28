@@ -39,11 +39,20 @@ public final class PoreloProject implements Project {
     /** A checkout that Porelo has made of several repositories. */
     static final String NEW_CHECKOUT = "new-checkout";
 
+    /** A repository at the forge that a run has made for itself. */
+    static final String FORGE_REPOSITORY = "forge-repository";
+
+    /** The profile of a browser and what its session leaves. */
+    static final String BROWSER = "browser";
+
     /** What the window's session leaves. */
     static final String WINDOW = "window";
 
     /** An agent can end its answer while its tests still run in the background. Then it commits and pushes by itself. */
     private static final Duration GATE_LIMIT = Duration.ofMinutes(5);
+
+    /** The forge shows something new after about a second. The rest is for a PC that is busy. */
+    private static final Duration FORGE_LIMIT = Duration.ofSeconds(30);
 
     private final Workstation workstation;
 
@@ -55,7 +64,13 @@ public final class PoreloProject implements Project {
 
     private final WindowProgram window;
 
+    private final BrowserProgram browser;
+
     private final Duration gateLimit;
+
+    private final Forge forge;
+
+    private final Duration forgeLimit;
 
     /** Uses the account this process runs in. */
     public PoreloProject() {
@@ -68,18 +83,27 @@ public final class PoreloProject implements Project {
 
     /** Uses the programs of the workstation, and waits as long as given for what an agent pushes. */
     PoreloProject(Workstation workstation, Example example, Installer installer, Duration gateLimit) {
-        this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation), gateLimit);
+        this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation), gateLimit,
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window) {
-        this(workstation, example, installer, ide, window, GATE_LIMIT);
+        this(workstation, example, installer, ide, window, Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT);
+    }
+
+    PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window,
+            BrowserProgram browser, Forge forge, Duration forgeLimit) {
+        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit);
     }
 
     private PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide,
-            WindowProgram window, Duration gateLimit) {
+            WindowProgram window, Duration gateLimit, BrowserProgram browser, Forge forge, Duration forgeLimit) {
+        this.forge = forge;
+        this.forgeLimit = forgeLimit;
         this.gateLimit = gateLimit;
         this.ide = ide;
         this.window = window;
+        this.browser = browser;
         this.workstation = workstation;
         this.example = example;
         this.installer = installer;
@@ -120,7 +144,20 @@ public final class PoreloProject implements Project {
                 new LookAtSubtrees(workstation),
                 new LookAtTasks(),
                 new LookAtMachines(),
-                new SeeWaitingChange(workstation));
+                new SeeWaitingChange(workstation),
+                new OpenPullRequest(workstation, forgeLimit),
+                new ChoosePullRequest(),
+                new LetAgentReview(workstation, forgeLimit),
+                new ReadHeldComments(workstation),
+                new RewordComment(workstation),
+                new ReleaseComment(workstation, forgeLimit),
+                new RefuseComment(workstation),
+                new LookAtComment(workstation, browser),
+                new MergeRepair(workstation, forgeLimit),
+                new PushRepair(workstation, forgeLimit),
+                new LookAtConversation(workstation),
+                new LookAtRepair(workstation),
+                new PullRequestIsReviewed(workstation));
     }
 
     @Override
@@ -141,11 +178,12 @@ public final class PoreloProject implements Project {
 
     private Bindings bindings(Function<Timeline, CommandLine> commandLine, Viewer viewer) {
         final Git git = new Git();
-        final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation));
+        final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation), forge);
         return Bindings.builder()
                 .reader(Porelo.class, new Porelo(workstation))
                 .reader(Pc.class, new Pc(workstation, installer))
                 .reader(Git.class, git)
+                .reader(Forge.class, forge)
                 .reader(Setup.class, new Setup())
                 .reader(Gate.class, new Gate(workstation, git))
                 .reader(TaskContainer.class, new TaskContainer(workstation))
@@ -153,7 +191,10 @@ public final class PoreloProject implements Project {
                 .surface("cli", InstallationSurface.class,
                         timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
                 .surface("ide", ReviewSurface.class, timeline -> new IdeReview(ide, timeline, viewer))
-                .surface("window", WindowSurface.class, timeline -> new WindowTasks(window, timeline, viewer))
+                .surface("window", WindowSurface.class, timeline -> new WindowTasks(window, timeline, viewer.at("window")))
+                .surface("browser", BrowserSurface.class,
+                        timeline -> new BrowserPages(browser, timeline, viewer.at("browser")))
+                .cleaner(BROWSER, name -> cleanup.removeBrowser())
                 .cleaner(IDE, name -> cleanup.removeIde())
                 .cleaner(IDE_SETTINGS, cleanup::removeIdeSettings)
                 .cleaner(ORIGIN, cleanup::removeOrigin)
@@ -161,6 +202,7 @@ public final class PoreloProject implements Project {
                 .cleaner(CHECKOUT, cleanup::removeCheckout)
                 .cleaner(NEW_CHECKOUT, cleanup::removeNewCheckout)
                 .cleaner(WINDOW, name -> cleanup.removeWindow())
+                .cleaner(FORGE_REPOSITORY, cleanup::removeForgeRepository)
                 .cleaner(REPOSITORY, cleanup::removeRepository)
                 .cleaner(TASK, cleanup::removeTask)
                 .build();

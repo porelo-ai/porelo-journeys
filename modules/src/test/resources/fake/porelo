@@ -109,6 +109,34 @@ console() {
     echo "detached  porelo-default_$1 is still running"
 }
 
+# review <request>: an agent reviews the branch that is checked out, writes comments and repairs the code
+review() {
+    [ "$1" = "Also fix the faults in the code." ] || { echo "another request" >&2; exit 64; }
+    if [ -e "$FAKE/review-refused" ]; then echo "porelo: refused for a reason" >&2; exit 70; fi
+    git clone --quiet --bare . "$MIRROR"
+    mkdir -p "$FAKE/tasks/review-1"
+    git clone --quiet --origin porelo --branch "$(git symbolic-ref --short HEAD)" "$MIRROR" "$FAKE/tasks/review-1/workspace"
+    echo review-1 >> "$FAKE/starts"
+    echo ENDED > "$FAKE/tasks/review-1/ended"
+    repair=$FAKE/tasks/review-1/workspace
+    echo "// changed by review-1" >> "$repair/src/Invoice.java"
+    sed -i 's/return price + price/return price - price/' "$repair/src/Invoice.java"
+    if [ ! -e "$FAKE/half-repair" ]; then sed -i 's/i <= prices/i < prices/' "$repair/src/Invoice.java"; fi
+    echo "// changed by review-1" > "$repair/src/InvoiceTest.java"
+    git -C "$repair" add src
+    git -C "$repair" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false commit --quiet --message "Fix"
+    if [ ! -e "$FAKE/no-push" ]; then git -C "$repair" push --quiet porelo "HEAD:refs/porelo/incoming/review-1"; fi
+    if [ -e "$FAKE/pushes" ]; then git -C "$repair" push --quiet "$(git remote get-url origin)" "HEAD:$(git symbolic-ref HEAD)"; fi
+    average=15
+    if [ -e "$FAKE/one-mistake" ]; then average=9; fi
+    cat > "$FAKE/held-review-1.json" <<HELD
+[{"id":"a1","direction":"outgoing","operation":"comment","path":"src/Invoice.java","startLine":$average,"endLine":$average,"text":"The loop runs one step too far.\n\nFixed in commit 1."},
+{"id":"a2","direction":"outgoing","operation":"comment","path":"src/Invoice.java","startLine":9,"endLine":9,"text":"The discount is added. It must be taken off the price, as the comment above the method says."},
+{"id":"a3","direction":"outgoing","operation":"comment","path":"src/Invoice.java","startLine":1,"endLine":1,"text":"Nothing tests these methods."}]
+HELD
+    echo "-- done, 2 turns"
+}
+
 case "$*" in
 "--version") echo "porelo fake" ;;
 "host whoami --json")
@@ -158,6 +186,8 @@ case "$*" in
     cat "$FAKE/tasks/$3/task.log"
     if [ -e "$FAKE/declares-done" ]; then echo DONE; else echo ENDED; fi > "$FAKE/tasks/$3/ended"
     exec sleep 60 ;;
+"review --agent claude -P "*) review "$5" ;;
+"gate held review-1 --json") cat "$FAKE/held-review-1.json" ;;
 "gate pending") for directory in "$FAKE"/tasks/*/; do echo "default tool $(basename "$directory")"; done ;;
 "task remove porelo-default_"*" --force") rm -rf "$FAKE/tasks/${3#porelo-default_}" ;;
 "project default remove tool")

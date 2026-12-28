@@ -1,6 +1,7 @@
 package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 /** Ways in which a person reviews what an agent hands in. */
@@ -24,8 +25,29 @@ public interface ReviewSurface {
     /** Approves the change of the open review, onto the branch that Porelo suggests. */
     void approve(Review review) throws Exception;
 
+    /** Reads comments that an agent has written and that wait for the person. */
+    void readHeldComments(Path checkout, List<HeldComment> comments) throws Exception;
+
+    /** How many waiting comments are shown. */
+    int shownHeldComments() throws Exception;
+
+    /** Gives a waiting comment another text. It is not sent. */
+    void reword(Path checkout, HeldComment comment, String text) throws Exception;
+
+    /** Lets a waiting comment go to the pull request. */
+    void release(Path checkout, HeldComment comment) throws Exception;
+
+    /** Drops a waiting comment. */
+    void refuse(Path checkout, HeldComment comment) throws Exception;
+
     /** Looks at a branch of the checkout and the commit on it. Nothing is changed. */
     void lookAtBranch(Path checkout, String branch) throws Exception;
+
+    /** Merges a branch of the checkout into the one that is checked out. */
+    void merge(Path checkout, String branch) throws Exception;
+
+    /** Pushes the branch that is checked out to where it came from. */
+    void push(Path checkout, String branch) throws Exception;
 
     /** The branches of the checkout, without those of its remote, that are shown. */
     Set<String> shownBranches() throws Exception;

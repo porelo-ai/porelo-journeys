@@ -30,6 +30,15 @@ public interface WindowSurface {
     /** The name that the new checkout gets. */
     String checkoutName() throws Exception;
 
+    /** Chooses a checkout on this computer and a pull request that is open from its branch, by its title. */
+    void choosePullRequest(String checkout, String title) throws Exception;
+
+    /** The title of the chosen pull request, or empty if none is. */
+    String chosenPullRequest() throws Exception;
+
+    /** Lets the agent review the chosen pull request. It returns when the agent has finished. */
+    void review(String request) throws Exception;
+
     /** Chooses the agent, checks everything, and starts. It returns once the task runs. */
     void startTask(String task) throws Exception;
 

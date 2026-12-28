@@ -33,6 +33,7 @@ final class Scenes implements RunListener {
     /** What the viewer sees after a module has passed. Most modules show enough while they act. */
     private final Map<Class<? extends Module>, Scene> scenes = Map.of(
             ExistingRepository.class, this::checkout,
+            OpenPullRequest.class, this::pullRequest,
             PrivateFile.class, this::privateFile,
             AskAgent.class, this::answer,
             LeaveConsole.class, this::runningTasks,
@@ -62,6 +63,10 @@ final class Scenes implements RunListener {
 
     private void checkout(Call call) throws IOException, InterruptedException, CommandFailedException {
         show(Command.of("ls").in(workstation.checkout(value(call, "repository"))));
+    }
+
+    private void pullRequest(Call call) throws IOException, InterruptedException, CommandFailedException {
+        show(Command.of("cat", Fault.FILE).in(workstation.checkout(value(call, "repository"))));
     }
 
     private void privateFile(Call call) throws IOException, InterruptedException, CommandFailedException {

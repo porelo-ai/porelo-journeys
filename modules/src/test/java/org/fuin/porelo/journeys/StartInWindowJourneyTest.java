@@ -116,9 +116,9 @@ class StartInWindowJourneyTest {
         }
 
         assertThat(result.stop()).as("the presentation").isEmpty();
-        assertThat(Files.readString(screen)).as("the turn to the window and back").containsSubsequence(RecordingMark.SCREEN,
+        assertThat(Files.readString(screen)).as("the turn to the window and back").containsSubsequence(RecordingMark.screen("window"),
                 "provewalk click", RecordingMark.TERMINAL, "task list", "task subtrees", "Related libraries", "detached",
-                RecordingMark.SCREEN, "provewalk click", "provewalk click", "provewalk click");
+                RecordingMark.screen("window"), "provewalk click", "provewalk click", "provewalk click");
         assertThat(Files.readString(screen)).as("what the window shows is not shown again in the terminal")
                 .doesNotContain("gate pending").containsOnlyOnce("task list");
     }

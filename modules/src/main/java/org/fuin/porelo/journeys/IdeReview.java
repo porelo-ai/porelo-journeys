@@ -54,6 +54,23 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
 
     static final String COMMIT = "HashAndAuthorPanel";
 
+    /** The IDE's editor. The field for the branch in the dialog that merges is one, too. */
+    static final String EDITOR = "EditorComponentImpl";
+
+    /** The IDE's own dialog that merges a branch. */
+    static final String MERGE = "Git.Merge";
+
+    static final String MERGE_COMMAND = "git merge";
+
+    static final String MERGE_NOW = "Merge";
+
+    /** The IDE's own dialog that pushes. */
+    static final String PUSH = "Vcs.Push";
+
+    static final String PUSHED_COMMITS = "PushLog";
+
+    static final String PUSH_NOW = "MainButton";
+
     /** The import of the project and its indexing took 25 s on a virtual machine with 4 processors. */
     private static final Duration START_LIMIT = Duration.ofMinutes(5);
 
@@ -77,6 +94,9 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
     private final Viewer viewer;
 
     private @Nullable Ide open;
+
+    /** The tab with the waiting comments, once it was opened. */
+    private @Nullable HeldTab held;
 
     IdeReview(IdeProgram program, Timeline timeline, Viewer viewer) {
         this.program = program;
@@ -103,14 +123,16 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
     @Override
     public void openReview(Review review) throws Exception {
         final Ide ide = ideWith(review.checkout());
+        ide.comeBack();
         ide.invokeAction(SHOW_WAITING);
         ide.await(WAITING, LIMIT);
         ide.read();
         ide.clickRow(WAITING, LIMIT, "the change of \"" + review.task() + "\"", row -> isChange(row, review));
         ide.await(REVIEW, LIMIT);
+        // An enlarged list leaves the review so little room that the IDE does not show its header.
+        ide.invokeAction(HIDE_WINDOWS);
         ide.await(HEADER, LIMIT, "names commit " + review.commit(),
                 header -> header.text().contains(shortCommit(review)));
-        ide.invokeAction(HIDE_WINDOWS);
         ide.clickRow(FILES, LIMIT, review.file(), row -> path(row).equals(review.file()));
         ide.await(DIFFERENCE, LIMIT, "shows what the commit adds to " + review.file(),
                 difference -> review.isIn(difference.text()));
@@ -162,6 +184,9 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
     @Override
     public void lookAtBranch(Path checkout, String branch) throws Exception {
         final Ide ide = ideWith(checkout);
+        if (held != null) {
+            held.closeCode();
+        }
         ide.invokeAction(RELOAD);
         ide.invokeAction(SHOW_LOG);
         ide.await(COMMITS, LIMIT);
@@ -172,6 +197,33 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
         ide.clickText(COMMITS, branch, LIMIT);
         ide.await(COMMIT, LIMIT, "names a commit", commit -> HASH.matcher(commit.text()).lookingAt());
         ide.screenshot("branch-" + branch.replace('/', '-'));
+        ide.read();
+    }
+
+    @Override
+    public void merge(Path checkout, String branch) throws Exception {
+        final Ide ide = ideWith(checkout);
+        ide.openDialog(MERGE);
+        ide.await(MERGE_COMMAND, LIMIT);
+        ide.fill(EDITOR, branch, LIMIT);
+        ide.screenshot("merge");
+        ide.read();
+        ide.click(MERGE_NOW, LIMIT);
+        ide.awaitGone(MERGE_NOW, LIMIT);
+        ide.read();
+    }
+
+    /** The dialog says what goes where, and that is read before it is confirmed. */
+    @Override
+    public void push(Path checkout, String branch) throws Exception {
+        final Ide ide = ideWith(checkout);
+        ide.openDialog(PUSH);
+        ide.await(PUSHED_COMMITS, LIMIT, "names where " + branch + " goes",
+                shown -> unwrapped(shown.text()).contains(unwrapped(branch + " → origin : " + branch)));
+        ide.screenshot("push");
+        ide.read();
+        ide.click(PUSH_NOW, LIMIT);
+        ide.awaitGone(PUSH_NOW, LIMIT);
         ide.read();
     }
 
@@ -195,12 +247,52 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
         return commit.lookingAt() ? commit.group() : "";
     }
 
+    @Override
+    public void readHeldComments(Path checkout, List<HeldComment> comments) throws Exception {
+        heldTab(checkout).read(comments);
+    }
+
+    @Override
+    public int shownHeldComments() throws Exception {
+        if (held == null) {
+            throw new IllegalStateException("The tab with the comments is not open");
+        }
+        return held.size();
+    }
+
+    @Override
+    public void reword(Path checkout, HeldComment comment, String text) throws Exception {
+        heldTab(checkout).reword(comment, text);
+    }
+
+    @Override
+    public void release(Path checkout, HeldComment comment) throws Exception {
+        heldTab(checkout).release(comment);
+    }
+
+    @Override
+    public void refuse(Path checkout, HeldComment comment) throws Exception {
+        heldTab(checkout).refuse(comment);
+    }
+
+    /** The open tab. A resumed run has none, and the person opens it again. */
+    private HeldTab heldTab(Path checkout) throws Exception {
+        final Ide ide = ideWith(checkout);
+        if (held == null) {
+            final HeldTab tab = new HeldTab(ide, checkout);
+            tab.open();
+            held = tab;
+        }
+        return held;
+    }
+
     /** Ends the IDE, also if the run has stopped. */
     @Override
     public void close() throws Exception {
         if (open != null) {
             open.close();
             open = null;
+            held = null;
         }
     }
 
@@ -220,7 +312,7 @@ final class IdeReview implements ReviewSurface, AutoCloseable {
     }
 
     /** A text without its spaces and line breaks. The dialog wraps a long line, and the IDE's text has "||" there. */
-    private static String unwrapped(String text) {
+    static String unwrapped(String text) {
         return LINE_BREAK.matcher(text).replaceAll("");
     }
 

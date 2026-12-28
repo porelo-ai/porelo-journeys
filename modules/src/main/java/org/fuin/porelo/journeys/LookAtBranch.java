@@ -48,7 +48,9 @@ final class LookAtBranch implements Module {
                     final String commit = git.branch(checkout(context), branch(context)).orElseThrow();
                     return context.surface(ReviewSurface.class).shownCommit().equals(commit.substring(0, SHOWN));
                 }))
-                .and(Outcome.lasting(Condition.equal("branch that is checked out", "main",
+                .and(Outcome.lasting(Condition.equal("branch that is checked out",
+                        context.findResult(Results.workingBranch(context.result(Results.repository(context.value("task")))))
+                                .orElse("main"),
                         () -> git.currentBranch(checkout(context)))));
     }
 

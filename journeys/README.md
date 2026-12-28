@@ -9,6 +9,7 @@ exactly what happens.
 | [Work with an agent](#work-with-an-agent) | Terminal | Two changes of an agent wait at the gate |
 | [Review in IntelliJ](#review-in-intellij) | IntelliJ | The approved change is on a branch of its own |
 | [One task, several repositories](#one-task-several-repositories) | Porelo's window and terminal | One change for three repositories waits at the gate |
+| [Have a pull request reviewed](#have-a-pull-request-reviewed) | Window, IntelliJ, and Firefox | One comment and a repair are at the pull request, each when the person decided it |
 
 The first three build on each other and run in this order.
 
@@ -55,6 +56,25 @@ the agent changes all three, and see in the window that the change waits at the 
 and a token that lists `utils4j`, `units4j`, and `objects4j` on their forge. If the token may not push there, it also needs an
 SSH key. It also needs the programs that Provewalk's
 [desktop surface](https://github.com/fuinorg/provewalk/blob/main/surface-desktop/README.md) names.
+
+## Have a pull request reviewed
+
+[review-pull-request.feature](review-pull-request.feature): *An agent reviews the pull request of a colleague, and the person
+decides what reaches the pull request*
+
+A person lets an agent review a pull request with two mistakes and also repair them. They read its comments in IntelliJ, reword
+one and release it, and refuse another. The released comment is at the pull request at once, while the code there is still the
+old one. Then they approve the repair, which so far reaches only the checkout, merge it into the branch of the pull request
+and push it. Only then does the browser show the changed lines as well.
+
+**It needs** Porelo with the package `porelo-frontend`, in English, with the agent `claude` and without tasks, what *Review in
+IntelliJ* names for the IDE, Firefox, and a Forgejo on the same PC with an account for the person and one for the colleague.
+[`ci/start-review-forge.sh`](../ci/start-review-forge.sh) starts it with rootless Podman, gives Porelo the person's token, and
+gives Git another one that may only read and write repositories. It uses `sudo`, since the machine has to trust the forge's
+certificate. The journey makes the colleague's repository there, and `clean` deletes it.
+
+A review has no choice of a model, so the agent uses its own. A run took two and a half minutes for the review and cost
+about 25 cents.
 
 ## Files beside a journey
 

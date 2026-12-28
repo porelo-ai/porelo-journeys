@@ -26,9 +26,15 @@ record Review(Path checkout, String repository, String task, String commit, Stri
     static Review of(Context context, Workstation workstation, Example example, String commit) throws Exception {
         final String task = context.value("task");
         final String repository = context.result(Results.repository(task));
-        return new Review(workstation.checkout(repository), repository, task, commit, example.mainClass(),
+        final String file = mainFile(context, repository, example);
+        return new Review(workstation.checkout(repository), repository, task, commit, file,
                 context.reader(Git.class).addedLines(workstation.mirror(repository),
-                        context.result(Results.initialCommit(repository)), commit, example.mainClass()));
+                        context.result(Results.initialCommit(repository)), commit, file));
+    }
+
+    /** The changed file that matters most. */
+    static String mainFile(Context context, String repository, Example example) {
+        return context.findResult(Results.mainFile(repository)).orElseGet(example::mainClass);
     }
 
     /** The branch that Porelo suggests for the change of a task. */

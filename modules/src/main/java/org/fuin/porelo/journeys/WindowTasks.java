@@ -25,6 +25,21 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     static final String TO_REPOSITORIES = "Next: the repositories";
 
+    static final String CHOOSE_CHECKOUT = "Choose checkout";
+
+    static final String FOLDERS = "Filter these folders, or type a path";
+
+    /** How the list of folders marks one that Git knows. */
+    static final String IS_CHECKOUT = "checkout";
+
+    static final String USE_CHECKOUT = "Use this checkout";
+
+    static final String PULL_REQUEST = "Pull request";
+
+    static final String REQUEST = "What the agent is told besides (optional)";
+
+    static final String FINISHED = "The run is finished: its agent ended.";
+
     static final String FORGES = "From my forges";
 
     static final String SEARCH = "Search the repositories of my forges";
@@ -46,6 +61,8 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     static final String TO_CHECK = "Check and start";
 
     static final String START = "Start it";
+
+    static final String WORK = "Work";
 
     static final String TASKS = "Tasks";
 
@@ -71,6 +88,12 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     /** Building the task image takes about two minutes. */
     private static final Duration BUILD_LIMIT = Duration.ofMinutes(15);
+
+    /** A review took two and a half minutes. Porelo itself lets an agent work for up to 30 minutes. */
+    private static final Duration REVIEW_LIMIT = Duration.ofMinutes(15);
+
+    /** How the window names a pull request once it is chosen: its number, its target, and its title. */
+    private static final Pattern CHOSEN_PULL_REQUEST = Pattern.compile("#\\d+ into \\S+ · (.*)");
 
     /** The window asked the forge for at most 9 s before it offered SSH. A forge that takes a token over https needs none. */
     private static final Duration SSH_LIMIT = Duration.ofSeconds(20);
@@ -113,7 +136,12 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         }
         final App app = program.start(timeline, viewer);
         open = app;
-        app.awaitReady(button(NEW_WORK), Element.button(NEW_WORK), START_LIMIT);
+        app.awaitReady("the page \"" + WORK + "\"", page(WORK), START_LIMIT);
+        // It begins with the page that the person saw last.
+        if (app.elements().stream().noneMatch(title(WORK))) {
+            goTo(app, WORK);
+        }
+        app.await(button(NEW_WORK), Element.button(NEW_WORK), limit);
         app.read();
     }
 
@@ -136,6 +164,50 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     @Override
     public boolean preparesTaskIn(String project) throws Exception {
         return shows(chosen(project));
+    }
+
+    @Override
+    public void choosePullRequest(String checkout, String title) throws Exception {
+        final App app = app();
+        app.click(button(TO_REPOSITORIES), Element.button(TO_REPOSITORIES), limit);
+        app.click(button(CHOOSE_CHECKOUT), Element.button(CHOOSE_CHECKOUT), limit);
+        app.fill("the filter", Element.field(FOLDERS).or(element -> element.role().equals(Element.FIELD)
+                && element.value().equals(checkout)), checkout, limit);
+        app.click("the checkout " + checkout, element -> element.role().equals(Element.BUTTON)
+                && element.lines().equals(List.of(checkout, IS_CHECKOUT)), limit);
+        app.click(button(USE_CHECKOUT), Element.button(USE_CHECKOUT), limit);
+        app.read();
+        app.click("the field \"" + PULL_REQUEST + "\"", Element.says(PULL_REQUEST), limit);
+        app.read();
+        app.click("the pull request " + title, Element.button(title), limit);
+        app.await("the chosen pull request", element -> pullRequest(element).equals(Optional.of(title)), limit);
+        app.screenshot("pull-request");
+        app.read();
+    }
+
+    @Override
+    public String chosenPullRequest() throws Exception {
+        return app().elements().stream().flatMap(element -> pullRequest(element).stream()).findFirst().orElse("");
+    }
+
+    @Override
+    public void review(String request) throws Exception {
+        final App app = app();
+        app.click(button(TO_TASK), Element.button(TO_TASK), limit);
+        chooseAgent(app);
+        app.fill("what the agent is told", Element.field(REQUEST), request, limit);
+        app.read();
+        app.click(button(TO_CHECK), Element.button(TO_CHECK), limit);
+        app.await("the request in what will be started", Element.says(request), limit);
+        app.screenshot("before-the-review");
+        app.read();
+        app.click(button(START), Element.button(START), limit);
+        app.read();
+        app.pause();
+        awaitEnd(app, "the end of the review", Element.says(FINISHED), REVIEW_LIMIT);
+        app.watch();
+        app.screenshot("reviewed");
+        app.read();
     }
 
     @Override
@@ -206,9 +278,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     public void startTask(String task) throws Exception {
         final App app = app();
         app.click(button(TO_TASK), Element.button(TO_TASK), limit);
-        app.click(button(CHOOSE_AGENT), Element.button(CHOOSE_AGENT), limit);
-        app.click("the agent " + AGENT, element -> element.role().equals(Element.BUTTON)
-                && element.label().startsWith(AGENT + " "), limit);
+        chooseAgent(app);
         if (program.model().isPresent()) {
             app.fill("the model", Element.field(MODEL), program.model().get(), limit);
         }
@@ -224,13 +294,8 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.click(button(START), Element.button(START), limit);
         app.read();
         app.pause();
-        final Predicate<Element> failed = element -> FAILED.matcher(element.label()).find();
-        final Element end = app.await("the running task " + task,
-                failed.or(element -> element.states().contains("selected") && element.lines().contains(task)), BUILD_LIMIT);
-        if (failed.test(end)) {
-            throw new AppFailedException("The window could not start \"" + task + "\": " + end.label()
-                    + ". Screenshot: " + app.screenshot("stopped"));
-        }
+        awaitEnd(app, "the running task " + task,
+                element -> element.states().contains("selected") && element.lines().contains(task), BUILD_LIMIT);
         app.watch();
         app.read();
         app.screenshot("running-task");
@@ -298,6 +363,22 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         }
     }
 
+    private void chooseAgent(App app) throws Exception {
+        app.click(button(CHOOSE_AGENT), Element.button(CHOOSE_AGENT), limit);
+        app.click("the agent " + AGENT, element -> element.role().equals(Element.BUTTON)
+                && element.label().startsWith(AGENT + " "), limit);
+    }
+
+    /** Waits for what the person started. The window says it when that has failed. */
+    private static void awaitEnd(App app, String what, Predicate<Element> wanted, Duration within) throws Exception {
+        final Predicate<Element> failed = element -> FAILED.matcher(element.label()).find();
+        final Element end = app.await(what, failed.or(wanted), within);
+        if (failed.test(end)) {
+            throw new AppFailedException("The window could not bring " + what + ": " + end.label() + ". Screenshot: "
+                    + app.screenshot("stopped"));
+        }
+    }
+
     private boolean shows(Predicate<Element> wanted) throws Exception {
         return open != null && open.elements().stream().filter(wanted).count() == 1;
     }
@@ -316,10 +397,24 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     /** Opens a page from the menu at the side, where every entry says its name twice. */
     private void goTo(App app, String page) throws Exception {
-        app.click("the page \"" + page + "\"", element -> element.role().equals(Element.BUTTON)
-                && element.lines().stream().filter(page::equals).count() == 2, limit);
-        app.await("the title \"" + page + "\"",
-                element -> element.role().equals(HEADER) && element.label().equals(page), limit);
+        app.click("the page \"" + page + "\"", page(page), limit);
+        app.await("the title \"" + page + "\"", title(page), limit);
+    }
+
+    private static Predicate<Element> page(String name) {
+        return element -> element.role().equals(Element.BUTTON)
+                && element.lines().stream().filter(name::equals).count() == 2;
+    }
+
+    private static Predicate<Element> title(String page) {
+        return element -> element.role().equals(HEADER) && element.label().equals(page);
+    }
+
+    private static Optional<String> pullRequest(Element element) {
+        return element.lines().contains(PULL_REQUEST)
+                ? element.lines().stream().map(CHOSEN_PULL_REQUEST::matcher).filter(Matcher::matches).map(found -> found.group(1))
+                        .findFirst()
+                : Optional.empty();
     }
 
     private static boolean isTask(Element element) {

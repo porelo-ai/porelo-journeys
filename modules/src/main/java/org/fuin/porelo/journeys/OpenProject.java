@@ -49,7 +49,8 @@ final class OpenProject implements Module {
     public Outcome outcome(Context context) {
         return Outcome.temporary("the project is open, and no question waits",
                         () -> context.surface(ReviewSurface.class).projectIsOpen())
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", StartedTask.SETUP_ADDED,
+                .and(Outcome.lasting(Condition.equal("changes in the checkout",
+                        context.findResult(Results.changes(context.value("repository"))).orElse(StartedTask.SETUP_ADDED),
                         () -> context.reader(Git.class).changes(checkout(context)))));
     }
 

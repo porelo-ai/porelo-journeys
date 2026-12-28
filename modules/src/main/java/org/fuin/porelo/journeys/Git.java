@@ -23,6 +23,11 @@ public final class Git {
         return git(repository, "rev-parse", "HEAD").strip();
     }
 
+    /** The address of the person's remote. */
+    String origin(Path checkout) throws IOException, InterruptedException, CommandFailedException {
+        return git(checkout, "remote", "get-url", "origin").strip();
+    }
+
     /** Uncommitted and untracked files as Git prints them; empty if the checkout is clean. */
     String changes(Path checkout) throws IOException, InterruptedException, CommandFailedException {
         // Without optional locks, so that reading never collides with a program using the checkout.
@@ -57,6 +62,11 @@ public final class Git {
             throws IOException, InterruptedException, CommandFailedException {
         return git(repository, "diff", "--unified=0", "--no-color", "--no-ext-diff", from, to, "--", file).lines()
                 .filter(line -> line.startsWith("+") && !line.startsWith("+++")).map(line -> line.substring(1)).toList();
+    }
+
+    /** The content of a file in a commit. */
+    String file(Path repository, String commit, String file) throws IOException, InterruptedException, CommandFailedException {
+        return git(repository, "show", commit + ":" + file);
     }
 
     /** The directories at the top of the commit that is checked out. */

@@ -136,6 +136,20 @@ public final class Porelo {
         return subtrees;
     }
 
+    /** The comments of a task that Porelo holds back until the person decides. */
+    List<HeldComment> heldComments(String task) throws IOException, InterruptedException, CommandFailedException {
+        final List<HeldComment> comments = new ArrayList<>();
+        for (final JsonNode entry : json("gate", "held", task, "--json")) {
+            if (required(entry, "direction").asText().equals("outgoing") && required(entry, "operation").asText().equals("comment")) {
+                comments.add(new HeldComment(required(entry, "id").asText(), required(entry, "path").asText(),
+                        required(entry, "startLine").asInt(), required(entry, "endLine").asInt(),
+                        // Porelo leaves the field out if the person has not changed the text.
+                        required(entry, "text").asText(), entry.path("edited").asBoolean()));
+            }
+        }
+        return comments;
+    }
+
     /** Names of the repositories in {@code default}. */
     List<String> repositories() throws IOException, InterruptedException, CommandFailedException {
         final List<String> names = new ArrayList<>();

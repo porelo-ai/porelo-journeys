@@ -48,7 +48,8 @@ final class OpenReview implements Module {
                         () -> context.surface(ReviewSurface.class).shownFiles().equals(
                                 context.reader(Git.class).changedFiles(workstation.mirror(repository),
                                         context.result(Results.initialCommit(repository)), waiting(context).orElseThrow()))))
-                .and(Outcome.temporary("the difference shows what the waiting commit adds to " + example.mainClass(),
+                .and(Outcome.temporary("the difference shows what the waiting commit adds to "
+                                + Review.mainFile(context, repository, example),
                         () -> Review.of(context, workstation, example, waiting(context).orElseThrow())
                                 .isIn(context.surface(ReviewSurface.class).shownDifference())));
     }

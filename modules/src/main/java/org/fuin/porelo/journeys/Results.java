@@ -40,4 +40,39 @@ final class Results {
     static String repository(String task) {
         return task + ".repository";
     }
+
+    /** The commit on {@code main} before anybody worked. */
+    static String mainCommit(String repository) {
+        return repository + ".mainCommit";
+    }
+
+    /** The changed file that matters most, if it is not the one of the example. */
+    static String mainFile(String repository) {
+        return repository + ".mainFile";
+    }
+
+    /** The branch the person works on, if it is not {@code main}. */
+    static String workingBranch(String repository) {
+        return repository + ".workingBranch";
+    }
+
+    /** The changes in the checkout, as Git names them, if they are not the setup that Porelo writes there. */
+    static String changes(String repository) {
+        return repository + ".changes";
+    }
+
+    /** The comment that the person has reworded, with its place. */
+    static String rewordedComment(String task) {
+        return task + ".rewordedComment";
+    }
+
+    /** The names of all comments besides the needless one. */
+    static String undecidedComments(String task) {
+        return task + ".undecidedComments";
+    }
+
+    /** The comment that the person does not need. */
+    static String needlessComment(String task) {
+        return task + ".needlessComment";
+    }
 }

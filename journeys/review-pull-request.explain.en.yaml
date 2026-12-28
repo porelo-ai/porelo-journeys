@@ -1,0 +1,90 @@
+journey: review-pull-request
+title: Have a colleague's pull request reviewed
+steps:
+  - step: the environment is ready
+    bubble: Porelo is ready
+    speech: >
+      Porelo is set up, and an agent is signed in. Today it is going to help me with a review.
+  - step: the pull request "Add discount and average" of a colleague in the repository "invoices"
+    bubble: A colleague's pull request
+    speech: >
+      A colleague has opened a pull request: invoices get a discount and an average price. I have checked out
+      the branch on my PC.
+  - step: the person opens the window of Porelo on window
+    bubble: Porelo's window
+    speech: >
+      I do not want to review the pull request on my own. So I open Porelo's window.
+  - step: the person begins a new task on this computer in the project "Default" on window
+    bubble: A new task
+    speech: >
+      Here I begin a new task on my PC.
+  - step: the person chooses the pull request "Add discount and average" of "invoices" on window
+    bubble: Choose the pull request
+    speech: >
+      I choose my checkout. Porelo finds the pull request that belongs to this branch.
+  - step: the person lets the agent of "review-1" review the pull request in "invoices" on window and asks "Also fix the faults in the code."
+    bubble: The agent reviews and repairs
+    speech: >
+      The agent shall review the pull request and also repair what is wrong. So it gives me two things:
+      comments and a code change. Both stay on my PC for now.
+  - step: the person opens "invoices" on ide
+    bubble: On to IntelliJ
+    speech: >
+      The agent is done. I now look at both in IntelliJ.
+  - step: the person reads the waiting comments of "review-1" on ide
+    bubble: "Part 1: the comments"
+    speech: >
+      Part one: the comments. They wait for me here, and none of them is on the forge yet. On the left I read
+      what the agent means, and on the right I see the line it is about.
+  - step: 'the person rewords the comment about the "discount" of "review-1" as "With 10 percent off, 1000 becomes 1100 instead of 900." on ide'
+    bubble: In my own words
+    speech: >
+      It is right about the discount. But my colleague should hear it from me, so I rewrite the comment.
+  - step: the person releases the reworded comment of "review-1" on ide
+    bubble: "Release: on the forge at once"
+    speech: >
+      Now I release it. With that, the comment goes to the pull request on the forge at once.
+  - step: the person refuses another comment of "review-1" on ide
+    bubble: Refuse a comment
+    speech: >
+      I do not need this comment. I refuse it, and my colleague will never see it.
+  - step: the person looks at the released comment of "review-1" at the pull request on browser
+    bubble: "On the forge: only the comment"
+    speech: >
+      This is what my colleague sees in the browser. My comment is right at the line. But the code above it
+      is still the old one, with the mistake.
+  - step: the person opens the review of "review-1" on ide
+    bubble: "Part 2: the code change"
+    speech: >
+      Part two: the code change that the agent proposes. The old code is gray, the new one is green. I read
+      every line it has changed.
+  - step: the person approves "review-1" on ide
+    bubble: "Approve: only on my PC"
+    speech: >
+      That is right, so I approve the change. Unlike the comment, it only reaches my checkout with that, not
+      the forge yet.
+  - step: the person looks at the branch of "review-1" on ide
+    bubble: A branch of its own, only here
+    speech: >
+      It is now on a branch of its own on my PC. My colleague sees nothing of it yet.
+  - step: the person merges the repair of "review-1" into the branch of the pull request on ide
+    bubble: Into the branch of the pull request
+    speech: >
+      My colleague shall get the change. So I merge it into the branch of their pull request.
+  - step: the person pushes the repair of "review-1" to the pull request on ide
+    bubble: "Push: now to the forge"
+    speech: >
+      And now I push. Only with that does the code change reach the forge.
+  - step: the person looks at the comment and the repair of "review-1" at the pull request on browser
+    bubble: "On the forge: both"
+    speech: >
+      The pull request now has both: my comment, and below it the new commit with the repair.
+  - step: the person looks at the changed lines of the repair of "review-1" on browser
+    bubble: The changed lines
+    speech: >
+      And these are the changed lines, as my colleague sees them. The discount is now taken off.
+  - step: only the released comment and the repair of "review-1" are at the pull request in "invoices"
+    bubble: You decide on both
+    speech: >
+      The comment went out when I released it, the code change when I pushed it. Nothing else is on the
+      forge, because I decide on both.
