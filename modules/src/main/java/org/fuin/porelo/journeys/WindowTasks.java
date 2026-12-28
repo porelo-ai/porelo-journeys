@@ -105,7 +105,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     private static final Pattern COUNT = Pattern.compile("\\d+ repositories");
 
     /** How the window says that an operation has failed. */
-    private static final Pattern FAILED = Pattern.compile("\\(exit code \\d+\\)");
+    private static final Pattern FAILED = Pattern.compile("\\(exit code \\d+\\)|^It ended with code \\d+\\.");
 
     /** How the window says that an agent has handed in something. */
     private static final Pattern WAITING = Pattern.compile("(1 commit waits|\\d+ commits wait) at the gate");

@@ -113,6 +113,7 @@ console() {
 review() {
     [ "$1" = "Also fix the faults in the code." ] || { echo "another request" >&2; exit 64; }
     if [ -e "$FAKE/review-refused" ]; then echo "porelo: refused for a reason" >&2; exit 70; fi
+    if [ -e "$FAKE/agent-fails" ]; then echo "porelo: the agent ended with an error" >&2; exit 1; fi
     git clone --quiet --bare . "$MIRROR"
     mkdir -p "$FAKE/tasks/review-1"
     git clone --quiet --origin porelo --branch "$(git symbolic-ref --short HEAD)" "$MIRROR" "$FAKE/tasks/review-1/workspace"

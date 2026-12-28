@@ -188,6 +188,7 @@ final class StandInWindow implements WindowProgram {
                     button("Start it");
                 }
                 case "failed" -> add("panel", "It did not come up. (exit code 70)", "", Set.of());
+                case "ended" -> add("text", "It ended with code 1. What it said is in the output above.", "", Set.of());
                 case "running", "tasks" -> {
                     menu();
                     button("List");
@@ -356,7 +357,11 @@ final class StandInWindow implements WindowProgram {
             final Process review = new ProcessBuilder(fake.resolve("bin/porelo").toString(), "review", "--agent", "claude", "-P",
                     request).directory(workstation.checkout(checkout).toFile()).inheritIO().start();
             try {
-                page = review.waitFor() == 0 ? "reviewed" : "failed";
+                page = switch (review.waitFor()) {
+                    case 0 -> "reviewed";
+                    case 1 -> "ended";
+                    default -> "failed";
+                };
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 throw new IOException(ex);

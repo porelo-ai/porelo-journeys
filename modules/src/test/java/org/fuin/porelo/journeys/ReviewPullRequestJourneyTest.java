@@ -196,6 +196,12 @@ class ReviewPullRequestJourneyTest {
         assertStopIn("review-refused", "let-agent-review", Phase.ACTION, "(exit code 70)");
     }
 
+    /** For example because the provider refuses every request. */
+    @Test
+    void stopsAtOnceWhenTheAgentFails() throws Exception {
+        assertStopIn("agent-fails", "let-agent-review", Phase.ACTION, "It ended with code 1.");
+    }
+
     @Test
     void noticesThatTheAgentMissedAMistake() throws Exception {
         assertStopIn("one-mistake", "let-agent-review", Phase.OUTCOME,
