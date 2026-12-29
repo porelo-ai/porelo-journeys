@@ -13,7 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.fuin.provewalk.core.Timeline;
 import org.fuin.provewalk.surface.intellij.Control;
 import org.fuin.provewalk.surface.intellij.Dialog;
@@ -165,9 +164,6 @@ final class StandInIde implements IdeProgram {
 
         private String merged = "";
 
-        /** What the editor shows. */
-        private String code = "";
-
         private Window(Path checkout) {
             this.checkout = checkout;
             branches = read(() -> git.branchNames(checkout));
@@ -207,8 +203,7 @@ final class StandInIde implements IdeProgram {
                 case IdeReview.COMMIT -> shown(commit, name, faults.contains(Fault.OTHER_COMMIT) ? "0123abcd Agent"
                         : git.branch(checkout, branch).orElseThrow().substring(0, 8) + " Agent");
                 case IdeReview.MERGE_COMMAND -> shown(dialog.equals(IdeReview.MERGE), name, name);
-                case IdeReview.EDITOR -> Stream.concat(shown(!code.isEmpty(), name, code).stream(),
-                        placed(dialog.equals(IdeReview.MERGE), name, merged, FIELD).stream()).toList();
+                case IdeReview.EDITOR -> placed(dialog.equals(IdeReview.MERGE), name, merged, FIELD);
                 case IdeReview.MERGE_NOW -> placed(dialog.equals(IdeReview.MERGE), name, name, CONFIRM);
                 case IdeReview.PUSHED_COMMITS -> shown(dialog.equals(IdeReview.PUSH), name,
                         git.currentBranch(checkout) + " → origin : " + git.currentBranch(checkout) + "  Fix");
@@ -309,8 +304,8 @@ final class StandInIde implements IdeProgram {
         public void invokeAction(String id) {
             switch (id) {
                 case IdeReview.SHOW_WAITING -> waiting = true;
-                case HeldTab.SHOW -> held.open();
-                case HeldTab.CLOSE_EDITORS -> code = "";
+                case HeldTab.SHOW -> held.open(checkout);
+                case HeldTab.CLOSE_EDITORS -> review = false;
                 case "$SelectAll" -> held.selectAll();
                 case IdeReview.RELOAD -> branches = read(() -> git.branchNames(checkout));
                 case IdeReview.SHOW_LOG -> log = true;
@@ -327,11 +322,8 @@ final class StandInIde implements IdeProgram {
         }
 
         @Override
-        public void open(Path shown, int line) throws IOException {
-            assertThat(shown).as("a file of the project").startsWith(checkout);
-            final List<String> lines = Files.readAllLines(shown);
-            assertThat(line).as("a line of the file").isBetween(1, lines.size());
-            code = String.join(" || ", lines);
+        public void open(Path shown, int line) {
+            throw new IllegalStateException("The plugin opens the code of a comment by itself");
         }
 
         /** Every place belongs to what was looked at last, as only the journey's own order makes sense. */

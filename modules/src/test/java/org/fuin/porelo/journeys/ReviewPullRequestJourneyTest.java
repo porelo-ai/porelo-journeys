@@ -218,6 +218,13 @@ class ReviewPullRequestJourneyTest {
     }
 
     @Test
+    void noticesThatTheCommentsWouldGoOutAtOnce() throws Exception {
+        window.faults.add(StandInWindow.Fault.ONLINE);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "choose-pull-request", Phase.OUTCOME, "waits for the person");
+    }
+
+    @Test
     void noticesThatNoRepairWaits() throws Exception {
         assertStopIn("no-push", "let-agent-review", Phase.OUTCOME, "a commit waits at the gate: does not hold");
     }

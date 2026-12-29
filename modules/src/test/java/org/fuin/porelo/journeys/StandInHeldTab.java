@@ -1,5 +1,6 @@
 package org.fuin.porelo.journeys;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -7,6 +8,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +35,8 @@ final class StandInHeldTab {
 
     private final Consumer<HeldComment> sender;
 
+    private Path checkout = Path.of("");
+
     private boolean open;
 
     private String chosen = "";
@@ -51,7 +55,8 @@ final class StandInHeldTab {
         this.sender = sender;
     }
 
-    void open() {
+    void open(Path project) {
+        checkout = project;
         open = true;
     }
 
@@ -62,12 +67,25 @@ final class StandInHeldTab {
             rows.add(List.of("This computer  " + items.size()));
             rows.add(List.of("This computer  " + items.size(), "porelo-default_review-1  " + items.size()));
             items.forEach(item -> rows.add(List.of("This computer  " + items.size(), "porelo-default_review-1  " + items.size(),
-                    "comment  " + item.get("text").asText().lines().findFirst().orElseThrow() + "  2026-01-01T00:00:00Z")));
+                    row(item) + "  " + item.get("text").asText().lines().findFirst().orElseThrow() + "  2026-01-01T00:00:00Z")));
             if (faults.contains(StandInIde.Fault.COMMENT_TOO_MANY)) {
-                rows.add(List.of("This computer  3", "porelo-default_other  1", "comment  Something else  2026-01-01T00:00:00Z"));
+                rows.add(List.of("This computer  3", "porelo-default_other  1", "Other.java:1  Something else  2026-01-01T00:00:00Z"));
             }
         }
         return rows;
+    }
+
+    private static String row(JsonNode item) {
+        return Path.of(item.get("path").asText()).getFileName() + ":" + item.get("startLine").asInt();
+    }
+
+    /** The code of the chosen comment, as the IDE gives it back. */
+    private String code() {
+        try {
+            return String.join(" || ", Files.readAllLines(checkout.resolve(item(chosen).get("path").asText())));
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 
     Point placeOf(Row row) {
@@ -78,6 +96,7 @@ final class StandInHeldTab {
         final boolean shown = open && switch (name) {
             case HeldTab.TREE, HeldTab.FACTS, HeldTab.TEXT -> true;
             case HeldTab.STATE -> !state.isEmpty();
+            case HeldTab.CODE_FILE, HeldTab.CODE -> !chosen.isEmpty();
             case HeldTab.EDIT, HeldTab.RELEASE, HeldTab.REFUSE -> !chosen.isEmpty();
             case HeldTab.SAVE -> editing;
             default -> false;
@@ -94,6 +113,8 @@ final class StandInHeldTab {
             case HeldTab.TEXT -> editing ? text : chosen.isEmpty() ? "" : item(chosen).get("text").asText().replaceAll("\n+", " || ");
             case HeldTab.FACTS -> chosen.isEmpty() ? "" : "Destination: somewhere || Comment on " + item(chosen).get("path").asText()
                     + ", new side, line " + item(chosen).get("startLine").asInt();
+            case HeldTab.CODE_FILE -> chosen.isEmpty() ? "" : item(chosen).get("path").asText() + "   as the task read it";
+            case HeldTab.CODE -> chosen.isEmpty() ? "" : code();
             default -> name;
         };
     }

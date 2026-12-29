@@ -26,6 +26,8 @@ final class StandInWindow implements WindowProgram {
 
     /** What can go wrong. */
     enum Fault {
+        /** What the agent of a review writes would go out at once. */
+        ONLINE,
         /** The start ends with an error. */
         START_FAILS,
         /** The task gets another name than the checkout. */
@@ -144,6 +146,11 @@ final class StandInWindow implements WindowProgram {
                 }
                 case "checkout" -> {
                     add("panel", "Pull request\n" + (pullRequest.isEmpty() ? "None" : "#1 into main · " + pullRequest), "", Set.of());
+                    if (!pullRequest.isEmpty()) {
+                        final boolean online = faults.contains(Fault.ONLINE);
+                        add("radio button", "Guarded\nIts comments wait.", "", online ? Set.of() : Set.of("checked"));
+                        add("radio button", "Online\nComments go out at once.", "", online ? Set.of("checked") : Set.of());
+                    }
                     button("Next: the task");
                 }
                 case "pull-requests" -> button("#1 into main\n" + PULL_REQUEST);

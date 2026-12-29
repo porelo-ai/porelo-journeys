@@ -26,7 +26,8 @@ steps:
   - step: the person chooses the pull request "Add discount and average" of "invoices" on window
     bubble: Choose the pull request
     speech: >
-      Then I choose the pull request for my colleague's branch.
+      Then I choose the pull request for my colleague's branch. I leave it at "Guarded", so nothing goes out without
+      my approval.
   - step: the person lets the agent of "review-1" review the pull request in "invoices" on window and asks "Also fix the faults in the code."
     bubble: The agent reviews and repairs
     speech: >

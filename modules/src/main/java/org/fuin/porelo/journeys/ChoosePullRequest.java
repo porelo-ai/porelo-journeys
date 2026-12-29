@@ -25,6 +25,8 @@ final class ChoosePullRequest implements Module {
     @Override
     public Outcome outcome(Context context) {
         return Outcome.temporary(Condition.equal("pull request that is chosen", context.value("title"),
-                () -> context.surface(WindowSurface.class).chosenPullRequest()));
+                        () -> context.surface(WindowSurface.class).chosenPullRequest()))
+                .and(Outcome.temporary("what the agent writes and changes waits for the person",
+                        () -> context.surface(WindowSurface.class).reviewIsGuarded()));
     }
 }

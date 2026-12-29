@@ -26,7 +26,8 @@ steps:
   - step: the person chooses the pull request "Add discount and average" of "invoices" on window
     bubble: Den Pull Request auswählen
     speech: >
-      Dann wähle ich den Pull Request zum Branch meines Kollegen aus.
+      Dann wähle ich den Pull Request zum Branch meines Kollegen aus. Ich lasse es bei „Guarded“, dann geht nichts ohne
+      meine Freigabe hinaus.
   - step: the person lets the agent of "review-1" review the pull request in "invoices" on window and asks "Also fix the faults in the code."
     bubble: Der Agent prüft und repariert
     speech: >

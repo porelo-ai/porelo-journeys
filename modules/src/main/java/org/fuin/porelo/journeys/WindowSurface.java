@@ -41,6 +41,9 @@ public interface WindowSurface {
     /** The title of the chosen pull request, or empty if none is. */
     String chosenPullRequest() throws Exception;
 
+    /** Whether everything of the review waits for the person, as the window proposes. */
+    boolean reviewIsGuarded() throws Exception;
+
     /** Lets the agent review the chosen pull request. It returns when the agent has finished. */
     void review(String request) throws Exception;
 

@@ -36,9 +36,13 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     static final String PULL_REQUEST = "Pull request";
 
+    static final String GUARDED = "Guarded";
+
     static final String REQUEST = "What the agent is told besides (optional)";
 
-    static final String FINISHED = "The run is finished: its agent ended.";
+    /** An agent can say itself that it is done. */
+    static final Set<String> FINISHED = Set.of("The run is finished: its agent ended.",
+            "The run is finished: its agent said its work is done.");
 
     static final String FORGES = "From my forges";
 
@@ -206,8 +210,15 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.read();
         app.click("the pull request " + title, Element.button(title), limit);
         app.await("the chosen pull request", element -> pullRequest(element).equals(Optional.of(title)), limit);
+        app.await("the answer \"" + GUARDED + "\"", Element.says(GUARDED), limit);
+        app.read();
         app.screenshot("pull-request");
         app.read();
+    }
+
+    @Override
+    public boolean reviewIsGuarded() throws Exception {
+        return shows(Element.says(GUARDED).and(element -> element.states().contains("checked")));
     }
 
     @Override
@@ -229,7 +240,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.click(button(START), Element.button(START), limit);
         app.read();
         app.pause();
-        awaitEnd(app, "the end of the review", Element.says(FINISHED), REVIEW_LIMIT);
+        awaitEnd(app, "the end of the review", element -> element.lines().stream().anyMatch(FINISHED::contains), REVIEW_LIMIT);
         app.watch();
         app.screenshot("reviewed");
         app.read();
