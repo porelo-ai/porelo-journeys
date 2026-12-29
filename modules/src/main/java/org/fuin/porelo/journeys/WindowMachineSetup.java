@@ -274,13 +274,27 @@ final class WindowMachineSetup implements MachineSetup {
                 ? lines.get(1) : "";
     }
 
-    /** Waits for the end of something long. If it has stopped, the window offers to try it again. */
+    /**
+     * Waits for the end of something long. If it has stopped, the window offers to try it again. That offer counts only if it
+     * stays, since a terminal that ended well shows it, too, until the window goes on.
+     */
     private void awaitEnd(String what, Predicate<Element> wanted, Duration within) throws Exception {
         final Predicate<Element> stopped = element -> element.role().equals(Element.BUTTON)
                 && element.lines().stream().anyMatch(STOPPED::contains);
-        if (stopped.test(app.await(what, wanted.or(stopped), within))) {
-            throw new AppFailedException("The window did not come to " + what + ". Screenshot: " + app.screenshot("stopped"));
+        final long end = System.nanoTime() + within.toNanos();
+        while (stopped.test(app.await(what, wanted.or(stopped), until(end)))) {
+            final Duration left = until(end);
+            try {
+                app.awaitGone("the offer to try it again", stopped, left.compareTo(limit) < 0 ? left : limit);
+            } catch (AppFailedException ex) {
+                // It names the screenshot.
+                throw new AppFailedException("The window did not come to " + what + ". " + ex.getMessage());
+            }
         }
+    }
+
+    private static Duration until(long end) {
+        return Duration.ofNanos(Math.max(0, end - System.nanoTime()));
     }
 
     private boolean sees(Predicate<Element> wanted) throws Exception {

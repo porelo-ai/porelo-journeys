@@ -39,6 +39,8 @@ final class StandInSetupWindow implements WindowProgram {
         TERMINAL_ECHOES,
         /** The terminal never asks for a passphrase. */
         NO_QUESTION,
+        /** The terminal ends without having made the vault. */
+        NO_VAULT,
         /** The setup is done, but the server still takes passwords. */
         PASSWORDS_STAY,
         /** Root needs a key, but the user for the work can still come with a password. */
@@ -72,6 +74,9 @@ final class StandInSetupWindow implements WindowProgram {
     }
 
     private static final int HEIGHT = 10;
+
+    /** So often the window is read before it goes on after the terminal has ended. */
+    private static final int READS_AFTER_TERMINAL = 2;
 
     private static final String WHERE = "Where";
 
@@ -141,6 +146,9 @@ final class StandInSetupWindow implements WindowProgram {
         private boolean added;
 
         private boolean showsCommand;
+
+        /** How often the window still shows that its terminal has ended. */
+        private int terminalOver;
 
         /** What the dialog says at last. */
         private String end = "";
@@ -260,7 +268,12 @@ final class StandInSetupWindow implements WindowProgram {
                     button(WindowMachineSetup.RUN);
                 }
                 default -> {
-                    if (!end.isEmpty()) {
+                    if (terminalOver > 0) {
+                        // Also after a good end, until the connection to the server is closed.
+                        button("Open it again");
+                        button("Check again");
+                        terminalOver -= faults.contains(Fault.NO_VAULT) ? 0 : 1;
+                    } else if (!end.isEmpty()) {
                         button(end);
                     } else {
                         add("panel", WindowMachineSetup.PASSPHRASE, "", Set.of());
@@ -443,8 +456,11 @@ final class StandInSetupWindow implements WindowProgram {
         @Override
         public void press(String keys) throws IOException {
             if (page.equals(MachineSetup.INSTALL) && keys.equals("Return") && typed.size() == 2) {
-                change("vault");
-                end = WindowMachineSetup.OPEN;
+                terminalOver = READS_AFTER_TERMINAL;
+                if (!faults.contains(Fault.NO_VAULT)) {
+                    change("vault");
+                    end = WindowMachineSetup.OPEN;
+                }
             }
         }
 

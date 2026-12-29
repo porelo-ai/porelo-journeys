@@ -192,6 +192,13 @@ class SetUpServerJourneyTest {
     }
 
     @Test
+    void saysThatTheTerminalHasMadeNoVault() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.NO_VAULT);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "create-server-vault", Phase.ACTION, "The window did not come to the end of the setup");
+    }
+
+    @Test
     void doesNotBelieveTheWindowThatNothingIsMissing() throws Exception {
         window.faults.add(StandInSetupWindow.Fault.INCOMPLETE);
 
