@@ -56,6 +56,7 @@ steps:
       I do not need this comment. I refuse it, and my colleague will never see it.
   - step: the person looks at the released comment of "review-1" at the pull request on browser
     bubble: "On the forge: only the comment"
+    switched: true
     speech: >
       This is what my colleague sees in the browser. My comment is right at the line. But the code above it
       is still the old one, with the mistake.
