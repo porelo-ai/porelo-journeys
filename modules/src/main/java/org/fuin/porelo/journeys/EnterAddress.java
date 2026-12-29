@@ -19,7 +19,8 @@ final class EnterAddress implements Module {
 
     @Override
     public Entry entry(Context context) {
-        return Entry.require("the window shows the work", () -> context.surface(WindowSurface.class).showsWork())
+        return Entry.require("the window offers to add a machine",
+                        () -> context.surface(WindowSurface.class).offersAnotherMachine())
                 // The window asks for the key only then.
                 .and(Condition.that("SSH does not know the server",
                         () -> !new KnownServers(workstation.ssh()).has(context.reader(Server.class).address())))
@@ -31,10 +32,8 @@ final class EnterAddress implements Module {
 
     @Override
     public void act(Context context) throws Exception {
-        final WindowSurface window = context.surface(WindowSurface.class);
-        window.showMachines();
         context.creates(PoreloProject.SERVER, "server");
-        window.machineSetup().begin(context.reader(Server.class).address(), Server.ROOT);
+        context.surface(WindowSurface.class).machineSetup().begin(context.reader(Server.class).address(), Server.ROOT);
     }
 
     @Override

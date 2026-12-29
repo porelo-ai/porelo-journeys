@@ -82,10 +82,10 @@ about 25 cents.
 [set-up-server.feature](set-up-server.feature): *A rented server with nothing but Ubuntu becomes a machine for work, and is
 given back without Porelo*
 
-A person adds a new server in Porelo's window, compares its key, chooses what gets installed, and reads everything once more
-before it runs. The setup closes the server, so that only a key opens it. They create a vault there, and at the end they take
-Porelo off again. The outcomes are read over SSH on the server itself, and the firewall is
-also tried from the person's PC, while a small listener runs on the server for a moment.
+A person lets Porelo's window suggest a size for a server, adds a new one there, compares its key, chooses what gets
+installed, and reads everything once more before it runs. The setup closes the server, so that only a key opens it. They
+create a vault there, and at the end they take Porelo off again. The outcomes are read over SSH on the server itself, and the
+firewall is also tried from the person's PC, while a small listener runs on the server for a moment.
 
 **It needs a server that has never been used**, and `clean` takes the server out of the window but changes nothing on it. After
 the whole journey the server has the packages it had before, but its firewall and the login by key stay. It also needs what

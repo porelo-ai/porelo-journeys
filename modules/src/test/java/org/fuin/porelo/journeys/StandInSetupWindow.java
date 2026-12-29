@@ -23,6 +23,8 @@ final class StandInSetupWindow implements WindowProgram {
 
     /** What can go wrong. */
     enum Fault {
+        /** The window asks about the work, but suggests no server. */
+        NO_SUGGESTION,
         /** Somebody else answers at the address. */
         OTHER_KEY,
         /** What should only be shown is done. */
@@ -165,7 +167,18 @@ final class StandInSetupWindow implements WindowProgram {
                     add("header", WindowTasks.MACHINES, "", Set.of());
                     add("panel", WindowTasks.MACHINES, "", Set.of());
                     button(WindowTasks.ANOTHER_MACHINE);
+                    button(WindowTasks.WHICH_SERVER);
                     button(WindowTasks.REFRESH_MACHINES);
+                }
+                case "advisor" -> {
+                    menu();
+                    // Every page has it in the title bar.
+                    button(WindowTasks.ANOTHER_MACHINE);
+                    add("header", WindowTasks.WHICH_SERVER, "", Set.of());
+                    if (!faults.contains(Fault.NO_SUGGESTION)) {
+                        add("panel", "S\nA virtual server\n" + WindowTasks.LOOK_FOR + "a VPS.", "", Set.of());
+                    }
+                    button(WindowTasks.BACK_TO_MACHINES);
                 }
                 case "health", "machine" -> {
                     menu();
@@ -296,6 +309,8 @@ final class StandInSetupWindow implements WindowProgram {
             }
             switch (first) {
                 case WindowTasks.MACHINES -> page = "machines";
+                case WindowTasks.WHICH_SERVER -> page = "advisor";
+                case WindowTasks.BACK_TO_MACHINES -> page = "machines";
                 case WindowTasks.ANOTHER_MACHINE -> page = WHERE;
                 case WindowMachineSetup.NEXT -> page = PAGES.get(PAGES.indexOf(page) + 1);
                 case WindowMachineSetup.MORE_PARTS -> moreParts = true;

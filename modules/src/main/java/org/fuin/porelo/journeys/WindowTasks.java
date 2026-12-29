@@ -74,7 +74,17 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     static final String REFRESH_MACHINES = "Refresh every machine now";
 
+    static final String WHICH_SERVER = "Which server do I need?";
+
+    /** The suggestion ends with the words to look for at a provider. */
+    static final String LOOK_FOR = "Look for: ";
+
+    static final String BACK_TO_MACHINES = "Back to My machines";
+
     static final String NEEDS_YOU = "Needs you";
+
+    /** More steps than the page needs do no harm. */
+    private static final int TO_THE_SUGGESTION = 30;
 
     private static final String HEADER = "header";
 
@@ -351,6 +361,20 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         // A button with the same name stands at the top of every page.
         return shows(Element.button(REFRESH_MACHINES))
                 && app().elements().stream().filter(Element.button(ANOTHER_MACHINE)).count() == 2;
+    }
+
+    @Override
+    public void suggestServer() throws Exception {
+        final App app = app();
+        app.click(button(WHICH_SERVER), Element.button(WHICH_SERVER), limit);
+        app.await("the suggested server", element -> element.label().contains(LOOK_FOR), limit);
+        app.read();
+        // The questions stand above the suggestion, and together they can be longer than the window.
+        app.turnWheel("the page of the suggestion", Element.says(WHICH_SERVER), TO_THE_SUGGESTION, limit);
+        app.read();
+        app.screenshot("suggested-server");
+        app.click(button(BACK_TO_MACHINES), Element.button(BACK_TO_MACHINES), limit);
+        app.await(button(REFRESH_MACHINES), Element.button(REFRESH_MACHINES), limit);
     }
 
     @Override

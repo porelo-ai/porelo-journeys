@@ -15,12 +15,17 @@ steps:
   - step: the person opens the window of Porelo on window
     bubble: Porelo öffnen
     speech: >
-      Auf dem Server ist bisher nur Ubuntu. Alles Weitere mache ich im Fenster von Porelo.
+      Auf dem Server ist bisher nur Ubuntu 26. Alles Weitere mache ich im Fenster von Porelo.
+  - step: the person lets the window suggest a size for a server on window
+    bubble: Wie groß muss er sein?
+    speech: >
+      Unter „My machines“ füge ich ihn hinzu. Wenn Du unsicher bist wie groß Dein Server sein muss, hilft Dir ein
+      kleiner Assistent. Er fragt die wichtigsten Daten ab und schlägt etwas vor.
   - step: the person enters the address of the server on window
     bubble: Eine neue Maschine hinzufügen
     speech: >
-      Unter „My machines“ füge ich ihn hinzu. Ich gebe die Adresse ein, die ich hier unkenntlich gemacht habe, und
-      melde mich als root an. Angemeldet wird mit meinem eigenen SSH-Schlüssel. Er bleibt in meinem SSH-Agenten.
+      Ich gebe die Adresse ein, die ich hier unkenntlich gemacht habe, und melde mich als root an. Angemeldet wird mit
+      meinem eigenen SSH-Schlüssel. Er bleibt in meinem SSH-Agenten.
   - step: the person compares the key of the server and calls it "my-server" on window
     bubble: Ist es wirklich mein Server?
     speech: >
@@ -35,7 +40,7 @@ steps:
     bubble: Was soll auf den Server?
     speech: >
       Porelo zeigt mir, was dieser Server bekommen kann. Ich nehme Claude als Agenten und einen Homeserver, über den
-      Nachrichten laufen.
+      sich mehrere Agenten miteinander unterhalten können.
   - step: the person reads what the setup would do to the server on window
     bubble: Erst ansehen
     speech: >
@@ -50,8 +55,8 @@ steps:
   - step: the person creates the vault of "my-server" on window
     bubble: Ein eigener Vault
     speech: >
-      Auch der Server bekommt einen Vault. Die Passphrase tippe ich in ein Terminal, das direkt mit dem Server
-      verbunden ist.
+      Auch mein Account auf dem Server bekommt einen Vault. Meine Passphrase tippe ich in ein Terminal, das direkt mit
+      dem Server verbunden ist.
   - step: the person sees on window that "my-server" is ready for work
     bubble: Fertig
     speech: >
@@ -62,4 +67,4 @@ steps:
     speech: >
       Wenn ich den Server nicht mehr brauche, nehme ich Porelo wieder herunter. Vorher sehe ich, was verloren geht,
       was entfernt wird und was bleibt. Danach sind Porelo und alles, was es mitgebracht hat, weg. Die geschlossene
-      Firewall und die Anmeldung mit Schlüssel bleiben.
+      Firewall und die Anmeldung mit Schlüssel bleiben. Den Server kann ich nun wieder zurückgeben um Kosten zu sparen.

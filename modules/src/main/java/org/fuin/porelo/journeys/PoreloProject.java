@@ -181,6 +181,7 @@ public final class PoreloProject implements Project {
                 new PullRequestIsReviewed(workstation),
                 new NewServer(workstation, window),
                 new KeyIsOnServer(workstation),
+                new SuggestServer(),
                 new EnterAddress(workstation),
                 new CompareKey(),
                 new UseServerAlone(),

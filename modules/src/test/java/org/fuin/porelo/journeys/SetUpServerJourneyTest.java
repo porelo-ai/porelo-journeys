@@ -73,7 +73,7 @@ class SetUpServerJourneyTest {
         final RunResult result = run();
 
         assertThat(result.stop()).as("the server is ready").isEmpty();
-        assertThat(result.passed()).as("every sentence of the journey").hasSize(12);
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(13);
     }
 
     @Test
@@ -259,6 +259,13 @@ class SetUpServerJourneyTest {
         window.faults.add(StandInSetupWindow.Fault.ROW_STAYS);
 
         WorkWithAgentJourneyTest.assertStop(run(), "take-porelo-off", Phase.OUTCOME, "the window has forgotten the machine");
+    }
+
+    @Test
+    void noticesThatNoServerIsSuggested() throws Exception {
+        window.faults.add(StandInSetupWindow.Fault.NO_SUGGESTION);
+
+        WorkWithAgentJourneyTest.assertStop(run(), "suggest-server", Phase.ACTION, "the suggested server");
     }
 
     @Test

@@ -13,12 +13,17 @@ steps:
   - step: the person opens the window of Porelo on window
     bubble: Open Porelo
     speech: >
-      So far, the server only has Ubuntu on it. I do everything else in Porelo's window.
+      So far, the server only has Ubuntu 26 on it. I do everything else in Porelo's window.
+  - step: the person lets the window suggest a size for a server on window
+    bubble: How big does it need to be?
+    speech: >
+      I add it under "My machines". If you are not sure how big your server needs to be, a small assistant helps you.
+      It asks for the most important details and makes a suggestion.
   - step: the person enters the address of the server on window
     bubble: Add a new machine
     speech: >
-      I add it under "My machines". I enter its address, which I have hidden here, and log in as root. Porelo logs in
-      with my own SSH key. The key stays in my SSH agent.
+      I enter the server's address, which I have hidden here, and log in as root. Porelo logs in with my own SSH key.
+      The key stays in my SSH agent.
   - step: the person compares the key of the server and calls it "my-server" on window
     bubble: Is it really my server?
     speech: >
@@ -32,8 +37,8 @@ steps:
   - step: the person chooses "Claude Code" and "Chat" for the server on window
     bubble: What goes on the server?
     speech: >
-      Porelo shows me what this server can get. I take Claude as the agent, and a homeserver that carries the
-      messages.
+      Porelo shows me what this server can get. I take Claude as the agent, and a homeserver through which
+      several agents can talk to each other.
   - step: the person reads what the setup would do to the server on window
     bubble: Look first
     speech: >
@@ -47,7 +52,8 @@ steps:
   - step: the person creates the vault of "my-server" on window
     bubble: A vault of its own
     speech: >
-      The server gets a vault too. I type the passphrase into a terminal that is connected directly to the server.
+      My account on the server gets a vault too. I type my passphrase into a terminal that is connected directly to
+      the server.
   - step: the person sees on window that "my-server" is ready for work
     bubble: Done
     speech: >
@@ -58,3 +64,4 @@ steps:
     speech: >
       When I no longer need the server, I take Porelo off again. First I see what is lost, what goes, and what stays.
       After that, Porelo and everything it brought along is gone. The closed firewall and the login by key stay.
+      Now I can give the server back to save costs.

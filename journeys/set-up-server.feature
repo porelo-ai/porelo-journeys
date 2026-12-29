@@ -5,6 +5,7 @@ Feature: Set up a server of one's own in the window of Porelo
     Given a new server with nothing but Ubuntu
     And the public part of the person's SSH key "id_ed25519" is on the server
     When the person opens the window of Porelo on window
+    And the person lets the window suggest a size for a server on window
     And the person enters the address of the server on window
     And the person compares the key of the server and calls it "my-server" on window
     And the person says that the server is only for their own work on window
