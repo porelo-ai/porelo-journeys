@@ -419,7 +419,8 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     }
 
     private void chooseAgent(App app) throws Exception {
-        app.click(button(CHOOSE_AGENT), Element.button(CHOOSE_AGENT), limit);
+        // Screen readers are told that the field is a button only for a review.
+        app.click("the field \"" + CHOOSE_AGENT + "\"", Element.says(CHOOSE_AGENT), limit);
         app.click("the agent " + AGENT, element -> element.role().equals(Element.BUTTON)
                 && element.label().startsWith(AGENT + " "), limit);
     }

@@ -179,7 +179,8 @@ final class StandInWindow implements WindowProgram {
                 }
                 case "forges" -> forges();
                 case "task" -> {
-                    button("Choose an agent");
+                    // The window calls the field a button only for a review, where the machine chooses no agent.
+                    add(pullRequest.isEmpty() ? "panel" : "button", "Choose an agent", "", Set.of(Element.CLICKABLE));
                     button("Step 5: Check and start");
                 }
                 case "agents" -> {
