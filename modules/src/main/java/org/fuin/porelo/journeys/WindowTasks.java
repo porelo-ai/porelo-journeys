@@ -90,12 +90,13 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     /** More steps than the page needs do no harm. */
     private static final int TO_THE_SUGGESTION = 30;
 
-    private static final String HEADER = "header";
+    /** Which of them a title has depends on the Flutter that the window was built with. */
+    private static final Set<String> TITLE_ROLES = Set.of("header", "heading");
 
     private static final String BOX = "check box";
 
-    /** What the list says about every task of this PC. */
-    static final String HERE = "on this machine";
+    /** How the page of a start says that the task is up. It opens no terminal. */
+    static final String UP = "Finished.";
 
     /** It took 3 s on a virtual machine with 4 processors. */
     private static final Duration START_LIMIT = Duration.ofMinutes(1);
@@ -330,8 +331,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
         app.click(button(START), Element.button(START), limit);
         app.read();
         app.pause();
-        awaitEnd(app, "the running task " + task,
-                element -> element.states().contains("selected") && element.lines().contains(task), BUILD_LIMIT);
+        awaitEnd(app, "the running task " + task, Element.says(UP), BUILD_LIMIT);
         app.watch();
         app.read();
         app.screenshot("running-task");
@@ -463,7 +463,7 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     }
 
     private static Predicate<Element> title(String page) {
-        return element -> element.role().equals(HEADER) && element.label().equals(page);
+        return element -> TITLE_ROLES.contains(element.role()) && element.label().equals(page);
     }
 
     private static Optional<String> pullRequest(Element element) {
@@ -473,8 +473,9 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
                 : Optional.empty();
     }
 
+    /** A row of the list has the name of its task as its value. The only other field there is the filter, which is empty. */
     private static boolean isTask(Element element) {
-        return element.role().equals(Element.FIELD) && element.lines().contains(HERE);
+        return element.role().equals(Element.FIELD) && !element.value().isEmpty();
     }
 
     private static Predicate<Element> waiting(String task) {

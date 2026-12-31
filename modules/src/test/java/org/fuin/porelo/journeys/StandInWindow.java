@@ -42,7 +42,12 @@ final class StandInWindow implements WindowProgram {
 
     private static final int HEIGHT = 10;
 
+    /** So often the window says that the start still runs. */
+    private static final int LOOKS_AT_THE_START = 3;
+
     private static final String PULL_REQUEST = "Add discount and average";
+
+    private static final String TASK_ROW = "Default · claude · its own default model via anthropic · ready";
 
     private final Path fake;
 
@@ -123,6 +128,8 @@ final class StandInWindow implements WindowProgram {
 
         private boolean ssh;
 
+        private int looks;
+
         private String focus = "";
 
         private Point pointer = new Point();
@@ -197,17 +204,32 @@ final class StandInWindow implements WindowProgram {
                 }
                 case "failed" -> add("panel", "It did not come up. (exit code 70)", "", Set.of());
                 case "ended" -> add("text", "It ended with code 1. What it said is in the output above.", "", Set.of());
-                case "running", "tasks" -> {
+                case "starting" -> {
+                    menu();
+                    add("panel", "Start work in default\nRunning.\nthis machine", "", Set.of());
+                    if (++looks == LOOKS_AT_THE_START) {
+                        try {
+                            bringUp();
+                        } catch (IOException ex) {
+                            throw new UncheckedIOException(ex);
+                        }
+                    }
+                }
+                case "running" -> {
+                    menu();
+                    add("panel", "Start work in default\nFinished.\nthis machine", "", Set.of());
+                }
+                case "tasks" -> {
                     menu();
                     button("List");
-                    add("button", name, "", Set.of("selected", Element.CLICKABLE));
                 }
                 case "list" -> {
                     menu();
+                    add("text", "Name, project or machine", "", Set.of());
                     if (faults.contains(Fault.NOT_LISTED)) {
-                        add("text", "Default\non this machine", "other", Set.of());
+                        add("text", TASK_ROW, "other", Set.of());
                     } else {
-                        tasks().forEach(task -> add("text", "Default\non this machine", task, Set.of()));
+                        tasks().forEach(task -> add("text", TASK_ROW, task, Set.of()));
                     }
                 }
                 case "machines" -> {
@@ -264,7 +286,7 @@ final class StandInWindow implements WindowProgram {
                 case "needs" -> "Needs you";
                 default -> "Work";
             };
-            add("header", title, "", Set.of());
+            add("heading", title, "", Set.of());
         }
 
         /** The list is long, so what the person wants is seen only after a search. */
@@ -379,6 +401,12 @@ final class StandInWindow implements WindowProgram {
 
         private void begin() throws IOException {
             started++;
+            looks = 0;
+            page = "starting";
+        }
+
+        /** The task is there only once the start has ended. */
+        private void bringUp() throws IOException {
             if (faults.contains(Fault.START_FAILS)) {
                 page = "failed";
                 return;
