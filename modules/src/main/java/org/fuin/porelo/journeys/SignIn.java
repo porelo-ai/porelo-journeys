@@ -9,7 +9,7 @@ enum SignIn {
     /** A key of the Claude API, paid by use. It does not end by itself. */
     API_KEY("an API key", "api-key"),
 
-    /** A Claude subscription, signed in through the browser. A copy of it ends after a while. */
+    /** A Claude subscription, signed in through the browser. Porelo does not take it over: a copy cannot be renewed. */
     SUBSCRIPTION("a subscription", "oauth");
 
     private final String words;

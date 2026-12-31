@@ -21,6 +21,6 @@ public interface InstallationSurface {
     /** Lets Porelo check whether this PC can run tasks. */
     void check() throws Exception;
 
-    /** Copies the sign-in that an agent already has on this PC into the vault. */
+    /** Copies the API key that an agent already has on this PC into the vault. A subscription is not taken over. */
     void takeSignInOver(String agent) throws Exception;
 }

@@ -10,7 +10,10 @@ import org.fuin.provewalk.core.Module;
 import org.fuin.provewalk.core.Outcome;
 import org.fuin.provewalk.core.Step;
 
-/** The person lets Porelo use the sign-in that their agent already has. The agent on the PC keeps it. */
+/**
+ * The person lets Porelo use the API key that their agent already has. The agent on the PC keeps it. A subscription is not
+ * taken over.
+ */
 @Step(value = "the person takes the sign-in of {agent} into the vault on {surface}", surface = InstallationSurface.class)
 final class TakeSignInOver implements Module {
 

@@ -121,7 +121,7 @@ class InstallJourneyTest {
                 "sign-in of Claude Code: expected Optional[an API key] but was Optional[a subscription]");
         journey = Files.writeString(fake.resolve("install.feature"),
                 Files.readString(JOURNEY).replace("\"an API key\"", "\"a subscription\""));
-        assertThat(run().stop()).as("the journey that names the subscription").isEmpty();
+        assertStop(run(), "take-sign-in-over", Phase.ACTION, "porelo vault login claude");
     }
 
     @Test

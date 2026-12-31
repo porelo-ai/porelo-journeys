@@ -18,8 +18,12 @@ case "$*" in
     if [ -e "$FAKE/half-ready" ]; then state=MISSING; else state=OK; fi
     echo "{\"findings\":[{\"check\":\"nft\",\"state\":\"$state\"},{\"check\":\"network block\",\"state\":\"UNKNOWN\"}]}" ;;
 "vault import claude")
-    if [ -e "$FAKE/home/.claude/.credentials.json" ]; then type=oauth; else type=api-key; fi
-    if [ -e "$FAKE/wrong-kind" ]; then type=oauth; fi
+    if [ -e "$FAKE/home/.claude/.credentials.json" ]; then
+        echo "porelo: 'claude' holds a sign-in that ends, not an API key, and a copy of it cannot be renewed," \
+            "so nothing was stored - sign in for Porelo with 'porelo vault login claude'" >&2
+        exit 69
+    fi
+    if [ -e "$FAKE/wrong-kind" ]; then type=oauth; else type=api-key; fi
     if [ -e "$FAKE/not-stored" ]; then exit 0; fi
     echo $type > "$FAKE/data/claude"; echo "imported  anthropic" ;;
 "vault list --json") [ $signed = true ] && echo "[{\"name\":\"anthropic-$(cat "$FAKE/data/claude")\",\"type\":\"$(cat "$FAKE/data/claude")\"}]" ;;
