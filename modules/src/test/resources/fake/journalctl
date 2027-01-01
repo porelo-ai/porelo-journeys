@@ -1,0 +1,11 @@
+#!/bin/sh
+# Plays the journal of the account, which holds only what the small porelo has written.
+set -eu
+FAKE=$(cd "$(dirname "$0")/.." && pwd)
+case "$*" in
+"--user --identifier=porelo-steps --output=cat --no-pager --quiet --since=@"[0-9]*.[0-9]*) ;;
+*) echo "fake journalctl: unexpected: $*" >&2; exit 64 ;;
+esac
+if [ -e "$FAKE/no-journal" ]; then echo "No journal files were opened due to insufficient permissions." >&2; exit 1; fi
+if [ -e "$FAKE/slow-journal" ]; then sleep 1.5; fi
+if [ -e "$FAKE/steps" ]; then cat "$FAKE/steps"; fi

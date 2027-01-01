@@ -50,7 +50,7 @@ class InstallJourneyTest {
         }
         final Path source = fake.resolve("porelo.list");
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"), source,
-                bin.resolve("porelo").toString(), "no-podman-needed");
+                bin.resolve("porelo").toString(), "no-podman-needed", "no-journalctl-needed");
         project = new PoreloProject(workstation, Example.UTILS4J, new Installer(
                 List.of("echo source | tee " + source), bin.resolve("apt") + " install",
                 List.of(bin.resolve("apt").toString(), "list")));

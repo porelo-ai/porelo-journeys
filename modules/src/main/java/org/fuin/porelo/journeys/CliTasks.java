@@ -2,6 +2,7 @@ package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -40,11 +41,12 @@ final class CliTasks implements TaskSurface, AutoCloseable {
     /** A person may leave out the model. Unexpected connections are blocked without asking. */
     @Override
     public void openConsole(String task, Path checkout) throws Exception {
+        final StepLogWaits waits = waits(task);
         final Session console = commandLine.open(start(task).in(checkout).within(LIMIT));
         consoles.put(task, console);
-        console.await("start in 'default'? [Y/n]");
+        waits.during(console, () -> console.await("start in 'default'? [Y/n]"));
         console.type("y");
-        awaitReady(task, console);
+        waits.during(console, () -> awaitReady(task, console));
     }
 
     @Override
@@ -63,9 +65,10 @@ final class CliTasks implements TaskSurface, AutoCloseable {
     /** The command shows Porelo's own steps, and what the agent did once it has finished. Ctrl+C would end the agent. */
     @Override
     public void startUnattended(String task, Path checkout, String request) throws Exception {
+        final StepLogWaits waits = waits(task);
         final Session start = commandLine.open(start(task).with("--prompt", request).in(checkout).within(LIMIT));
         starts.put(task, start);
-        start.await("running " + EnvironmentIsReady.AGENT);
+        waits.during(start, () -> start.await("running " + EnvironmentIsReady.AGENT));
     }
 
     @Override
@@ -129,10 +132,16 @@ final class CliTasks implements TaskSurface, AutoCloseable {
         if (open != null && open.isOpen()) {
             return open;
         }
+        final StepLogWaits waits = waits(task);
         final Session again = commandLine.open(workstation.poreloCommand("task", "attach", task).within(LIMIT));
         consoles.put(task, again);
-        awaitReady(task, again);
+        waits.during(again, () -> awaitReady(task, again));
         return again;
+    }
+
+    /** Created before the command starts, so that no line of it is missed. */
+    private StepLogWaits waits(String task) {
+        return new StepLogWaits(workstation, workstation.container(task), Instant.now(), StepLogWaits.GRACE);
     }
 
     /** Porelo knows whether the agent takes requests, whatever its console looks like. */

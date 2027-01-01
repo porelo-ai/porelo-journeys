@@ -12,7 +12,7 @@ Afterwards `./provewalk` runs the journeys with what was built.
 
 ## What the tests prove
 
-The tests play every journey with stand-ins: small scripts in place of `porelo`, the agent, `podman`, and `apt`, and a
+The tests play every journey with stand-ins: small scripts in place of `porelo`, the agent, `podman`, `journalctl`, and `apt`, and a
 replacement for the IDE and the window. **They prove the modules, not Porelo.** Only a run with a real Porelo proves a
 journey.
 

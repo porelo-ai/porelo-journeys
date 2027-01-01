@@ -16,8 +16,10 @@ import org.fuin.provewalk.surface.cli.Command;
  * @param packageSource File that names the source of Porelo's packages.
  * @param porelo Program {@code porelo}.
  * @param podman Program {@code podman}, with which Porelo runs its containers.
+ * @param journalctl Program {@code journalctl}, which shows the step log of Porelo.
  */
-public record Workstation(Path home, Path poreloData, Path packageSource, String porelo, String podman) {
+public record Workstation(Path home, Path poreloData, Path packageSource, String porelo, String podman,
+        String journalctl) {
 
     /** Name of Porelo's built-in project. */
     static final String PROJECT = "default";
@@ -28,7 +30,7 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         final Path data = Optional.ofNullable(System.getenv("XDG_DATA_HOME")).filter(value -> !value.isBlank())
                 .map(Path::of).orElse(home.resolve(".local/share"));
         return new Workstation(home, data.resolve("porelo"),
-                Path.of("/etc/apt/sources.list.d/porelo.list"), "porelo", "podman");
+                Path.of("/etc/apt/sources.list.d/porelo.list"), "porelo", "podman", "journalctl");
     }
 
     /** Creates the directory in which a file will lie. */

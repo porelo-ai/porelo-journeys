@@ -47,7 +47,7 @@ class SetUpServerJourneyTest {
     void rentServer() throws Exception {
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"),
                 fake.resolve("porelo.list"), WorkWithAgentJourneyTest.install(fake, "porelo"),
-                WorkWithAgentJourneyTest.install(fake, "podman"));
+                WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed");
         ssh = WorkWithAgentJourneyTest.install(fake, "ssh");
         server = Files.createDirectory(fake.resolve("server"));
         Files.writeString(server.resolve("address"), ADDRESS + "\n");

@@ -4,14 +4,28 @@ set -eu
 FAKE=$(cd "$(dirname "$0")/.." && pwd)
 MIRROR="$FAKE/data/mirrors/default/tool.git"
 
+# step <number> <task> <rest>: writes a line of the step log; the terminal has replaced its shell with this program
+step() { echo "2026-01-02T03:04:05.060Z porelo[$$] step=$1 task=$2 $3" >> "$FAKE/steps"; }
+
+# ask <number> <task> <wait>: waits for an answer that nobody gives
+ask() {
+    step "$1" "$2" "$3 start"
+    printf "Something else: "
+    read -r answer
+    step "$1" "$2" "$3 end result=ok ms=1"
+}
+
 # begin <task>: creates the task in the checkout the person stands in
 begin() {
     [ -t 0 ] || { echo "porelo: no terminal to ask at" >&2; exit 65; }
     if [ -e "$FAKE/start-refused" ]; then echo "porelo: refused for a reason" >&2; exit 70; fi
     if [ -e "$FAKE/no-question" ]; then echo "started without a question"; exit 0; fi
+    if [ -e "$FAKE/asks-first" ]; then ask 1 - wait-passphrase; fi
     if [ ! -e porelo.yml ]; then
+        step 2 - "wait-question start"
         printf "Write porelo.yml here, for you to commit, and start in 'default'?\n [Y/n] "
         read -r answer
+        step 2 - "wait-question end result=ok ms=1"
         [ "$answer" = y ] || exit 66
         if [ -e "$FAKE/other-jdk" ]; then jdk=21.0.1; else jdk=25.0.5.1; fi
         cat > porelo.yml <<SETUP
@@ -28,6 +42,7 @@ egress:
 SETUP
         if [ -e "$FAKE/wide-setup" ]; then echo "    - example.org" >> porelo.yml; fi
     fi
+    if [ -e "$FAKE/asks-$1" ]; then ask 3 "porelo-default_$1" wait-secret; fi
     [ -d "$MIRROR" ] || git clone --quiet --bare . "$MIRROR"
     mkdir -p "$FAKE/tasks/$1"
     git clone --quiet --origin porelo "$MIRROR" "$FAKE/tasks/$1/workspace"

@@ -27,6 +27,7 @@ import org.fuin.provewalk.surface.cli.VisibleTerminal;
 import org.fuin.provewalk.display.Viewer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Plays the real journey with a small script in place of porelo and the agent. Git is real. */
@@ -51,7 +52,8 @@ class WorkWithAgentJourneyTest {
     void installFakes() throws Exception {
         Files.createDirectory(fake.resolve("home"));
         workstation = new Workstation(fake.resolve("home"), fake.resolve("data"),
-                fake.resolve("porelo.list"), install(fake, "porelo"), install(fake, "podman"));
+                fake.resolve("porelo.list"), install(fake, "porelo"), install(fake, "podman"),
+                install(fake, "journalctl"));
         Files.createDirectories(workstation.mavenRepository());
         Files.createFile(workstation.mavenRepository().resolve("parent.pom"));
         example = example(fake);
@@ -177,6 +179,37 @@ class WorkWithAgentJourneyTest {
         given("no-question");
 
         assertStop(run(), "open-console", Phase.ACTION, "did not wait for an answer to \"start in 'default'? [Y/n]\"");
+    }
+
+    @Test
+    @Timeout(60)
+    void stopsAtOnceWhenPoreloAsksSomethingUnexpected() throws Exception {
+        given("asks-console");
+
+        assertStop(run(), "open-console", Phase.ACTION, "task=porelo-default_console wait-secret start");
+    }
+
+    @Test
+    @Timeout(60)
+    void stopsAtOnceWhenPoreloAsksSomethingBeforeTheSetup() throws Exception {
+        given("asks-first");
+
+        assertStop(run(), "open-console", Phase.ACTION, "task=- wait-passphrase start");
+    }
+
+    @Test
+    @Timeout(60)
+    void stopsAtOnceWhenAnUnattendedStartAsksSomething() throws Exception {
+        given("asks-background");
+
+        assertStop(run(), "start-unattended", Phase.ACTION, "task=porelo-default_background wait-secret start");
+    }
+
+    @Test
+    void goesOnWithoutAReadableStepLog() throws Exception {
+        given("no-journal");
+
+        assertThat(run().stop()).as("nothing else is asked").isEmpty();
     }
 
     @Test
