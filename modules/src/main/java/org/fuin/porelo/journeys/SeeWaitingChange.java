@@ -1,6 +1,7 @@
 package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -30,7 +31,13 @@ final class SeeWaitingChange implements Module {
     /** The agent may still be at work, so the person waits in front of the window. */
     @Override
     public void act(Context context) throws Exception {
-        context.surface(WindowSurface.class).showWaiting(context.value("task"));
+        final String task = context.value("task");
+        context.surface(WindowSurface.class).showWaiting(task);
+        SimulatedCourse.await(context, task);
+        if (context.reader(SimulatedModel.class).isChosen()) {
+            SimulatedCourse.save(context, List.of(SimulatedCourse.files(context, task, workstation.mirror(task),
+                    waiting(context, task).orElseThrow())));
+        }
     }
 
     /** The request is about the README of every repository. */
@@ -43,13 +50,13 @@ final class SeeWaitingChange implements Module {
         final String initial = git.head(checkout);
         final Set<String> readmes = Results.names(context.result(Results.directories(task))).stream()
                 .map(directory -> directory + "/README.md").collect(Collectors.toSet());
-        return Outcome.temporary("the window says that a commit waits",
+        return SimulatedCourse.complete(context, task, Outcome.temporary("the window says that a commit waits",
                         () -> context.surface(WindowSurface.class).showsWaiting(task))
                 .and(Outcome.temporary("the waiting commit builds on the checkout",
                         () -> git.descends(mirror, initial, waiting(context, task).orElseThrow())))
                 .and(Outcome.temporary(Condition.equal("files that the waiting commit changes", readmes,
                         () -> git.changedFiles(mirror, initial, waiting(context, task).orElseThrow()))))
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", "", () -> git.changes(checkout))));
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", "", () -> git.changes(checkout)))));
     }
 
     private static Optional<String> waiting(Context context, String task) throws Exception {

@@ -1,0 +1,38 @@
+# What the simulated model answers in the journey "Start a task with several repositories in the window of Porelo". Written by
+# hand. The section is added at the end of each README, so the answers do not depend on what the three repositories say.
+conversations:
+  - name: fuin-libs
+    first: "Add a short section 'Related libraries' to the README of utils4j, units4j and objects4j"
+    answers:
+      - name: read the three files
+        newest: "Add a short section 'Related libraries' to the README of utils4j, units4j and objects4j"
+        calls:
+          - tool: Bash
+            input:
+              command: head -n 3 utils4j/README.md units4j/README.md objects4j/README.md
+              description: Read how the three files begin
+      - name: push the section
+        newest: "==> objects4j/README.md <=="
+        calls:
+          - tool: Bash
+            input:
+              command: |-
+                for library in utils4j units4j objects4j; do
+                  cat >>$library/README.md <<'SECTION' || exit 1
+
+                ## Related libraries
+                - **utils4j** has helpers for files, encryption, and reflection. The other two use it.
+                - **units4j** helps to test Java code.
+                - **objects4j** has types for values such as an email address.
+                SECTION
+                done
+                git add . && git commit --quiet -m "Explain how the three libraries belong together" && git push 2>&1 || exit 1
+                result=/porelo/files/build-$(git rev-parse HEAD | cut -c1-12).txt
+                timeout 60 sh -c "until grep -qs '^verdict: none' $result; do sleep 1; done" && echo "The change is pushed"
+              description: Add the section, commit, push, and read what Porelo says about the build
+      - name: say that the section is there
+        newest: "The change is pushed"
+        text: The README of each library now has a section "Related libraries". The change is committed and pushed.
+      - name: say that the file is known
+        newest: "A file arrived in /porelo/files: build-"
+        text: I have read this file already. The change waits at the gate for a person, and nothing is built until then.

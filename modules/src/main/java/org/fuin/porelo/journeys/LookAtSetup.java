@@ -38,10 +38,8 @@ final class LookAtSetup implements Module {
     @Override
     public void act(Context context) throws Exception {
         context.surface(TaskSurface.class).showSetup(checkout(context));
-        final SimulatedModel model = context.reader(SimulatedModel.class);
-        if (model.isChosen()) {
-            context.saveResult(Results.MODEL_REQUESTS, String.join("\n", model.requests()));
-            context.saveResult(Results.MODEL_OUTCOMES, String.join("\n", outcomes(context)));
+        if (context.reader(SimulatedModel.class).isChosen()) {
+            SimulatedCourse.save(context, outcomes(context));
         }
     }
 
@@ -55,15 +53,15 @@ final class LookAtSetup implements Module {
                         () -> setup.hosts(checkout)))));
     }
 
-    /** What waits at the gate of each task, without the commit's id, which has the time in it. */
+    /** What waits at the gate of each task. */
     private List<String> outcomes(Context context) throws Exception {
         final String repository = context.value("repository");
         final List<String> outcomes = new ArrayList<>();
         for (final Porelo.Task task : context.reader(Porelo.class).tasks()) {
             final String name = Workstation.shortName(task.container());
             final Optional<String> waiting = context.reader(Gate.class).waiting(repository, name);
-            outcomes.add(name + ": " + (waiting.isPresent()
-                    ? "files " + context.reader(Git.class).tree(workstation.mirror(repository), waiting.get()) : "nothing waits"));
+            outcomes.add(waiting.isPresent() ? SimulatedCourse.files(context, name, workstation.mirror(repository), waiting.get())
+                    : name + ": nothing waits");
         }
         outcomes.sort(null);
         return outcomes;

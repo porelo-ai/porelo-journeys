@@ -46,7 +46,8 @@ final class SimulatedModel {
             "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL", "1");
 
     /** The fixed answers of all journeys. */
-    private static final List<String> ANSWERS = List.of("work-with-agent.answers.yml", "deputy.answers.yml");
+    private static final List<String> ANSWERS = List.of("work-with-agent.answers.yml", "deputy.answers.yml",
+            "start-in-window.answers.yml");
 
     private static final String MAIN = "org.fuin.porelo.simulated.model.Main";
 

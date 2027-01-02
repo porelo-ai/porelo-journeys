@@ -1,6 +1,7 @@
 Feature: Start a task with several repositories in the window of Porelo
 
   Scenario: The person starts in the window and goes on in the console
+    Given the environment is ready
     When the person opens the window of Porelo on window
     And the person begins a new task on this computer in the project "Default" on window
     And the person chooses the repositories "utils4j", "units4j" and "objects4j" on window

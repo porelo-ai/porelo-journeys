@@ -135,7 +135,13 @@ public final class PoreloProject implements Project {
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window,
             BrowserProgram browser, Forge forge, Duration forgeLimit) {
-        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit, SSH, false,
+        this(workstation, example, installer, ide, window, browser, forge, forgeLimit, false);
+    }
+
+    /** As above, and lets the simulated model answer the agents if that is chosen. */
+    PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window,
+            BrowserProgram browser, Forge forge, Duration forgeLimit, boolean simulated) {
+        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit, SSH, simulated,
                 PlanBoard.from(System.getenv()), STOP_LIMIT);
     }
 
@@ -280,7 +286,7 @@ public final class PoreloProject implements Project {
                 .surface("cli", InstallationSurface.class,
                         timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
                 .surface("ide", ReviewSurface.class, timeline -> new IdeReview(ide, timeline, viewer))
-                .surface("window", WindowSurface.class, timeline -> new WindowTasks(window, timeline, viewer.at("window")))
+                .surface("window", WindowSurface.class, timeline -> new WindowTasks(window, timeline, viewer.at("window"), model))
                 .surface("browser", BrowserSurface.class,
                         timeline -> new BrowserPages(browser, timeline, viewer.at("browser")))
                 .cleaner(SIMULATED_MODEL, model::stop)

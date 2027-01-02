@@ -135,9 +135,12 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
 
     private final Duration limit;
 
+    private final SimulatedModel model;
+
     private @Nullable App open;
 
-    WindowTasks(WindowProgram program, Timeline timeline, Viewer viewer) {
+    WindowTasks(WindowProgram program, Timeline timeline, Viewer viewer, SimulatedModel model) {
+        this.model = model;
         this.program = program;
         this.timeline = timeline;
         this.viewer = viewer;
@@ -430,10 +433,18 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
                 && element.label().startsWith(AGENT + " "), limit);
     }
 
-    /** Waits for what the person started. The window says it when that has failed. */
-    private static void awaitEnd(App app, String what, Predicate<Element> wanted, Duration within) throws Exception {
+    /** Waits for what the person started. The window says it when that has failed, but not that an agent got no answer. */
+    private void awaitEnd(App app, String what, Predicate<Element> wanted, Duration within) throws Exception {
         final Predicate<Element> failed = element -> FAILED.matcher(element.label()).find();
-        final Element end = app.await(what, failed.or(wanted), within);
+        final Predicate<Element> ended = failed.or(wanted);
+        final long limitEnd = System.nanoTime() + within.toNanos();
+        while (app.elements().stream().noneMatch(ended) && System.nanoTime() < limitEnd) {
+            model.requireAnswers();
+            Thread.sleep(LOOK_AGAIN_MILLIS);
+        }
+        // The agent may have ended because of it.
+        model.requireAnswers();
+        final Element end = app.await(what, ended, limit);
         if (failed.test(end)) {
             throw new AppFailedException("The window could not bring " + what + ": " + end.label() + ". Screenshot: "
                     + app.screenshot("stopped"));

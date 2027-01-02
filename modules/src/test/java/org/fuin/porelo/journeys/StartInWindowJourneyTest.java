@@ -39,6 +39,8 @@ class StartInWindowJourneyTest {
 
     private StandInWindow window;
 
+    private boolean simulated;
+
     @BeforeEach
     void installFakes() throws Exception {
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"),
@@ -46,10 +48,12 @@ class StartInWindowJourneyTest {
                 WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed",
                 fake.resolve("packaged"), fake.resolve("runtime"));
         window = new StandInWindow(fake, workstation);
+        SimulatedRun.installProvider(fake);
     }
 
     @AfterEach
-    void noWindowIsLeft() {
+    void nothingIsLeftOpen() throws Exception {
+        SimulatedRun.endProgram(workstation);
         assertThat(window.open).as("open windows after every run, also a stopped one").isZero();
     }
 
@@ -58,15 +62,51 @@ class StartInWindowJourneyTest {
         final RunResult result = run();
 
         assertThat(result.stop()).as("the change waits").isEmpty();
-        assertThat(result.passed()).as("every sentence of the journey").hasSize(13);
+        assertThat(result.passed()).as("every sentence of the journey").hasSize(14);
         assertThat(window.started).as("starts").isEqualTo(1);
     }
 
     @Test
-    void goesOnBesideTasksOfOtherJourneys() throws Exception {
-        Files.createDirectories(fake.resolve("tasks/console"));
+    void takesTheSameCourseTwiceWithTheSimulatedModel() throws Exception {
+        simulated = true;
+        final RunResult first = run();
+        assertThat(first.stop()).as("the first run").isEmpty();
+        clean(first);
 
-        assertThat(run().stop()).as("the window lists both tasks").isEmpty();
+        final RunResult second = run();
+
+        assertThat(second.stop()).as("the second run").isEmpty();
+        assertThat(SimulatedRun.saved(first, Results.MODEL_REQUESTS)).as("what the agent asked")
+                .startsWith("fuin-libs 1: read the three files\n").endsWith("fuin-libs 4: say that the file is known")
+                .isEqualTo(SimulatedRun.saved(second, Results.MODEL_REQUESTS));
+        assertThat(SimulatedRun.saved(first, Results.MODEL_OUTCOMES)).as("what the agent handed in")
+                .matches("fuin-libs: files [0-9a-f]{40}").isEqualTo(SimulatedRun.saved(second, Results.MODEL_OUTCOMES));
+    }
+
+    @Test
+    void endsAtOnceWhenTheAgentGetsNoAnswer() throws Exception {
+        simulated = true;
+        Files.createFile(fake.resolve("unknown-console"));
+
+        WorkWithAgentJourneyTest.assertStop(run(), "ask-agent", Phase.OUTCOME,
+                "The simulated model has no answer for POST /v1/messages");
+    }
+
+    @Test
+    void neverSavesACourseThatIsNotComplete() throws Exception {
+        simulated = true;
+        Files.createFile(fake.resolve("stops-early"));
+
+        WorkWithAgentJourneyTest.assertStop(run(), "see-waiting-change", Phase.ACTION, "[say that the file is known]");
+    }
+
+    @Test
+    void noticesARequestToARealProvider() throws Exception {
+        simulated = true;
+        Files.createFile(fake.resolve("real-upstream"));
+
+        WorkWithAgentJourneyTest.assertStop(run(), "see-waiting-change", Phase.OUTCOME,
+                "model requests go to https://api.anthropic.com");
     }
 
     @Test
@@ -173,15 +213,20 @@ class StartInWindowJourneyTest {
     void cleanupRemovesTheTaskAndItsCheckout() throws Exception {
         final RunResult result = run();
 
-        new Runner(project().bindings(), fake.resolve("runs"), RunListener.NONE).clean(result.files());
+        clean(result);
 
         assertThat(workstation.newCheckout(TASK)).as("the checkout").doesNotExist();
         assertThat(workstation.mirror(TASK)).as("the gate's mirror, which would refuse the name").doesNotExist();
         assertThat(fake.resolve("tasks").resolve(TASK)).as("the task").doesNotExist();
     }
 
+    private void clean(RunResult result) throws Exception {
+        new Runner(project().bindings(), fake.resolve("runs"), RunListener.NONE).clean(result.files());
+    }
+
     private PoreloProject project() {
-        return new PoreloProject(workstation, Example.UTILS4J, Installer.APT, IntelliJ.on(workstation), window);
+        return new PoreloProject(workstation, Example.UTILS4J, Installer.APT, IntelliJ.on(workstation), window,
+                Firefox.on(workstation), Forge.of(workstation), Duration.ofSeconds(1), simulated);
     }
 
     private Journey journey() throws Exception {

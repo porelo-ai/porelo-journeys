@@ -1,6 +1,10 @@
 journey: start-in-window
 title: Start a task with several repositories in the window
 steps:
+  - step: the environment is ready
+    bubble: Porelo is ready
+    speech: >
+      Porelo is set up on my PC, and an agent is signed in.
   - step: the person opens the window of Porelo on window
     bubble: Porelo also has a window
     speech: >

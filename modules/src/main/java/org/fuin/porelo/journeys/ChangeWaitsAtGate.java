@@ -19,9 +19,6 @@ import org.fuin.provewalk.core.Step;
 @Step("the change of {task} waits at the gate")
 final class ChangeWaitsAtGate implements Module {
 
-    /** Porelo tells an agent at rest within about ten seconds of a new file. The rest is for a slow machine. */
-    private static final Duration ANSWERS_LIMIT = Duration.ofMinutes(1);
-
     private final Workstation workstation;
 
     private final Example example;
@@ -96,12 +93,7 @@ final class ChangeWaitsAtGate implements Module {
                 .and(Outcome.temporary(Condition.equal("branches in the origin",
                         Map.of("refs/heads/main", initial),
                         () -> git.branches(workstation.origin(repository)))));
-        final SimulatedModel model = context.reader(SimulatedModel.class);
-        // Later requests would make each run different, and an agent that stops too early would go unnoticed.
-        final Outcome done = model.isChosen() ? waits.and(Outcome.temporary(Condition.equal(
-                "answers of the simulated model that the agent has not asked for", List.of(), () -> model.unused(task)))
-                .within(ANSWERS_LIMIT)) : waits;
-        return context.reader(ModelTraffic.class).with(done);
+        return SimulatedCourse.complete(context, task, waits);
     }
 
     private static Set<String> changed(Git git, Path mirror, String initial, Optional<String> waiting) throws Exception {

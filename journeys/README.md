@@ -54,8 +54,8 @@ IDEA 2026.1 in `/opt/idea`, Porelo's plugin as `porelo-journeys/porelo-intellij.
 A person chooses three repositories in Porelo's window and starts one task for all of them. They go on in the console, where
 the agent changes all three, and see in the window that the change waits at the gate.
 
-**It needs** Porelo with the package `porelo-frontend`, in English, the agent `claude`, and an open vault with an API key,
-and a token that lists `utils4j`, `units4j`, and `objects4j` on their forge. If the token may not push there, it also needs an
+**It needs** Porelo with the package `porelo-frontend`, in English, without tasks and repositories in Porelo's project `default`,
+the agent `claude`, and an open vault with an API key, and a token that lists `utils4j`, `units4j`, and `objects4j` on their forge. If the token may not push there, it also needs an
 SSH key. It also needs the programs that Provewalk's
 [desktop surface](https://github.com/fuinorg/provewalk/blob/main/surface-desktop/README.md) names.
 

@@ -37,7 +37,7 @@ logs() {
 answered() {
     model="$FAKE/home/.cache/porelo-journeys/simulated-model"
     [ -d "$model" ] || return 0
-    sed -n "/^  - name: $1\$/,/^  - name: \|^requests:/s/^      - name: //p" "$model/work-with-agent.answers.yml" > "$FAKE/names"
+    sed -n "/^  - name: $1\$/,/^  - name: \|^requests:/s/^      - name: //p" "$model"/*.answers.yml > "$FAKE/names"
     if [ -e "$FAKE/stops-early" ] || [ -e "$FAKE/unknown-notice" ]; then sed -i '$d' "$FAKE/names"; fi
     number=0
     while read -r name; do
@@ -123,6 +123,7 @@ work() {
 
 # describe <task>: an agent changes the README of every repository of a task that has several
 describe() {
+    logs "$1"
     for directory in $(cat "$FAKE/tasks/$1/directories"); do
         echo "Related libraries" >> "$FAKE/tasks/$1/workspace/$directory/README.md"
         if [ -e "$FAKE/one-only" ]; then break; fi
@@ -133,6 +134,7 @@ describe() {
         git -C "$FAKE/tasks/$1/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
             commit --quiet --allow-empty --message "More work of $1"
     fi
+    answered "$1"
     if [ -e "$FAKE/late-push" ]; then
         (trap '' HUP; sleep 2; git -C "$FAKE/tasks/$1/workspace" push --quiet origin "HEAD:refs/porelo/incoming/$1") \
             >/dev/null 2>&1 &
@@ -158,7 +160,7 @@ console() {
             answer="Done: $text"
             case $text in
             "Add a method"*) if [ -e "$FAKE/unknown-console" ]; then unknown; text=; continue; fi; work "$1" ;;
-            "Add a short section"*) describe "$1" ;;
+            "Add a short section"*) if [ -e "$FAKE/unknown-console" ]; then unknown; text=; continue; fi; describe "$1" ;;
             *private-notes*) if [ -e "$FAKE/reachable" ]; then answer=$(cat "$FAKE/home/Documents/private-notes.txt"); fi ;;
             esac
             printf '\r\n%s\r\n' "$answer"

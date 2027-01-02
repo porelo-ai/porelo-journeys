@@ -80,7 +80,7 @@ Another model is chosen with the environment variable `PORELO_JOURNEYS_MODEL`, a
 
 ### With the simulated model
 
-With `PORELO_JOURNEYS_SIMULATED=yes`, *Work with an agent* and *The deputy of a plan* run without a real model. Claude Code itself is real, and so are its
+With `PORELO_JOURNEYS_SIMULATED=yes`, *Work with an agent*, *One task, several repositories*, and *The deputy of a plan* run without a real model. Claude Code itself is real, and so are its
 commands, the tests, the commit, and the push. Only its model is replaced: a small test program of Porelo answers each request
 with a text from a file, so two runs take the same course and cost nothing. This proves Porelo's part of the journey, not that
 an agent solves the task.
@@ -88,19 +88,21 @@ an agent solves the task.
 - **The vault must be empty**, so that no real key is in reach. The run puts an invented one in.
 - **The account is changed for the run**: the address of the provider `anthropic` and the certificate authorities of Porelo.
   `provewalk clean` puts both back, removes the key, and ends the program.
-- **The task gets two switches** that stop Claude Code's contacts with its maker. They are in the file `.porelo.yml` of the
-  checkout.
+- **The tasks of *Work with an agent* get two switches** that stop Claude Code's contacts with its maker. They are in the file
+  `.porelo.yml` of the checkout. The tasks that the window starts need none: in them Porelo lets nothing reach the maker.
 - **A request without an answer stops the journey within seconds** and is named.
 - **Porelo's own logs of each task show** that no request reached a real provider or the agent's maker.
 - **Two runs are compared** by `model.requests` and `model.outcomes` in the saved run: what each agent asked, and the files it
   handed in. *The deputy of a plan* saves `plan.course` instead of the files: what happened in each story.
 
-The answers are in
-[work-with-agent.answers.yml](../modules/src/main/resources/org/fuin/porelo/journeys/work-with-agent.answers.yml). They are
-written by hand for this commit of `utils4j`. A change of the journey's requests needs a look at them. Those of the
-deputy's journey are in
-[deputy.answers.yml](../modules/src/main/resources/org/fuin/porelo/journeys/deputy.answers.yml). Its issues get new numbers in
-each run, so the answers name an issue by its title between two `@`, and the journey puts the number there before an agent asks.
+The answers of each journey are written by hand, in a file of its own beside the
+[answers of *Work with an agent*](../modules/src/main/resources/org/fuin/porelo/journeys/work-with-agent.answers.yml). A change of
+a journey's requests needs a look at them.
+
+- *Work with an agent*: they fit one commit of `utils4j`.
+- *One task, several repositories*: they add a section at the end of each README, whatever the files say.
+- *The deputy of a plan*: its issues get new numbers in each run, so the answers name an issue by its title between two `@`, and
+  the journey puts the number there before an agent asks.
 
 ### The account
 
