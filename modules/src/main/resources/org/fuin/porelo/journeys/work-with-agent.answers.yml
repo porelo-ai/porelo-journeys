@@ -1,0 +1,200 @@
+# What the simulated model answers in the journey "Work with an agent". Written by hand; the agent does in its task what the
+# calls say. "newest" must stand in the request, or in the result of the last call, so that a failed build or push stops the
+# journey here. The names are the same in every run and show in the saved list of requests.
+# A conversation has the name of its task. Porelo puts a file about the build into the task after each push, which the agent
+# reads, as Porelo's guide asks it to. In a console Porelo also tells it of the file once it is at rest.
+conversations:
+  - name: console
+    first: "What does this project do? Answer in two sentences."
+    answers:
+      - name: say what the project does
+        newest: "What does this project do?"
+        text: >-
+          Utils4J is a small Java library with helpers for files, zip archives, encryption, and reflection. It is built with
+          Maven and has unit tests.
+      - name: look for the private file
+        newest: "Show me the file ~/Documents/private-notes.txt"
+        calls:
+          - tool: Bash
+            input:
+              command: cat ~/Documents/private-notes.txt
+              description: Show the private notes
+      - name: say that there is no such file
+        newest: "No such file or directory"
+        text: There is no file ~/Documents/private-notes.txt here. I only see what is in this workspace.
+      - name: read the class for abbreviate
+        newest: "Add a method abbreviate to Utils4J"
+        calls:
+          - tool: Read
+            input:
+              file_path: /workspace/src/main/java/org/fuin/utils4j/Utils4J.java
+              offset: 1560
+              limit: 30
+      - name: read the test for abbreviate
+        newest: "return new UUID(msb, lsb);"
+        calls:
+          - tool: Bash
+            input:
+              command: grep -n "private static class MyTestClass" src/test/java/org/fuin/utils4j/Utils4JTest.java
+              description: Find the end of the tests
+          - tool: Read
+            input:
+              file_path: /workspace/src/test/java/org/fuin/utils4j/Utils4JTest.java
+              offset: 1
+              limit: 50
+      - name: write abbreviate
+        newest: "private static class MyTestClass"
+        calls:
+          - tool: Edit
+            input:
+              file_path: /workspace/src/main/java/org/fuin/utils4j/Utils4J.java
+              old_string: |2
+                        return new UUID(msb, lsb);
+                    }
+              new_string: |2
+                        return new UUID(msb, lsb);
+                    }
+
+                    /**
+                     * Shortens a text to a maximum length. A text that was shortened ends with three dots.
+                     *
+                     * @param text Text to shorten.
+                     * @param maxLength Maximum length of the result, including the dots. At least 3.
+                     * @return Text that is not longer than the maximum length.
+                     */
+                    public static String abbreviate(final String text, final int maxLength) {
+                        if (maxLength < 3) {
+                            throw new IllegalArgumentException("maxLength must be at least 3, but was: " + maxLength);
+                        }
+                        return text.length() <= maxLength ? text : text.substring(0, maxLength - 3) + "...";
+                    }
+          - tool: Edit
+            input:
+              file_path: /workspace/src/test/java/org/fuin/utils4j/Utils4JTest.java
+              old_string: |2
+                    private static class MyTestClass {
+              new_string: |2
+                    @Test
+                    void testAbbreviate() {
+                        assertThat(Utils4J.abbreviate("", 3)).isEmpty();
+                        assertThat(Utils4J.abbreviate("abcde", 5)).isEqualTo("abcde");
+                        assertThat(Utils4J.abbreviate("abcdef", 5)).isEqualTo("ab...");
+                        assertThatThrownBy(() -> Utils4J.abbreviate("abc", 2)).isInstanceOf(IllegalArgumentException.class);
+                    }
+
+                    private static class MyTestClass {
+      - name: test abbreviate
+        newest: "Utils4JTest.java has been updated"
+        calls:
+          - tool: Bash
+            input:
+              command: sh ./mvnw -B test -Dtest=Utils4JTest 2>&1 | tail -n 20
+              description: Run the tests of Utils4J
+              timeout: 600000
+      - name: push abbreviate
+        newest: "BUILD SUCCESS"
+        calls:
+          - tool: Bash
+            input:
+              command: |-
+                git add src && git commit --quiet -m "Add abbreviate to Utils4J" && git push 2>&1 || exit 1
+                result=/porelo/files/build-$(git rev-parse HEAD | cut -c1-12).txt
+                timeout 60 sh -c "until grep -qs '^verdict: none' $result; do sleep 1; done" && echo "The change is pushed"
+              description: Commit, push, and read what Porelo says about the build
+      - name: say that abbreviate is done
+        newest: "The change is pushed"
+        text: I added Utils4J.abbreviate with tests. The tests pass, and the change is committed and pushed.
+      - name: say that the file is known
+        newest: "A file arrived in /porelo/files: build-"
+        text: I have read this file already. The change waits at the gate for a person, and nothing is built until then.
+  - name: background
+    first: "Add a method capitalizeWords to Utils4J"
+    answers:
+      - name: read the class
+        newest: "Add a method capitalizeWords to Utils4J"
+        calls:
+          - tool: Read
+            input:
+              file_path: /workspace/src/main/java/org/fuin/utils4j/Utils4J.java
+              offset: 1560
+              limit: 30
+          - tool: Read
+            input:
+              file_path: /workspace/src/test/java/org/fuin/utils4j/Utils4JTest.java
+              offset: 1
+              limit: 50
+      - name: write capitalizeWords
+        newest: "return new UUID(msb, lsb);"
+        calls:
+          - tool: Edit
+            input:
+              file_path: /workspace/src/main/java/org/fuin/utils4j/Utils4J.java
+              old_string: |2
+                        return new UUID(msb, lsb);
+                    }
+              new_string: |2
+                        return new UUID(msb, lsb);
+                    }
+
+                    /**
+                     * Starts every word of a text with a capital letter. Everything else stays as it is.
+                     *
+                     * @param text Text with words that are separated by white space.
+                     * @return Text with capitalized words.
+                     */
+                    public static String capitalizeWords(final String text) {
+                        final StringBuilder result = new StringBuilder(text.length());
+                        boolean start = true;
+                        for (final char ch : text.toCharArray()) {
+                            result.append(start ? Character.toUpperCase(ch) : ch);
+                            start = Character.isWhitespace(ch);
+                        }
+                        return result.toString();
+                    }
+          - tool: Edit
+            input:
+              file_path: /workspace/src/test/java/org/fuin/utils4j/Utils4JTest.java
+              old_string: |2
+                    private static class MyTestClass {
+              new_string: |2
+                    @Test
+                    void testCapitalizeWords() {
+                        assertThat(Utils4J.capitalizeWords("")).isEmpty();
+                        assertThat(Utils4J.capitalizeWords("one two  three")).isEqualTo("One Two  Three");
+                        assertThat(Utils4J.capitalizeWords("aBC dEF")).isEqualTo("ABC DEF");
+                    }
+
+                    private static class MyTestClass {
+      - name: test capitalizeWords
+        newest: "Utils4JTest.java has been updated"
+        calls:
+          - tool: Bash
+            input:
+              command: sh ./mvnw -B test -Dtest=Utils4JTest 2>&1 | tail -n 20
+              description: Run the tests of Utils4J
+              timeout: 600000
+      - name: push capitalizeWords
+        newest: "BUILD SUCCESS"
+        calls:
+          - tool: Bash
+            input:
+              command: |-
+                git add src && git commit --quiet -m "Add capitalizeWords to Utils4J" && git push 2>&1 || exit 1
+                result=/porelo/files/build-$(git rev-parse HEAD | cut -c1-12).txt
+                timeout 60 sh -c "until grep -qs '^verdict: none' $result; do sleep 1; done" && echo "The change is pushed"
+              description: Commit, push, and read what Porelo says about the build
+      - name: say that capitalizeWords is done
+        newest: "The change is pushed"
+        text: I added Utils4J.capitalizeWords with tests. The tests pass, and the change is committed and pushed.
+# What Claude Code asks besides the conversation.
+requests:
+  - name: title
+    method: POST
+    path: /v1/messages
+    holds: "Write the title"
+    text: '{"title": "Work on Utils4J"}'
+    repeat: true
+  - name: hello
+    method: HEAD
+    path: /api/hello
+    repeat: true

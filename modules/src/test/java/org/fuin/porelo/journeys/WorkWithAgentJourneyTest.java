@@ -53,7 +53,8 @@ class WorkWithAgentJourneyTest {
         Files.createDirectory(fake.resolve("home"));
         workstation = new Workstation(fake.resolve("home"), fake.resolve("data"),
                 fake.resolve("porelo.list"), install(fake, "porelo"), install(fake, "podman"),
-                install(fake, "journalctl"));
+                install(fake, "journalctl"),
+                fake.resolve("packaged"), fake.resolve("runtime"));
         Files.createDirectories(workstation.mavenRepository());
         Files.createFile(workstation.mavenRepository().resolve("parent.pom"));
         example = example(fake);

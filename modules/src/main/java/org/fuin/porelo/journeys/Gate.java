@@ -18,14 +18,18 @@ public final class Gate {
 
     private final Git git;
 
-    Gate(Workstation workstation, Git git) {
+    private final SimulatedModel model;
+
+    Gate(Workstation workstation, Git git, SimulatedModel model) {
         this.workstation = workstation;
+        this.model = model;
         this.git = git;
     }
 
     /** The commit of a task that waits for a decision. */
     Optional<String> waiting(String repository, String task)
             throws IOException, InterruptedException, CommandFailedException {
+        model.requireAnswers();
         final Path mirror = workstation.mirror(repository);
         return Files.isDirectory(mirror) ? git.ref(mirror, "refs/porelo/incoming/" + task) : Optional.empty();
     }

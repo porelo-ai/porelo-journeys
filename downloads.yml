@@ -14,7 +14,7 @@ hosts:
   - host: central.sonatype.com
     kind: registry
     mechanism: none
-    reason: The snapshots of Provewalk and of Porelo's build tools are published there; there is no second source.
+    reason: The snapshots of Provewalk, of Porelo's build tools, and of its simulated model are published there; there is no second source.
   - host: packages.jetbrains.team
     kind: registry
     mechanism: none

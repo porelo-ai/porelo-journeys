@@ -57,6 +57,9 @@ public final class PoreloProject implements Project {
     /** What the person's SSH and window have of the server, once its address is entered. */
     static final String SERVER = "server";
 
+    /** The program that answers in place of a real model, and what the account has for it. */
+    static final String SIMULATED_MODEL = "simulated-model";
+
     private static final String SSH = "ssh";
 
     /** An agent can end its answer while its tests still run in the background. Then it commits and pushes by itself. */
@@ -85,9 +88,11 @@ public final class PoreloProject implements Project {
 
     private final String ssh;
 
+    private final SimulatedModel model;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
-        this(Workstation.current(), Example.UTILS4J, Installer.APT);
+        this(Workstation.current(), Example.UTILS4J, Installer.APT, GATE_LIMIT, SimulatedModel.chosen(System.getenv()));
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer) {
@@ -96,8 +101,13 @@ public final class PoreloProject implements Project {
 
     /** Uses the programs of the workstation, and waits as long as given for what an agent pushes. */
     PoreloProject(Workstation workstation, Example example, Installer installer, Duration gateLimit) {
+        this(workstation, example, installer, gateLimit, false);
+    }
+
+    /** As above, and lets the simulated model answer the agents if that is chosen. */
+    PoreloProject(Workstation workstation, Example example, Installer installer, Duration gateLimit, boolean simulated) {
         this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation), gateLimit,
-                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, SSH);
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, SSH, simulated);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window) {
@@ -106,17 +116,19 @@ public final class PoreloProject implements Project {
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window,
             BrowserProgram browser, Forge forge, Duration forgeLimit) {
-        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit, SSH);
+        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit, SSH, false);
     }
 
     /** Reaches the server with the given program {@code ssh}. */
     PoreloProject(Workstation workstation, WindowProgram window, String ssh) {
         this(workstation, Example.UTILS4J, Installer.APT, IntelliJ.on(workstation), window, GATE_LIMIT,
-                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, ssh);
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, ssh, false);
     }
 
     private PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide,
-            WindowProgram window, Duration gateLimit, BrowserProgram browser, Forge forge, Duration forgeLimit, String ssh) {
+            WindowProgram window, Duration gateLimit, BrowserProgram browser, Forge forge, Duration forgeLimit, String ssh,
+            boolean simulated) {
+        this.model = new SimulatedModel(workstation, simulated);
         this.forge = forge;
         this.forgeLimit = forgeLimit;
         this.ssh = ssh;
@@ -218,16 +230,19 @@ public final class PoreloProject implements Project {
                 .reader(Git.class, git)
                 .reader(Forge.class, forge)
                 .reader(Setup.class, new Setup())
-                .reader(Gate.class, new Gate(workstation, git))
+                .reader(SimulatedModel.class, model)
+                .reader(ModelTraffic.class, new ModelTraffic(workstation, model))
+                .reader(Gate.class, new Gate(workstation, git, model))
                 .reader(Server.class, new Server(workstation, ssh))
-                .reader(TaskContainer.class, new TaskContainer(workstation))
-                .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation))
+                .reader(TaskContainer.class, new TaskContainer(workstation, model))
+                .surface("cli", TaskSurface.class, timeline -> new CliTasks(commandLine.apply(timeline), workstation, model))
                 .surface("cli", InstallationSurface.class,
                         timeline -> new CliInstallation(commandLine.apply(timeline), workstation, installer))
                 .surface("ide", ReviewSurface.class, timeline -> new IdeReview(ide, timeline, viewer))
                 .surface("window", WindowSurface.class, timeline -> new WindowTasks(window, timeline, viewer.at("window")))
                 .surface("browser", BrowserSurface.class,
                         timeline -> new BrowserPages(browser, timeline, viewer.at("browser")))
+                .cleaner(SIMULATED_MODEL, model::stop)
                 .cleaner(BROWSER, name -> cleanup.removeBrowser())
                 .cleaner(IDE, name -> cleanup.removeIde())
                 .cleaner(IDE_SETTINGS, cleanup::removeIdeSettings)

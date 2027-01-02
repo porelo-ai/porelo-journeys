@@ -2,6 +2,7 @@ package org.fuin.porelo.journeys;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -17,6 +18,9 @@ import org.fuin.provewalk.core.Step;
 /** The new code exists, but it has not touched the person's repository. */
 @Step("the change of {task} waits at the gate")
 final class ChangeWaitsAtGate implements Module {
+
+    /** Porelo tells an agent at rest within about ten seconds of a new file. The rest is for a slow machine. */
+    private static final Duration ANSWERS_LIMIT = Duration.ofMinutes(1);
 
     private final Workstation workstation;
 
@@ -74,7 +78,7 @@ final class ChangeWaitsAtGate implements Module {
         final Path checkout = workstation.checkout(repository);
         final Git git = context.reader(Git.class);
         final Gate gate = context.reader(Gate.class);
-        return Outcome.temporary("a commit waits at the gate", () -> gate.waiting(repository, task).isPresent())
+        final Outcome waits = Outcome.temporary("a commit waits at the gate", () -> gate.waiting(repository, task).isPresent())
                 .within(limit)
                 .and(Outcome.temporary("the waiting commit builds on the initial one",
                         () -> git.descends(mirror, initial, gate.waiting(repository, task).orElseThrow())))
@@ -92,6 +96,12 @@ final class ChangeWaitsAtGate implements Module {
                 .and(Outcome.temporary(Condition.equal("branches in the origin",
                         Map.of("refs/heads/main", initial),
                         () -> git.branches(workstation.origin(repository)))));
+        final SimulatedModel model = context.reader(SimulatedModel.class);
+        // Later requests would make each run different, and an agent that stops too early would go unnoticed.
+        final Outcome done = model.isChosen() ? waits.and(Outcome.temporary(Condition.equal(
+                "answers of the simulated model that the agent has not asked for", List.of(), () -> model.unused(task)))
+                .within(ANSWERS_LIMIT)) : waits;
+        return context.reader(ModelTraffic.class).with(done);
     }
 
     private static Set<String> changed(Git git, Path mirror, String initial, Optional<String> waiting) throws Exception {

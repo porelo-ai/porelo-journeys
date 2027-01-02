@@ -21,7 +21,8 @@ import org.fuin.provewalk.surface.cli.Session;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Notices in Porelo's step log that a start waits for a person while the journey waits for something else. Porelo writes a
+ * Notices what makes a wait of the journey pointless: that the simulated model has no answer for the agent, and, in Porelo's
+ * step log, that a start waits for a person while the journey waits for something else. Porelo writes a
  * line to the account's journal when such a wait begins, and another when it ends.
  */
 final class StepLogWaits {
@@ -54,9 +55,13 @@ final class StepLogWaits {
 
     private final Duration grace;
 
+    private final SimulatedModel model;
+
     private volatile @Nullable String unexpected;
 
     private volatile @Nullable String unreadable;
+
+    private volatile @Nullable String unanswered;
 
     /**
      * Creates the watch of one start.
@@ -65,12 +70,14 @@ final class StepLogWaits {
      * @param container Container of its task.
      * @param begin When the start began. Older lines do not count.
      * @param grace How long a wait may be open.
+     * @param model What may answer the agent.
      */
-    StepLogWaits(Workstation workstation, String container, Instant begin, Duration grace) {
+    StepLogWaits(Workstation workstation, String container, Instant begin, Duration grace, SimulatedModel model) {
         this.workstation = workstation;
         this.container = container;
         this.begin = begin;
         this.grace = grace;
+        this.model = model;
     }
 
     /**
@@ -93,6 +100,10 @@ final class StepLogWaits {
             over.countDown();
             watch.join();
         }
+        final String request = unanswered;
+        if (request != null) {
+            throw new IllegalStateException(request, failure);
+        }
         final String line = unexpected;
         if (line != null) {
             throw new IllegalStateException("Porelo waits for a person, which the journey does not expect: " + line, failure);
@@ -108,10 +119,25 @@ final class StepLogWaits {
         throw failure;
     }
 
+    /** An error here would only end this watch, and the wait would go on. */
+    private Optional<String> missing() {
+        try {
+            return model.missing();
+        } catch (IOException ex) {
+            return Optional.of("The simulated model's results cannot be read: " + ex);
+        }
+    }
+
     private void watch(Session session, CountDownLatch over, AtomicBoolean decided) {
         final Map<String, Long> seen = new HashMap<>();
         try {
             do {
+                final Optional<String> missing = missing();
+                if (missing.isPresent() && decided.compareAndSet(false, true)) {
+                    unanswered = missing.get();
+                    session.close();
+                    return;
+                }
                 final Optional<String> line = tooLong(seen);
                 if (line.isPresent() && decided.compareAndSet(false, true)) {
                     unexpected = line.get();

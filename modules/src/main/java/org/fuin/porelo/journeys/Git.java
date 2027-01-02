@@ -74,6 +74,11 @@ public final class Git {
         return new TreeSet<>(git(checkout, "ls-tree", "-d", "--name-only", "HEAD").lines().toList());
     }
 
+    /** The id of a commit's files, which is the same for the same files whenever they were committed. */
+    String tree(Path repository, String commit) throws IOException, InterruptedException, CommandFailedException {
+        return git(repository, "rev-parse", commit + "^{tree}").strip();
+    }
+
     /** The commit a full ref points to. */
     Optional<String> ref(Path repository, String ref)
             throws IOException, InterruptedException, CommandFailedException {

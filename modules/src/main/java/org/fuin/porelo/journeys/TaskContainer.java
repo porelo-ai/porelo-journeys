@@ -41,8 +41,11 @@ public final class TaskContainer {
 
     private final Workstation workstation;
 
-    TaskContainer(Workstation workstation) {
+    private final SimulatedModel model;
+
+    TaskContainer(Workstation workstation, SimulatedModel model) {
         this.workstation = workstation;
+        this.model = model;
     }
 
     /** Major version of the installed Java, or empty without one. */
@@ -91,6 +94,7 @@ public final class TaskContainer {
     /** The agent's last words on a request, or empty as long as it is still working on it. */
     Optional<String> answer(String task, String request)
             throws IOException, InterruptedException, CommandFailedException {
+        model.requireAnswers();
         boolean asked = false;
         for (final String line : transcript(task).lines().toList()) {
             final JsonNode entry;

@@ -15,6 +15,55 @@ ask() {
     step "$1" "$2" "$3 end result=ok ms=1"
 }
 
+# logs <task>: Porelo's own logs of where the agent's requests go
+logs() {
+    state="$FAKE/runtime/porelo/porelo-default_$1"
+    mkdir -p "$state"
+    provider="$FAKE/data/providers/anthropic.yaml"
+    [ -e "$provider" ] || provider="$FAKE/packaged/providers/anthropic.yaml"
+    [ -e "$provider" ] || return 0
+    upstream=$(sed -n 's/^upstream: //p' "$provider")
+    if [ -e "$FAKE/real-upstream" ]; then upstream=https://api.anthropic.com; fi
+    printf 'port      127.0.0.1:64150\nupstream  %s\n' "$upstream" > "$state/vault.log"
+    if [ -e "$FAKE/unseen-request" ]; then
+        echo "request   POST /v1/messages?beta=… -> 200 from the provider" >> "$state/vault.log"
+    fi
+    echo "2026-01-02T03:04:05Z A repo.maven.apache.org allowed" > "$state/resolver.log"
+    echo "2026-01-02T03:04:05Z A api.anthropic.com refused" >> "$state/resolver.log"
+    if [ -e "$FAKE/asks-maker" ]; then echo "2026-01-02T03:04:06Z A statsig.anthropic.com allowed" >> "$state/resolver.log"; fi
+}
+
+# answered <task>: the agent has asked for everything that the simulated model holds for its task
+answered() {
+    model="$FAKE/home/.cache/porelo-journeys/simulated-model"
+    [ -d "$model" ] || return 0
+    sed -n "/^  - name: $1\$/,/^  - name: \|^requests:/s/^      - name: //p" "$model/work-with-agent.answers.yml" > "$FAKE/names"
+    if [ -e "$FAKE/stops-early" ] || [ -e "$FAKE/unknown-notice" ]; then sed -i '$d' "$FAKE/names"; fi
+    number=0
+    while read -r name; do
+        number=$((number + 1))
+        echo "{\"conversation\":\"$1\",\"number\":$number,\"answer\":\"$name\"}" >> "$model/results/requests.jsonl"
+    done < "$FAKE/names"
+    state="$FAKE/runtime/porelo/porelo-default_$1"
+    sed 's|.*|request   POST /v1/messages?beta=… -> 200 from the provider|' "$FAKE/names" > "$state/passed-on"
+    # The agent reaches its maker while the journey waits for the last lines of the log.
+    if [ -e "$FAKE/late-maker" ] && [ "$1" = background ]; then
+        (trap '' HUP; sleep 4; echo "2026-01-02T03:04:06Z A statsig.anthropic.com allowed" >> "$state/resolver.log"
+            cat "$state/passed-on" >> "$state/vault.log") >/dev/null 2>&1 &
+        return 0
+    fi
+    cat "$state/passed-on" >> "$state/vault.log"
+    # Porelo tells the agent of a file once it is at rest.
+    if [ -e "$FAKE/unknown-notice" ]; then (trap '' HUP; sleep 5; unknown) >/dev/null 2>&1 & fi
+}
+
+# unknown: an agent asks the simulated model something that has no answer
+unknown() {
+    curl --silent --output /dev/null --cacert "$FAKE/home/.config/porelo/ca-certificates.pem" --header "x-api-key: any" \
+        --data '{"model":"any","messages":[{"role":"user","content":"Nobody has written an answer"}],"tools":[{"name":"Bash"}]}' \
+        "$(sed -n 's/^upstream: //p' "$FAKE/data/providers/anthropic.yaml")/v1/messages"
+}
+
 # begin <task>: creates the task in the checkout the person stands in
 begin() {
     [ -t 0 ] || { echo "porelo: no terminal to ask at" >&2; exit 65; }
@@ -47,6 +96,7 @@ SETUP
     mkdir -p "$FAKE/tasks/$1"
     git clone --quiet --origin porelo "$MIRROR" "$FAKE/tasks/$1/workspace"
     echo "$1" >> "$FAKE/starts"
+    logs "$1"
 }
 
 # work <task>: an agent solves a request in its own way; one that does too much also touches the build
@@ -57,6 +107,7 @@ work() {
     if [ -e "$FAKE/too-much" ]; then echo "<!-- more -->" >> "$FAKE/tasks/$1/workspace/pom.xml"; fi
     git -C "$FAKE/tasks/$1/workspace" -c user.name=agent -c user.email=agent@localhost -c commit.gpgsign=false \
         commit --quiet --all --message "Work of $1"
+    answered "$1"
     # An agent that ends its answer while its tests still run in the background, and goes on by itself afterwards.
     # It does not live in the terminal, so it outlives the console.
     if [ -e "$FAKE/late-push" ]; then
@@ -106,7 +157,7 @@ console() {
             printf '{"type":"user","message":{"content":"%s"}}\n' "$text" >> "$FAKE/tasks/$1/transcript"
             answer="Done: $text"
             case $text in
-            "Add a method"*) work "$1" ;;
+            "Add a method"*) if [ -e "$FAKE/unknown-console" ]; then unknown; text=; continue; fi; work "$1" ;;
             "Add a short section"*) describe "$1" ;;
             *private-notes*) if [ -e "$FAKE/reachable" ]; then answer=$(cat "$FAKE/home/Documents/private-notes.txt"); fi ;;
             esac
@@ -164,6 +215,10 @@ case "$*" in
     if [ -e "$FAKE/vault-refuses" ]; then echo "the vault refuses: disk full" >&2; exit 70; fi
     if [ -e "$FAKE/vault-shut" ]; then echo '{"exists":true,"open":false,"path":"/none"}'; exit 3; fi
     echo '{"exists":true,"open":true,"path":"/none"}' ;;
+"vault list --json")
+    if [ -e "$FAKE/vault-key" ]; then echo '[{"name":"anthropic-api-key","type":"api-key"}]'; else echo '[]'; fi ;;
+"vault put anthropic --type api-key") cat > "$FAKE/vault-key" ;;
+"vault remove anthropic") rm "$FAKE/vault-key" ;;
 "agents --json") echo '{"vault":"open","agents":[{"name":"claude","credential":"anthropic","signed_in":true}]}' ;;
 "ecosystems --json")
     if [ -e "$FAKE/adapter-refused" ]; then refusal='"too old"'; else refusal=null; fi
@@ -194,6 +249,16 @@ case "$*" in
 "task attach "*) console "$3" ;;
 "task start "*" --agent claude --model claude-haiku-5-5 --clearance=deny --prompt "?*)
     begin "$3"
+    if [ -e "$FAKE/garbled-background" ]; then
+        echo "no JSON" > "$FAKE/home/.cache/porelo-journeys/simulated-model/results/missing.json"
+        exec sleep 60
+    fi
+    if [ -e "$FAKE/unknown-background" ]; then
+        echo '{"type":"assistant"}' > "$FAKE/tasks/$3/task.log"
+        echo "running   claude (up to 30 minutes)"
+        unknown
+        exec sleep 60
+    fi
     work "$3"
     echo '{"type":"assistant"}' > "$FAKE/tasks/$3/task.log"
     echo "running   claude (up to 30 minutes)"

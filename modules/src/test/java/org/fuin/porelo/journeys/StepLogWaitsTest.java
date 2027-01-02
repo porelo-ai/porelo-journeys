@@ -90,7 +90,7 @@ class StepLogWaitsTest {
         write(1, CONTAINER, "wait-clearance start");
         Files.createFile(fake.resolve("slow-journal"));
 
-        new StepLogWaits(workstation, CONTAINER, Instant.now(), Duration.ZERO).during(session, () -> Thread.sleep(300));
+        new StepLogWaits(workstation, CONTAINER, Instant.now(), Duration.ZERO, new SimulatedModel(workstation, false)).during(session, () -> Thread.sleep(300));
 
         assertThat(session.isOpen()).as("the terminal is open").isTrue();
     }
@@ -121,11 +121,12 @@ class StepLogWaitsTest {
     }
 
     private StepLogWaits waits() {
-        return new StepLogWaits(workstation, CONTAINER, Instant.now(), GRACE);
+        return new StepLogWaits(workstation, CONTAINER, Instant.now(), GRACE, new SimulatedModel(workstation, false));
     }
 
     private Workstation workstation(String journalctl) {
-        return new Workstation(fake, fake, fake, "no-porelo-needed", "no-podman-needed", journalctl);
+        return new Workstation(fake, fake, fake, "no-porelo-needed", "no-podman-needed", journalctl,
+                fake.resolve("packaged"), fake.resolve("runtime"));
     }
 
     private void write(long pid, String task, String rest) throws Exception {

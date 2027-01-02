@@ -32,10 +32,13 @@ final class CliTasks implements TaskSurface, AutoCloseable {
     /** Starts of unattended tasks whose agent is still working. */
     private final Map<String, Session> starts = new HashMap<>();
 
-    CliTasks(CommandLine commandLine, Workstation workstation) {
+    private final SimulatedModel model;
+
+    CliTasks(CommandLine commandLine, Workstation workstation, SimulatedModel model) {
         this.commandLine = commandLine;
         this.workstation = workstation;
         this.porelo = new Porelo(workstation);
+        this.model = model;
     }
 
     /** A person may leave out the model. Unexpected connections are blocked without asking. */
@@ -83,6 +86,7 @@ final class CliTasks implements TaskSurface, AutoCloseable {
             final long end = System.nanoTime() + LIMIT.toNanos();
             // The start ends together with its agent.
             while (start.isOpen() && log.isOpen() && System.nanoTime() < end) {
+                model.requireAnswers();
                 Thread.sleep(LOOK_AGAIN_MILLIS);
             }
             if (log.isOpen()) {
@@ -90,6 +94,8 @@ final class CliTasks implements TaskSurface, AutoCloseable {
             }
             log.end();
         }
+        // The agent may have ended because of it.
+        model.requireAnswers();
         start.backTo("Back in the first terminal");
         start.end().orThrow();
         starts.remove(task);
@@ -141,7 +147,7 @@ final class CliTasks implements TaskSurface, AutoCloseable {
 
     /** Created before the command starts, so that no line of it is missed. */
     private StepLogWaits waits(String task) {
-        return new StepLogWaits(workstation, workstation.container(task), Instant.now(), StepLogWaits.GRACE);
+        return new StepLogWaits(workstation, workstation.container(task), Instant.now(), StepLogWaits.GRACE, model);
     }
 
     /** Porelo knows whether the agent takes requests, whatever its console looks like. */

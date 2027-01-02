@@ -64,6 +64,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Started as a program of its own, which answers the agents in place of a real model. -->
+        <dependency>
+            <groupId>org.fuin.porelo</groupId>
+            <artifactId>porelo-simulated-model</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- Keeps what libraries log out of the terminal of the viewer. -->
         <dependency>
             <groupId>org.slf4j</groupId>

@@ -48,7 +48,8 @@ class ReviewPullRequestJourneyTest {
     void startStandIns() throws Exception {
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"),
                 fake.resolve("porelo.list"), WorkWithAgentJourneyTest.install(fake, "porelo"),
-                WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed");
+                WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed",
+                fake.resolve("packaged"), fake.resolve("runtime"));
         forge = new StandInForge(fake);
         ide = new StandInIde(workstation, "review-1", "Invoice.java", forge.comments::add);
         browser = new StandInBrowser(workstation, forge);

@@ -1,6 +1,7 @@
 package org.fuin.porelo.journeys;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -17,9 +18,11 @@ import org.fuin.provewalk.surface.cli.Command;
  * @param porelo Program {@code porelo}.
  * @param podman Program {@code podman}, with which Porelo runs its containers.
  * @param journalctl Program {@code journalctl}, which shows the step log of Porelo.
+ * @param packaged What Porelo's packages bring for every account, such as the files of the providers.
+ * @param runtime The account's directory for what belongs to running programs.
  */
 public record Workstation(Path home, Path poreloData, Path packageSource, String porelo, String podman,
-        String journalctl) {
+        String journalctl, Path packaged, Path runtime) {
 
     /** Name of Porelo's built-in project. */
     static final String PROJECT = "default";
@@ -30,7 +33,17 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         final Path data = Optional.ofNullable(System.getenv("XDG_DATA_HOME")).filter(value -> !value.isBlank())
                 .map(Path::of).orElse(home.resolve(".local/share"));
         return new Workstation(home, data.resolve("porelo"),
-                Path.of("/etc/apt/sources.list.d/porelo.list"), "porelo", "podman", "journalctl");
+                Path.of("/etc/apt/sources.list.d/porelo.list"), "porelo", "podman", "journalctl", Path.of("/usr/share/porelo"),
+                Optional.ofNullable(System.getenv("XDG_RUNTIME_DIR")).filter(value -> !value.isBlank())
+                        .map(Path::of).orElseGet(() -> Path.of("/run/user", uid(home))));
+    }
+
+    private static String uid(Path home) {
+        try {
+            return Files.getAttribute(home, "unix:uid").toString();
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 
     /** Creates the directory in which a file will lie. */
@@ -137,6 +150,11 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
     /** The gate's mirror of a repository in {@code default}. It is internal to Porelo. */
     Path mirror(String repository) {
         return mirrors().resolve(repository + ".git");
+    }
+
+    /** Where Porelo keeps the logs of a running task. */
+    Path taskState(String container) {
+        return runtime.resolve("porelo").resolve(container);
     }
 
     /** A command of Porelo. */

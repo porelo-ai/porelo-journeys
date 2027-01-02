@@ -13,6 +13,12 @@ final class Results {
     /** The repositories chosen in a window, by name. */
     static final String CHOSEN = "window.chosen";
 
+    /** What the agents asked the simulated model, to compare two runs. */
+    static final String MODEL_REQUESTS = "model.requests";
+
+    /** What the agents have handed in, to compare two runs. */
+    static final String MODEL_OUTCOMES = "model.outcomes";
+
     private Results() {
     }
 

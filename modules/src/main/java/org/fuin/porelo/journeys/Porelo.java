@@ -99,6 +99,15 @@ public final class Porelo {
         return types;
     }
 
+    /** Names of everything that the vault holds. */
+    List<String> credentials() throws IOException, InterruptedException, CommandFailedException {
+        final List<String> names = new ArrayList<>();
+        for (final JsonNode entry : json("vault", "list", "--json")) {
+            names.add(required(entry, "name").asText());
+        }
+        return names;
+    }
+
     /** What Porelo's own check says is missing for running a task. */
     List<String> missing() throws IOException, InterruptedException, CommandFailedException {
         final List<String> missing = new ArrayList<>();

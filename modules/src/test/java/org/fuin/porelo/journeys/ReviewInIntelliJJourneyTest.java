@@ -50,7 +50,8 @@ class ReviewInIntelliJJourneyTest {
     void handInAChange() throws Exception {
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"),
                 fake.resolve("porelo.list"), WorkWithAgentJourneyTest.install(fake, "porelo"),
-                WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed");
+                WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed",
+                fake.resolve("packaged"), fake.resolve("runtime"));
         example = WorkWithAgentJourneyTest.example(fake);
         ide = new StandInIde(workstation);
         final Path source = fake.resolve("source");

@@ -1,6 +1,7 @@
 package org.fuin.porelo.journeys;
 
 import java.util.List;
+import java.util.UUID;
 import org.fuin.provewalk.core.Condition;
 import org.fuin.provewalk.core.Context;
 import org.fuin.provewalk.core.Entry;
@@ -28,11 +29,21 @@ final class EnvironmentIsReady implements Module {
 
     @Override
     public Entry entry(Context context) {
-        return Entry.none();
+        final SimulatedModel model = context.reader(SimulatedModel.class);
+        return Entry.require("no simulated model of an earlier run is left, which \"provewalk clean\" removes", model::isGone)
+                // What is there could not be put back, and a real key must not be in reach of a run with the simulated model.
+                .and(Condition.equal("credentials in the vault that the simulated model would replace", List.of(),
+                        () -> model.isChosen() ? context.reader(Porelo.class).credentials() : List.of()));
     }
 
     @Override
     public void act(Context context) throws Exception {
+        final SimulatedModel model = context.reader(SimulatedModel.class);
+        if (model.isChosen()) {
+            final String owner = UUID.randomUUID().toString();
+            context.creates(PoreloProject.SIMULATED_MODEL, owner);
+            model.start(owner);
+        }
         context.saveResult("porelo.version", context.reader(Porelo.class).version());
     }
 
@@ -40,7 +51,7 @@ final class EnvironmentIsReady implements Module {
     public Outcome outcome(Context context) {
         final Porelo porelo = context.reader(Porelo.class);
         final Gate gate = context.reader(Gate.class);
-        return Outcome.lasting("the daemon answers", porelo::daemonAnswers)
+        final Outcome ready = Outcome.lasting("the daemon answers", porelo::daemonAnswers)
                 .and(Outcome.lasting("the vault is open", porelo::vaultIsOpen))
                 .and(Outcome.lasting("agent \"" + AGENT + "\" is installed and signed in",
                         () -> porelo.agentIsSignedIn(AGENT)))
@@ -49,5 +60,11 @@ final class EnvironmentIsReady implements Module {
                 .and(Outcome.temporary(
                         Condition.equal("repositories in default", List.of(), porelo::repositories)))
                 .and(Outcome.temporary(Condition.equal("mirrors at the gate", List.of(), gate::mirrors)));
+        final SimulatedModel model = context.reader(SimulatedModel.class);
+        return model.isChosen() ? ready.and(Outcome.lasting("the simulated model answers", model::answers))
+                .and(Outcome.lasting(Condition.equal("credentials in the vault", List.of(SimulatedModel.CREDENTIAL),
+                        porelo::credentials)))
+                // A run that began with the simulated model is never resumed with a real one.
+                : ready.and(Outcome.lasting("no simulated model is in use", model::isGone));
     }
 }

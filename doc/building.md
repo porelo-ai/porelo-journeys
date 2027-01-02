@@ -4,7 +4,7 @@
 ./mvnw -B -s settings.xml clean verify
 ```
 
-It needs JDK 25, Git, and the program `script`. `settings.xml` names where the snapshots of
+It needs JDK 25, Git, OpenSSL, curl, and the program `script`. `settings.xml` names where the snapshots of
 [Provewalk](https://github.com/fuinorg/provewalk) come from. To build with your own Provewalk, call `./mvnw install` in its
 checkout first and leave out `-s settings.xml` here.
 

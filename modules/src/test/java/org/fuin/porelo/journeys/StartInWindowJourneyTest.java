@@ -43,7 +43,8 @@ class StartInWindowJourneyTest {
     void installFakes() throws Exception {
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"),
                 fake.resolve("porelo.list"), WorkWithAgentJourneyTest.install(fake, "porelo"),
-                WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed");
+                WorkWithAgentJourneyTest.install(fake, "podman"), "no-journalctl-needed",
+                fake.resolve("packaged"), fake.resolve("runtime"));
         window = new StandInWindow(fake, workstation);
     }
 

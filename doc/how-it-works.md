@@ -78,6 +78,27 @@ unexpected connections without asking.
 Another model is chosen with the environment variable `PORELO_JOURNEYS_MODEL`, and its provider with
 `PORELO_JOURNEYS_PROVIDER`. The run every night uses OpenRouter in this way.
 
+### With the simulated model
+
+With `PORELO_JOURNEYS_SIMULATED=yes`, *Work with an agent* runs without a real model. Claude Code itself is real, and so are its
+commands, the tests, the commit, and the push. Only its model is replaced: a small test program of Porelo answers each request
+with a text from a file, so two runs take the same course and cost nothing. This proves Porelo's part of the journey, not that
+an agent solves the task.
+
+- **The vault must be empty**, so that no real key is in reach. The run puts an invented one in.
+- **The account is changed for the run**: the address of the provider `anthropic` and the certificate authorities of Porelo.
+  `provewalk clean` puts both back, removes the key, and ends the program.
+- **The task gets two switches** that stop Claude Code's contacts with its maker. They are in the file `.porelo.yml` of the
+  checkout.
+- **A request without an answer stops the journey within seconds** and is named.
+- **Porelo's own logs of each task show** that no request reached a real provider or the agent's maker.
+- **Two runs are compared** by `model.requests` and `model.outcomes` in the saved run: what each agent asked, and the files it
+  handed in.
+
+The answers are in
+[work-with-agent.answers.yml](../modules/src/main/resources/org/fuin/porelo/journeys/work-with-agent.answers.yml). They are
+written by hand for this commit of `utils4j`. A change of the journey's requests needs a look at them.
+
 ### The account
 
 - Its only real credentials are those in the vault: the API key of the agent, and for the window an SSH key and a token.

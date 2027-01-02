@@ -1,9 +1,13 @@
 package org.fuin.porelo.journeys;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.fuin.provewalk.core.Condition;
 import org.fuin.provewalk.core.Context;
 import org.fuin.provewalk.core.Entry;
@@ -20,6 +24,8 @@ final class ExistingRepository implements Module {
 
     /** Cloning over a slow connection. */
     private static final Duration LIMIT = Duration.ofMinutes(2);
+
+    private static final String OWN_SETUP = ".porelo.yml";
 
     private final Workstation workstation;
 
@@ -68,6 +74,10 @@ final class ExistingRepository implements Module {
         git(origin, "remote", "remove", "origin");
         git(workstation.home(), "clone", "--quiet", origin.toString(), checkout.toString());
 
+        if (context.reader(SimulatedModel.class).isChosen()) {
+            writeSwitches(checkout);
+        }
+
         context.saveResult(Results.initialCommit(repository), context.reader(Git.class).head(checkout));
     }
 
@@ -81,6 +91,18 @@ final class ExistingRepository implements Module {
                 .and(Outcome.lasting("the checkout matches its origin",
                         () -> git.branches(workstation.origin(repository))
                                 .equals(Map.of("refs/heads/main", git.head(checkout)))));
+    }
+
+    /**
+     * Gives the agent its switches by the file in which a person adds to the project's setup for themselves. Git is told to
+     * leave it out, as Porelo does it. The question for the setup covers it.
+     */
+    private static void writeSwitches(Path checkout) throws IOException {
+        final String switches = new TreeMap<>(SimulatedModel.SWITCHES).entrySet().stream()
+                .map(each -> "    " + each.getKey() + ": \"" + each.getValue() + "\"\n").collect(Collectors.joining());
+        Files.writeString(checkout.resolve(OWN_SETUP), "image:\n  env:\n" + switches);
+        Files.writeString(checkout.resolve(".git/info/exclude"), "/" + OWN_SETUP + "\n", StandardOpenOption.CREATE,
+                StandardOpenOption.APPEND);
     }
 
     private static void git(Path directory, String... arguments) throws Exception {
