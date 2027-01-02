@@ -5,11 +5,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.fuin.provewalk.core.Condition;
 import org.fuin.provewalk.core.Context;
@@ -78,7 +80,7 @@ final class StoriesAreUnplanned implements Module {
         for (final PlanStart.Issue issue : start.issues()) {
             final String name = board.newName(issue);
             context.creates(PoreloProject.PLANNED_ISSUE, name);
-            final String id = board.create(issue, name);
+            final String id = board.create(issue, made, name);
             context.saveResult(Results.issue(issue.title()), id);
             made.put(issue.title(), id);
         }
@@ -89,7 +91,7 @@ final class StoriesAreUnplanned implements Module {
         Workstation.createDirectoryOf(file);
         Files.writeString(file, start.content(start.files().stream().filter(each -> each.path().equals("project.yml"))
                 .findFirst().orElseThrow(), board.owner(), board.address()));
-        awaitStart(context.reader(Planner.class), project, issues(context, start));
+        awaitStart(context.reader(Planner.class), project, issues(context, start, made::get));
         context.saveResult(Results.PLANNED_PROJECT, project);
     }
 
@@ -98,8 +100,8 @@ final class StoriesAreUnplanned implements Module {
         final PlanStart start = start(context);
         return Outcome.temporary(Condition.equal("what the forge has that the start has not", List.of(),
                         () -> board.differences(start))).within(LIMIT)
-                .and(Outcome.temporary(Condition.equal("issues that a plan can take", issues(context, start),
-                        () -> context.reader(Planner.class).candidates(start.project()))).within(LIMIT))
+                .and(Outcome.temporary(Condition.equal("issues that only the GitHub project or only the planner has", List.of(),
+                        () -> differences(context, start))).within(LIMIT))
                 .and(Outcome.lasting(Condition.equal("credentials of this account", Set.of(SimulatedModel.CREDENTIAL, start.project()),
                         context.reader(Porelo.class)::allCredentials)));
     }
@@ -115,11 +117,26 @@ final class StoriesAreUnplanned implements Module {
         }
     }
 
-    /** The issues of both stories, as the GitHub project names them. It holds nothing but what this run has made. */
-    private List<String> issues(Context context, PlanStart start) throws Exception {
+    /** What a plan can take is read anew with each look, and so is the GitHub project, which does not list a new issue at once. */
+    private List<String> differences(Context context, PlanStart start) throws Exception {
         final Map<String, String> made = board.issues();
-        return Stream.of("first", "second").map(each -> start.issueOf(context.value(each)).title())
-                .map(title -> made.getOrDefault(title, "no issue \"" + title + "\"")).sorted().toList();
+        final List<String> wanted = issues(context, start, title -> made.getOrDefault(title, "no issue \"" + title + "\""));
+        return differences(wanted, context.reader(Planner.class).candidates(start.project()));
+    }
+
+    /** One that is offered twice is a difference, too. */
+    static List<String> differences(List<String> wanted, List<String> offered) {
+        final List<String> atGitHub = new ArrayList<>(wanted);
+        offered.forEach(atGitHub::remove);
+        final List<String> inPlanner = new ArrayList<>(offered);
+        wanted.forEach(inPlanner::remove);
+        return Stream.concat(atGitHub.stream().map(issue -> issue + " only at GitHub"),
+                inPlanner.stream().map(issue -> issue + " only in the planner")).toList();
+    }
+
+    /** The issues of both stories by the names that they got in this run. */
+    private static List<String> issues(Context context, PlanStart start, UnaryOperator<String> nameOf) {
+        return Stream.of("first", "second").map(each -> start.issueOf(context.value(each)).title()).map(nameOf).sorted().toList();
     }
 
     private static PlanStart start(Context context) throws IOException {

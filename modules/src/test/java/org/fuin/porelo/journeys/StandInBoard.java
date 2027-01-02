@@ -57,6 +57,9 @@ final class StandInBoard implements AutoCloseable {
 
         volatile boolean onBoard;
 
+        /** How many more times the project is read without it. */
+        volatile int unlisted;
+
         Issue(String repository, int number, String title, String body) {
             this.repository = repository;
             this.number = number;
@@ -74,6 +77,9 @@ final class StandInBoard implements AutoCloseable {
 
     /** How many more issues the forge takes before it fails. */
     volatile int takes = Integer.MAX_VALUE;
+
+    /** How often the project is read before it lists an issue that was just put there. */
+    volatile int readsBeforeListed;
 
     /** Whether everybody can read the repositories. */
     volatile boolean publicRepositories;
@@ -211,6 +217,7 @@ final class StandInBoard implements AutoCloseable {
         if (query.startsWith("mutation AddItem")) {
             final Issue issue = issue("", variables.path("content").asText());
             issue.onBoard = true;
+            issue.unlisted = readsBeforeListed;
             return Map.of("addProjectV2ItemById", Map.of("item", Map.of("id", String.valueOf(issue.number))));
         }
         final Issue issue = issue("", variables.path("item").asText());
@@ -246,6 +253,10 @@ final class StandInBoard implements AutoCloseable {
         NUMBERS.forEach(field -> names.add(Map.of("id", field, "name", field)));
         final List<Object> items = new ArrayList<>();
         for (final Issue issue : issues.stream().filter(each -> each.onBoard).toList()) {
+            if (issue.unlisted > 0) {
+                issue.unlisted--;
+                continue;
+            }
             final Map<String, Object> content = new TreeMap<>(Map.of("id", String.valueOf(issue.number), "number", issue.number,
                     "state", issue.open ? "OPEN" : "CLOSED", "title", issue.title, "body", issue.body,
                     "repository", Map.of("name", issue.repository)));

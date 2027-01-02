@@ -54,6 +54,14 @@ final class StandInPlanWindow implements WindowProgram {
     /** Whether this computer knows another project, so that the window asks for the one. */
     boolean severalProjects;
 
+    /** How often somebody looks at the page of the plans before it has read its list. Until then its button does nothing. */
+    int looksBeforeList;
+
+    /** How long the agent of the analysis needs to start. */
+    Duration analysisStart = Duration.ZERO;
+
+    private long analysisAsked;
+
     StandInPlanWindow(StandInPlanner planner, StandInBoard board, Workstation workstation) {
         this.board = board;
         this.planner = planner;
@@ -134,6 +142,11 @@ final class StandInPlanWindow implements WindowProgram {
                         add("panel", "Running", "");
                         button("Open");
                     }
+                    if (looksBeforeList > 0) {
+                        looksBeforeList--;
+                    } else {
+                        add("panel", "Read from the planner of this machine · just now", "");
+                    }
                 }
                 case "projects" -> {
                     add("panel", "deputy-journey", "");
@@ -150,8 +163,10 @@ final class StandInPlanWindow implements WindowProgram {
                 case "draft" -> button("Open analysis");
                 case "new analysis" -> button("Start analysis");
                 case "analysis" -> {
-                    add("panel", "Analysis running", "");
-                    button("Accept analysis");
+                    if (System.nanoTime() - analysisAsked >= analysisStart.toNanos()) {
+                        add("panel", "Analysis running", "");
+                        button("Accept analysis");
+                    }
                 }
                 case "accept" -> button("Yes, accept 2 points");
                 case "accepted" -> {
@@ -245,12 +260,17 @@ final class StandInPlanWindow implements WindowProgram {
                     page = "Needs you";
                     leaveUnanswered(Fault.UNANSWERED_AT_QUESTION);
                 }
-                case "+ New plan" -> page = severalProjects ? "projects" : "empty draft";
+                case "+ New plan" -> {
+                    if (looksBeforeList == 0) {
+                        page = severalProjects ? "projects" : "empty draft";
+                    }
+                }
                 case "deputy-journey" -> page = "empty draft";
                 case "Add stories and issues" -> page = "stories";
                 case "Open analysis" -> page = "new analysis";
                 case "Start analysis" -> {
                     planner.analyze();
+                    analysisAsked = System.nanoTime();
                     page = "analysis";
                 }
                 case "Accept analysis" -> page = "accept";

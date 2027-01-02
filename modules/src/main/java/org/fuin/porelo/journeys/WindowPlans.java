@@ -17,6 +17,9 @@ final class WindowPlans implements PlanPages {
 
     static final String NEW_PLAN = "+ New plan";
 
+    /** How the line below the list of plans begins. It is there only once the list has been read. */
+    static final String LIST_READ = "Read from the planner of ";
+
     static final String ADD = "Add stories and issues";
 
     /** The box of a story in the list, before the name of the story. */
@@ -72,6 +75,9 @@ final class WindowPlans implements PlanPages {
     /** How the limit on the tokens of a plan is written. It is the field before the switch for the deputy. */
     private static final String TOKENS = "[0-9]{1,3}(,[0-9]{3})+";
 
+    /** The start of the analysis is the start of a task. It took up to 67 s, and longer while the computer was busy. */
+    private static final Duration ANALYSIS_LIMIT = Duration.ofMinutes(5);
+
     /** An accepted analysis was written into the two issues within 10 s. */
     private static final Duration ACCEPT_LIMIT = Duration.ofMinutes(2);
 
@@ -110,7 +116,7 @@ final class WindowPlans implements PlanPages {
         app.await(button(START_ANALYSIS), Element.button(START_ANALYSIS), limit);
         app.read();
         click(START_ANALYSIS);
-        awaitDone("the running analysis", Element.says(RUNS), limit);
+        awaitDone("the running analysis", Element.says(RUNS), ANALYSIS_LIMIT);
     }
 
     @Override
@@ -192,9 +198,10 @@ final class WindowPlans implements PlanPages {
         return rows.values().stream().map(row -> String.join(" | ", row.values())).toList();
     }
 
+    /** The list moves the button above it when it comes, and a click just before that goes beside it. */
     private void openPlans() throws Exception {
         app.click("the page \"" + PLANS + "\"", entry(PLANS), limit);
-        app.await(button(NEW_PLAN), Element.button(NEW_PLAN), limit);
+        app.await("the end of the list of plans", element -> element.label().startsWith(LIST_READ), limit);
     }
 
     private void click(String name) throws Exception {

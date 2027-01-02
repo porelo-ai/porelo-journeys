@@ -183,6 +183,38 @@ class DeputyJourneyTest {
     }
 
     @Test
+    void waitsForTheListOfPlansBeforeItMakesAnother() throws Exception {
+        window.looksBeforeList = 5;
+
+        assertThat(run().stop()).as("where it stopped").isEmpty();
+    }
+
+    /** The window starts a task for the analysis, which takes longer than any other answer of it. */
+    @Test
+    void waitsForTheStartOfTheAnalysis() throws Exception {
+        window.analysisStart = window.limit().plusSeconds(1);
+
+        assertThat(run().stop()).as("where it stopped").isEmpty();
+    }
+
+    /** GitHub does not list an issue at once that was just put into a project. */
+    @Test
+    void goesOnWhileTheProjectDoesNotListTheNewIssuesYet() throws Exception {
+        board.readsBeforeListed = 8;
+
+        assertThat(run().stop()).as("where it stopped").isEmpty();
+    }
+
+    @Test
+    void noticesAnIssueThatThePlannerOffersTwice() {
+        assertThat(StoriesAreUnplanned.differences(List.of("a", "b"), List.of("b", "a"))).as("the same issues").isEmpty();
+        assertThat(StoriesAreUnplanned.differences(List.of("a", "b"), List.of("a", "b", "b"))).as("one offered twice")
+                .containsExactly("b only in the planner");
+        assertThat(StoriesAreUnplanned.differences(List.of("a", "b"), List.of("b"))).as("one that is missing")
+                .containsExactly("a only at GitHub");
+    }
+
+    @Test
     void noticesAMissingReportOfTheDeputy() throws Exception {
         planner.faults.add(StandInPlanner.Fault.NO_REPORT);
 

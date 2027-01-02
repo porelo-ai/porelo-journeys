@@ -213,18 +213,20 @@ final class PlanBoard {
     /**
      * Makes an issue and puts it on the GitHub project.
      *
-     * @param issue What it says. Its story must be on the GitHub project already.
+     * @param issue What it says.
+     * @param stories The stories made before it, by their titles, as this method has named them. They are not looked up, since
+     *        GitHub does not list a new one at once.
      * @param name Its {@link #newName(PlanStart.Issue) name}, whose mark its text gets where nobody sees it.
      * @return Its repository and number, as Porelo names it.
      */
-    String create(PlanStart.Issue issue, String name) throws IOException, InterruptedException {
+    String create(PlanStart.Issue issue, Map<String, String> stories, String name) throws IOException, InterruptedException {
         final Map<String, String> body = new TreeMap<>(Map.of("title", issue.title(), "body", issue.text() + "\n\n" + mark(name)));
         if (issue.story() == null) {
             body.put("type", "Story");
         }
         final JsonNode made = JSON.readTree(require(send("POST", repository(issue.repository()) + "/issues", body)).body());
         if (issue.story() != null) {
-            final String story = Objects.requireNonNull(issues().get(issue.story()), "The GitHub project has no story " + issue.story());
+            final String story = Objects.requireNonNull(stories.get(issue.story()), "No story was made before: " + issue.story());
             require(send("POST", repository(story.substring(0, story.indexOf('#'))) + "/issues/" + story.substring(story.indexOf('#') + 1)
                     + "/sub_issues", Map.of("sub_issue_id", Long.valueOf(required(made, "id").asLong()))));
         }
@@ -259,7 +261,7 @@ final class PlanBoard {
         }
     }
 
-    /** The names of all issues on the GitHub project by their titles. */
+    /** The names of all issues on the GitHub project by their titles. One that was just put there may still be missing. */
     Map<String, String> issues() throws IOException, InterruptedException {
         final Map<String, String> issues = new TreeMap<>();
         for (final JsonNode item : items(read())) {
