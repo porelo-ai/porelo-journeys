@@ -39,6 +39,7 @@ final class EnvironmentIsReady implements Module {
     @Override
     public void act(Context context) throws Exception {
         final SimulatedModel model = context.reader(SimulatedModel.class);
+        context.saveResult(Results.MODEL, model.isChosen() ? Results.SIMULATED : Results.REAL);
         if (model.isChosen()) {
             final String owner = UUID.randomUUID().toString();
             context.creates(PoreloProject.SIMULATED_MODEL, owner);

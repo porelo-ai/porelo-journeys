@@ -1,5 +1,6 @@
-# Runs the journeys every night on a fresh machine of GitHub, against the packages Porelo has published last and with a
-# real agent. The machine is gone afterwards, so nothing is cleaned up. What each run has saved is kept with it.
+# Runs the journeys every night on a fresh machine of GitHub, against the packages Porelo has published last. The agent program is
+# real. A simulated model answers it, so that every night takes the same course, and "work-with-agent" also runs with a real model.
+# The machine is gone afterwards. What each run has saved is kept with it.
 name: Journeys
 
 on:
@@ -20,8 +21,9 @@ jobs:
         runs-on: ubuntu-26.04
         timeout-minutes: 90
         env:
-            # In the order in which they run and stand on the page.
-            JOURNEYS: install work-with-agent review-in-intellij start-in-window
+            # In the order in which they run and stand on the page. "review-in-intellij" needs what "work-with-agent" leaves.
+            SIMULATED: install work-with-agent work-with-agent review-in-intellij start-in-window
+            REAL: work-with-agent
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -42,22 +44,35 @@ jobs:
             - name: Make a fresh account
               run: sudo bash ci/prepare-account.sh journey ide
 
-            # Shorter than the job's limit, so that the results are still kept when a journey hangs.
-            - name: Run the journeys
-              id: journeys
-              timeout-minutes: 50
+            # Both limits together are shorter than the job's, so that the results are still kept when a journey hangs.
+            - name: Run the journeys with the simulated model
+              id: simulated
+              timeout-minutes: 45
+              run: sudo bash ci/run-journeys.sh journey "$RUNNER_TEMP/results" simulated $SIMULATED
+
+            # The only step that gets the key of a provider. It ends by removing it from the account.
+            - name: Run one journey with a real model
+              id: real
+              timeout-minutes: 20
               env:
                   OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
               run: |
                   printf '%s' "$OPEN_ROUTER_API_KEY" |
-                      sudo bash ci/run-journeys.sh journey "$RUNNER_TEMP/results" $JOURNEYS
+                      sudo bash ci/run-journeys.sh journey "$RUNNER_TEMP/results" real $REAL
 
             - name: Show the journeys on the page of this run
               if: always()
               timeout-minutes: 5
               env:
-                  OUTCOME: ${{ steps.journeys.outcome }}
-              run: bash ci/show-journeys.sh journey "$RUNNER_TEMP/results" "$OUTCOME" $JOURNEYS
+                  OUTCOME: ${{ steps.simulated.outcome == 'success' && steps.real.outcome || steps.simulated.outcome }}
+              run: |
+                  journeys=
+                  for journey in $SIMULATED; do
+                      if grep -q 'Given the environment is ready$' "journeys/$journey.feature"; then journey+==simulated; fi
+                      journeys+=" $journey"
+                  done
+                  for journey in $REAL; do journeys+=" $journey=real"; done
+                  bash ci/show-journeys.sh journey "$RUNNER_TEMP/results" "$OUTCOME" $journeys
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: always()

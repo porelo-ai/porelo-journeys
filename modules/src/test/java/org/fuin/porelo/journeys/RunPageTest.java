@@ -53,6 +53,9 @@ class RunPageTest {
 
     private Path records;
 
+    /** What the first sentence saves as the model, if anything. */
+    private String model = "";
+
     @BeforeEach
     void createFolders() throws IOException {
         journeys = Files.createDirectory(directory.resolve("journeys"));
@@ -68,7 +71,7 @@ class RunPageTest {
         assertThat(marks(page)).as("the marks of the four journeys").containsExactly("✅", "✅", "✅", "⏭️");
         assertThat(page.text()).as("what was tested, how long, and why one did not run").contains(
                 "✅ Every journey that ran has passed.", "<code>0.5.1~snapshot.738</code>",
-                "<code>work-with-agent.feature</code></td><td>5 min 52 s</td>",
+                "<code>work-with-agent.feature</code></td><td>–</td><td>5 min 52 s</td>",
                 "Skipped: it needs an SSH key and a token for GitHub",
                 "<i>When</i> the person opens the console of task &quot;console&quot;");
         assertThat(page.text()).as("what only the records hold").doesNotContain("apt install", "snapshot.142",
@@ -163,6 +166,36 @@ class RunPageTest {
         copy(run(), records.resolve("runs/20000101-000000-walk"));
 
         assertThat(marks(page("success", "walk"))).as("one of them could have failed").containsExactly("❌");
+    }
+
+    @Test
+    void showsEachRunOfAJourneyWithItsModel() throws Exception {
+        model = Results.SIMULATED;
+        play(() -> {
+        });
+        Files.move(run(), records.resolve("runs/20000101-000000-walk"));
+        model = Results.REAL;
+        play(() -> {
+        });
+
+        final RunPage page = page("success", "walk=simulated", "walk=real");
+
+        assertThat(page.confirmed()).as("both runs passed with the model that was ordered").isTrue();
+        assertThat(models(page)).as("the models").containsExactly("simulated", "real");
+        assertThat(page("success", "walk=simulated", "walk=simulated").confirmed()).as("the other model was ordered").isFalse();
+        assertThat(marks(page("success", "walk=simulated", "walk=real", "walk=simulated"))).as("a run is missing")
+                .containsExactly("✅", "✅", "⏭️");
+    }
+
+    @Test
+    void doesNotConfirmAModelThatTheRecordDoesNotName() throws Exception {
+        play(() -> {
+        });
+
+        final RunPage page = page("success", "walk=simulated");
+
+        assertThat(page.confirmed()).as("nobody knows which model it was").isFalse();
+        assertThat(page.text()).as("the reason").contains("The records do not show that its model was simulated");
     }
 
     @Test
@@ -271,6 +304,11 @@ class RunPageTest {
         return all("<tr><td>([^<]+)</td>", page);
     }
 
+    /** The fourth column of the table with the journeys. */
+    private static List<String> models(RunPage page) {
+        return all("</code></td><td>([^<]*)</td>", page);
+    }
+
     /** What stands before each sentence in the cells of the journeys. */
     private static List<String> steps(RunPage page) {
         return all("(?:</summary>|<br>)(\\S+) ", page);
@@ -295,7 +333,7 @@ class RunPageTest {
     }
 
     private void play(Action opening) throws Exception {
-        final ModuleCatalog modules = ModuleCatalog.of(new SeeDoor(), new OpenDoor(opening), new CloseDoor());
+        final ModuleCatalog modules = ModuleCatalog.of(new SeeDoor(model), new OpenDoor(opening), new CloseDoor());
         final Bindings bindings = Bindings.builder().build();
         new Runner(bindings, records.resolve("runs"), new RunListener() {
         }).run(new JourneyReader(modules, bindings).read(journeys.resolve("walk.feature")));
@@ -327,6 +365,19 @@ class RunPageTest {
 
     @Step("the door is there")
     private static final class SeeDoor extends Quiet {
+
+        private final String model;
+
+        SeeDoor(String model) {
+            this.model = model;
+        }
+
+        @Override
+        public void act(Context context) {
+            if (!model.isEmpty()) {
+                context.saveResult(Results.MODEL, model);
+            }
+        }
     }
 
     @Step("the door is opened")

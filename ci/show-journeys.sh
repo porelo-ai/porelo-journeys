@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts the journeys of a run on its page on GitHub:
-#   show-journeys.sh <account> <folder with the results> <how run-journeys.sh ended> <journey>...
+#   show-journeys.sh <account> <folder with the results> <how run-journeys.sh ended> <journey>[=simulated|=real]...
 # A cancelled run has kept no results. Then it reads what lies in the account, which only root may do.
 set -uo pipefail
 account=$1

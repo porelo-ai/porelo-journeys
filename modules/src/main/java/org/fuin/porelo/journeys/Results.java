@@ -13,6 +13,15 @@ final class Results {
     /** The repositories chosen in a window, by name. */
     static final String CHOSEN = "window.chosen";
 
+    /** What answers the agents of a run: {@link #SIMULATED} or {@link #REAL}. */
+    static final String MODEL = "model";
+
+    /** The fixed answers of the simulated model. */
+    static final String SIMULATED = "simulated";
+
+    /** A real provider's model. */
+    static final String REAL = "real";
+
     /** What the agents asked the simulated model, to compare two runs. */
     static final String MODEL_REQUESTS = "model.requests";
 

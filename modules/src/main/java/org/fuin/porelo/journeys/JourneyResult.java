@@ -53,21 +53,31 @@ record JourneyResult(Mark mark, Optional<BigDecimal> seconds, String note, boole
         }
     }
 
-    /** Reads what the folder with the records says about a journey. */
-    static JourneyResult of(JourneyText journey, Path records) {
+    /**
+     * Reads what the folder with the records says about a journey.
+     *
+     * @param number Which run of this journey is meant, counted from 0 in the order of their times.
+     * @param planned How often the journey was to run.
+     * @param ordered The model that was to answer its agents, which the record must confirm. Empty if it asks none.
+     */
+    static JourneyResult of(JourneyText journey, Path records, int number, int planned, Optional<String> ordered) {
         try {
             final List<Path> runs = runs(journey.id(), records.resolve(RUNS));
             final boolean skipped = skipped(journey, records.resolve(SKIPPED));
-            if (runs.isEmpty()) {
+            if (runs.size() <= number && !(skipped && !runs.isEmpty())) {
                 final String note = journey.disabled().map(reason -> "Skipped: " + reason)
                         .orElse("Not run: the run ended before it");
                 return new JourneyResult(Mark.NOT_RUN, Optional.empty(), note, skipped, List.of());
             }
-            if (runs.size() > 1 || skipped) {
+            if (runs.size() > planned || skipped) {
                 return unreadable("The records hold more than one answer about this journey");
             }
-            final RunFiles files = new RunFiles(runs.get(0));
-            return of(journey, files.readCheckpoint(), files.timeline());
+            final RunFiles files = new RunFiles(runs.get(number));
+            final Checkpoint checkpoint = files.readCheckpoint();
+            if (ordered.isPresent() && !checkpoint.completed().isEmpty() && !model(checkpoint).equals(ordered)) {
+                return unreadable("The records do not show that its model was " + ordered.get());
+            }
+            return of(journey, checkpoint, files.timeline());
         } catch (IOException | RuntimeException ex) {
             // The message can quote the record, so only its kind is told.
             System.err.println(journey.id() + ": " + ex.getClass().getName());
@@ -134,14 +144,19 @@ record JourneyResult(Mark mark, Optional<BigDecimal> seconds, String note, boole
         return new JourneyResult(Mark.FAILED, total, note, false, List.copyOf(steps));
     }
 
-    /** The folders of a journey's runs, whose names are a time and the journey. */
+    private static Optional<String> model(Checkpoint checkpoint) {
+        return checkpoint.completed().stream().map(each -> each.results().get(Results.MODEL))
+                .filter(value -> value != null).findFirst();
+    }
+
+    /** The folders of a journey's runs in the order of their times. Their names are a time and the journey. */
     private static List<Path> runs(String id, Path directory) throws IOException {
         if (Files.notExists(directory)) {
             return List.of();
         }
         final Pattern name = Pattern.compile("\\d{8}-\\d{6}-" + Pattern.quote(id) + "(-\\d+)?");
         try (Stream<Path> entries = Files.list(directory)) {
-            return entries.filter(entry -> name.matcher(String.valueOf(entry.getFileName())).matches()).toList();
+            return entries.filter(entry -> name.matcher(String.valueOf(entry.getFileName())).matches()).sorted().toList();
         }
     }
 

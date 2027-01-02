@@ -27,8 +27,11 @@ record RunPage(String text, boolean confirmed) {
 
     private static final String UNKNOWN_VERSION = "in a version that is not recorded";
 
+    /** For a journey that asks no agent. */
+    private static final String NO_MODEL = "–";
+
     /** A journey and what is known about it. The text is missing if its file cannot be read. */
-    private record Row(String id, Optional<JourneyText> journey, JourneyResult result) {
+    private record Row(String id, Optional<JourneyText> journey, Optional<String> model, JourneyResult result) {
     }
 
     /** Writes the page to standard output, as {@link #write} describes. */
@@ -40,7 +43,8 @@ record RunPage(String text, boolean confirmed) {
      * Writes the page.
      *
      * @param arguments The folder with the feature files, how the step that ran the journeys ended, the folder with the
-     *         results, the folder in which the account ran the journeys, and the journeys in their order.
+     *         results, the folder in which the account ran the journeys, and the journeys in their order. One that occurs more than
+     *         once has run as often, and {@code =simulated} or {@code =real} behind it names the model that it was to use.
      * @return The exit code: 1 if the run is green and its records do not confirm that.
      */
     static int write(List<String> arguments, PrintStream out) {
@@ -62,8 +66,11 @@ record RunPage(String text, boolean confirmed) {
      */
     static RunPage of(Path journeys, String outcome, Path records, boolean kept, List<String> ids) {
         final List<Row> rows = new ArrayList<>();
-        for (final String id : ids) {
-            rows.add(row(journeys, records, id));
+        for (int i = 0; i < ids.size(); i++) {
+            final String id = id(ids.get(i));
+            final int number = (int) ids.subList(0, i).stream().filter(other -> id(other).equals(id)).count();
+            final int planned = (int) ids.stream().filter(other -> id(other).equals(id)).count();
+            rows.add(row(journeys, records, id, number, planned, model(ids.get(i))));
         }
         final boolean confirmed = kept && rows.stream().allMatch(row -> row.result().expected())
                 && rows.stream().anyMatch(row -> row.result().mark() == Mark.PASSED);
@@ -79,13 +86,29 @@ record RunPage(String text, boolean confirmed) {
         return new RunPage(page.toString(), confirmed);
     }
 
-    private static Row row(Path journeys, Path records, String id) {
+    private static String id(String argument) {
+        return argument.replaceFirst("=.*", "");
+    }
+
+    private static Optional<String> model(String argument) {
+        final int equals = argument.indexOf('=');
+        if (equals < 0) {
+            return Optional.empty();
+        }
+        final String model = argument.substring(equals + 1);
+        if (!model.equals(Results.SIMULATED) && !model.equals(Results.REAL)) {
+            throw new IllegalArgumentException("No such model: " + argument);
+        }
+        return Optional.of(model);
+    }
+
+    private static Row row(Path journeys, Path records, String id, int number, int planned, Optional<String> model) {
         try {
             final JourneyText journey = JourneyText.read(journeys, id);
-            return new Row(id, Optional.of(journey), JourneyResult.of(journey, records));
+            return new Row(id, Optional.of(journey), model, JourneyResult.of(journey, records, number, planned, model));
         } catch (IOException ex) {
             System.err.println(ex);
-            return new Row(id, Optional.empty(), JourneyResult.unreadable("Its feature file cannot be read"));
+            return new Row(id, Optional.empty(), model, JourneyResult.unreadable("Its feature file cannot be read"));
         }
     }
 
@@ -115,13 +138,14 @@ record RunPage(String text, boolean confirmed) {
     }
 
     private static void table(StringBuilder page, List<Row> rows) {
-        page.append("<table>\n<tr><th></th><th>Journey</th><th>File</th><th>Time</th><th></th></tr>\n");
+        page.append("<table>\n<tr><th></th><th>Journey</th><th>File</th><th>Model</th><th>Time</th><th></th></tr>\n");
         for (final Row row : rows) {
             page.append("<tr><td>").append(symbol(row.result().mark()))
                     .append("</td><td>")
                     .append(row.journey().map(journey -> steps(journey, row.result())).orElse(escape(row.id())))
                     .append("</td><td><code>").append(escape(row.id() + JourneyText.EXTENSION))
-                    .append("</code></td><td>").append(time(row.result().seconds()))
+                    .append("</code></td><td>").append(row.model().orElse(NO_MODEL))
+                    .append("</td><td>").append(time(row.result().seconds()))
                     .append("</td><td>").append(escape(row.result().note())).append("</td></tr>\n");
         }
         page.append("</table>\n\n");

@@ -76,7 +76,7 @@ control stops the journey.
 unexpected connections without asking.
 
 Another model is chosen with the environment variable `PORELO_JOURNEYS_MODEL`, and its provider with
-`PORELO_JOURNEYS_PROVIDER`. The run every night uses OpenRouter in this way.
+`PORELO_JOURNEYS_PROVIDER`. The run every night uses OpenRouter in this way for its one run with a real model.
 
 ### With the simulated model
 
