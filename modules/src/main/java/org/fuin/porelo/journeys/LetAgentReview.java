@@ -57,7 +57,7 @@ final class LetAgentReview implements Module {
         final Porelo porelo = context.reader(Porelo.class);
         final Gate gate = context.reader(Gate.class);
         final Git git = context.reader(Git.class);
-        return Outcome.temporary(Condition.equal("mistakes without a waiting comment", List.of(),
+        return SimulatedCourse.complete(context, task, Outcome.temporary(Condition.equal("mistakes without a waiting comment", List.of(),
                         () -> Fault.withoutComment(porelo.heldComments(task)))).within(limit)
                 .and(Outcome.temporary("a commit waits at the gate", () -> gate.waiting(repository, task).isPresent())
                         .within(limit))
@@ -71,7 +71,7 @@ final class LetAgentReview implements Module {
                 .and(Outcome.temporary(Condition.equal("comments at the pull request", List.of(),
                         () -> PullRequests.comments(context, checkout))))
                 .and(Outcome.temporary(PullRequests.nothingPushed(context, repository, checkout)))
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", "", () -> git.changes(checkout))));
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", "", () -> git.changes(checkout)))));
     }
 
     private Path checkout(Context context) {

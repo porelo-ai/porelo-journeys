@@ -47,7 +47,7 @@ final class SimulatedModel {
 
     /** The fixed answers of all journeys. */
     private static final List<String> ANSWERS = List.of("work-with-agent.answers.yml", "deputy.answers.yml",
-            "start-in-window.answers.yml");
+            "start-in-window.answers.yml", "review-pull-request.answers.yml");
 
     private static final String MAIN = "org.fuin.porelo.simulated.model.Main";
 

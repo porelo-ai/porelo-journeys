@@ -30,9 +30,15 @@ final class PullRequestIsReviewed implements Module {
         return Entry.none();
     }
 
+    /** The person has decided everything. */
     @Override
-    public void act(Context context) {
-        // The person has decided everything.
+    public void act(Context context) throws Exception {
+        final String task = context.value("task");
+        SimulatedCourse.await(context, task);
+        if (context.reader(SimulatedModel.class).isChosen()) {
+            SimulatedCourse.save(context, List.of(SimulatedCourse.files(context, task,
+                    workstation.checkout(context.value("repository")), context.result(Results.reviewedCommit(task)))));
+        }
     }
 
     @Override
@@ -40,7 +46,7 @@ final class PullRequestIsReviewed implements Module {
         final String task = context.value("task");
         final Path checkout = workstation.checkout(context.value("repository"));
         final Git git = context.reader(Git.class);
-        return Outcome.lasting(Condition.equal("comments at the pull request",
+        return SimulatedCourse.complete(context, task, Outcome.lasting(Condition.equal("comments at the pull request",
                         List.of(context.result(Results.rewordedComment(task))), () -> PullRequests.comments(context, checkout)))
                 .and(Outcome.lasting(PullRequests.branches(context, context.value("repository"), checkout,
                         context.result(Results.reviewedCommit(task)))))
@@ -48,6 +54,6 @@ final class PullRequestIsReviewed implements Module {
                         context.result(Results.reviewedCommit(task)), () -> git.head(checkout))))
                 .and(Outcome.lasting(Condition.equal("branch that is checked out", Fault.BRANCH,
                         () -> git.currentBranch(checkout))))
-                .and(Outcome.lasting(Condition.equal("changes in the checkout", "", () -> git.changes(checkout))));
+                .and(Outcome.lasting(Condition.equal("changes in the checkout", "", () -> git.changes(checkout)))));
     }
 }

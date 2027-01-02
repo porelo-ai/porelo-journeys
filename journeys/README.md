@@ -76,7 +76,7 @@ gives Git another one that may only read and write repositories. It uses `sudo`,
 certificate. The journey makes the colleague's repository there, and `clean` deletes it.
 
 A review has no choice of a model, so the agent uses its own. A run took two and a half minutes for the review and cost
-about 25 cents.
+about 25 cents. With the [simulated model](../doc/how-it-works.md#with-the-simulated-model) it costs nothing.
 
 ## Set up a server
 

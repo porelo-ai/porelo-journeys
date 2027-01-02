@@ -186,6 +186,9 @@ review() {
     mkdir -p "$FAKE/tasks/review-1"
     git clone --quiet --origin porelo --branch "$(git symbolic-ref --short HEAD)" "$MIRROR" "$FAKE/tasks/review-1/workspace"
     echo review-1 >> "$FAKE/starts"
+    logs review-1
+    # An agent that gets no answer never comes to its end.
+    if [ -e "$FAKE/unknown-review" ]; then unknown; exit 3; fi
     echo ENDED > "$FAKE/tasks/review-1/ended"
     repair=$FAKE/tasks/review-1/workspace
     echo "// changed by review-1" >> "$repair/src/Invoice.java"
@@ -205,6 +208,7 @@ review() {
 {"id":"a2","direction":"outgoing","operation":"comment","path":"src/Invoice.java","startLine":9,"endLine":9,"text":"The discount is added. It must be taken off the price, as the comment above the method says."},
 {"id":"a3","direction":"outgoing","operation":"comment","path":"$third","startLine":1,"endLine":1,"text":"Nothing tests these methods."}]
 HELD
+    answered review-1
     echo "-- done, 2 turns"
 }
 

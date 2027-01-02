@@ -80,7 +80,8 @@ Another model is chosen with the environment variable `PORELO_JOURNEYS_MODEL`, a
 
 ### With the simulated model
 
-With `PORELO_JOURNEYS_SIMULATED=yes`, *Work with an agent*, *One task, several repositories*, and *The deputy of a plan* run without a real model. Claude Code itself is real, and so are its
+With `PORELO_JOURNEYS_SIMULATED=yes`, *Work with an agent*, *One task, several repositories*, *Have a pull request reviewed*, and
+*The deputy of a plan* run without a real model. Claude Code itself is real, and so are its
 commands, the tests, the commit, and the push. Only its model is replaced: a small test program of Porelo answers each request
 with a text from a file, so two runs take the same course and cost nothing. This proves Porelo's part of the journey, not that
 an agent solves the task.
@@ -101,6 +102,8 @@ a journey's requests needs a look at them.
 
 - *Work with an agent*: they fit one commit of `utils4j`.
 - *One task, several repositories*: they add a section at the end of each README, whatever the files say.
+- *Have a pull request reviewed*: they fit the code that the journey puts into the pull request. The address of the repository
+  and the commit differ in each run, so the command that hands in the comments reads them from what Porelo gave to the task.
 - *The deputy of a plan*: its issues get new numbers in each run, so the answers name an issue by its title between two `@`, and
   the journey puts the number there before an agent asks.
 

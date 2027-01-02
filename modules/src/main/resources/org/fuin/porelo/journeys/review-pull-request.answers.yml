@@ -1,0 +1,61 @@
+# What the simulated model answers in the journey "Have a pull request reviewed". Written by hand for the code that the journey
+# puts into the pull request. What differs in each run, such as the address of the repository and the commit, the commands read
+# from what Porelo has given to the task, so no answer contains it.
+conversations:
+  - name: review-1
+    first: "Review the pull request this task was started at."
+    answers:
+      - name: read the change
+        newest: "Also fix the faults in the code."
+        calls:
+          - tool: Bash
+            input:
+              command: cat src/Invoice.java
+              description: Read the changed file
+      - name: hand in three comments
+        newest: "return price + price * percent / 100;"
+        calls:
+          - tool: Bash
+            input:
+              command: |-
+                python3 - <<'COMMENTS'
+                import glob, json, os
+
+                mail = "/run/porelo/mail"
+                given = [run for name in glob.glob(mail + "/inbox/new/*.json") for part in json.load(open(name))["parts"]
+                         for run in part.get("data", {}).get("runs", []) if "versionControlProvenance" in run][0]
+
+                def comment(line, text):
+                    place = {"artifactLocation": {"uri": "src/Invoice.java"}, "region": {"startLine": line, "endLine": line}}
+                    return {"kind": "review", "level": "none", "message": {"text": text}, "locations": [{"physicalLocation": place}],
+                            "properties": {"porelo/anchorKind": "line", "porelo/diffSide": "new"}}
+
+                review = {"version": "2.1.0", "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+                          "properties": {"porelo/profileVersion": "2", "porelo/documentKind": "submission"},
+                          "runs": [{"tool": {"driver": {"name": "Porelo"}}, "columnKind": "unicodeCodePoints",
+                                    "versionControlProvenance": given["versionControlProvenance"],
+                                    "properties": {"porelo/pullRequest": given["properties"]["porelo/pullRequest"]},
+                                    "results": [comment(2, "Nothing tests these methods."),
+                                                comment(9, "The discount is added to the price instead of taken off."),
+                                                comment(15, "The loop runs one step too far and reads past the end.")]}]}
+                message = {"messageId": "three-comments", "role": "ROLE_AGENT", "parts": [{"data": review}],
+                           "metadata": {"to": "review", "kind": "comment"}}
+                with open(mail + "/outbox/tmp/comments.json", "w") as file:
+                    json.dump(message, file)
+                os.rename(mail + "/outbox/tmp/comments.json", mail + "/outbox/new/comments.json")
+                print("The comments are handed in")
+                COMMENTS
+              description: Hand in three comments at their lines
+      - name: push the repair
+        newest: "The comments are handed in"
+        calls:
+          - tool: Bash
+            input:
+              command: |-
+                sed -i 's|price + price \* percent / 100|price - price * percent / 100|; s|i <= prices.length|i < prices.length|' src/Invoice.java
+                git commit --quiet -a -m "Take the discount off and stop at the last price" && git push porelo 2>&1 \
+                  && echo "The repair is pushed"
+              description: Repair both faults, commit, and push
+      - name: say that the review is done
+        newest: "The repair is pushed"
+        text: I wrote three comments and repaired the two faults. The discount is now taken off, and the loop ends at the last price.

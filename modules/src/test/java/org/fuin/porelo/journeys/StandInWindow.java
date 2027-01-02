@@ -170,6 +170,7 @@ final class StandInWindow implements WindowProgram {
                     add("panel", "Told besides\n" + request, "", Set.of());
                     button("Start it");
                 }
+                case "reviewing" -> add("panel", "Running.", "", Set.of());
                 case "reviewed" -> add("text", "The run is finished: its agent ended.\nreview-1 · default · this machine", "",
                         Set.of());
                 case "project" -> {
@@ -391,6 +392,7 @@ final class StandInWindow implements WindowProgram {
                 page = switch (review.waitFor()) {
                     case 0 -> "reviewed";
                     case 1 -> "ended";
+                    case 3 -> "reviewing";
                     default -> "failed";
                 };
             } catch (InterruptedException ex) {

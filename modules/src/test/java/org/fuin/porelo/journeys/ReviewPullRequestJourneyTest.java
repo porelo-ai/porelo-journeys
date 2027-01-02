@@ -22,6 +22,7 @@ import org.fuin.provewalk.surface.cli.VisibleTerminal;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Plays the real journey with stand-ins for the forge, the window, the IDE, the browser and porelo. Git is real. */
@@ -44,6 +45,8 @@ class ReviewPullRequestJourneyTest {
 
     private StandInWindow window;
 
+    private boolean simulated;
+
     @BeforeEach
     void startStandIns() throws Exception {
         workstation = new Workstation(Files.createDirectory(fake.resolve("home")), fake.resolve("data"),
@@ -54,10 +57,12 @@ class ReviewPullRequestJourneyTest {
         ide = new StandInIde(workstation, "review-1", "Invoice.java", forge.comments::add);
         browser = new StandInBrowser(workstation, forge);
         window = new StandInWindow(fake, workstation);
+        SimulatedRun.installProvider(fake);
     }
 
     @AfterEach
-    void nothingIsLeftOpen() {
+    void nothingIsLeftOpen() throws Exception {
+        SimulatedRun.endProgram(workstation);
         forge.close();
         assertThat(ide.open).as("open IDEs after every run, also a stopped one").isZero();
         assertThat(window.open).as("open windows after every run, also a stopped one").isZero();
@@ -83,6 +88,40 @@ class ReviewPullRequestJourneyTest {
         assertThat(Files.readString(fake.resolve("held-review-1.json"))).as("the comment about the second mistake still waits")
                 .contains("The loop runs one step too far.").doesNotContain("Nothing tests these methods.");
         assertThat(Files.readString(result.files().timeline())).as("no secret in the run").doesNotContain("stand-in");
+    }
+
+    @Test
+    void takesTheSameCourseTwiceWithTheSimulatedModel() throws Exception {
+        simulated = true;
+        final RunResult first = run();
+        assertThat(first.stop()).as("the first run").isEmpty();
+        runner().clean(first.files());
+        forge.reset();
+
+        final RunResult second = run();
+
+        assertThat(second.stop()).as("the second run").isEmpty();
+        assertThat(SimulatedRun.saved(first, Results.MODEL_REQUESTS)).as("what the agent asked")
+                .startsWith("review-1 1: read the change\n").endsWith("review-1 4: say that the review is done")
+                .isEqualTo(SimulatedRun.saved(second, Results.MODEL_REQUESTS));
+        assertThat(SimulatedRun.saved(first, Results.MODEL_OUTCOMES)).as("what the agent handed in")
+                .matches("review-1: files [0-9a-f]{40}").isEqualTo(SimulatedRun.saved(second, Results.MODEL_OUTCOMES));
+    }
+
+    /** The review itself would go on for up to 15 minutes. */
+    @Test
+    @Timeout(30)
+    void endsAtOnceWhenTheAgentGetsNoAnswer() throws Exception {
+        simulated = true;
+
+        assertStopIn("unknown-review", "let-agent-review", Phase.ACTION, "The simulated model has no answer for POST /v1/messages");
+    }
+
+    @Test
+    void noticesARequestToARealProvider() throws Exception {
+        simulated = true;
+
+        assertStopIn("real-upstream", "let-agent-review", Phase.OUTCOME, "model requests go to https://api.anthropic.com");
     }
 
     @Test
@@ -275,7 +314,7 @@ class ReviewPullRequestJourneyTest {
 
     private PoreloProject project() {
         return new PoreloProject(workstation, Example.UTILS4J, Installer.APT, ide, window, browser, forge.reader(),
-                Duration.ofSeconds(2));
+                Duration.ofSeconds(2), simulated);
     }
 
     private Runner runner() {
