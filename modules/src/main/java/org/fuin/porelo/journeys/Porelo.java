@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import org.fuin.provewalk.surface.cli.CommandFailedException;
 import org.fuin.provewalk.surface.cli.CommandLine;
 import org.fuin.provewalk.surface.cli.CommandResult;
@@ -25,9 +27,10 @@ public final class Porelo {
      * @param repository Repository it works on.
      * @param running Whether it is running.
      * @param activity What its agent is doing, in Porelo's words.
+     * @param caller What the program that started it calls it, or nothing if a person did.
      */
     public record Task(String container, String project, String repository, boolean running,
-            String activity) {
+            String activity, String caller) {
 
         /** Whether the agent of an unattended task has come to its end. A dead container does not say so. */
         boolean agentHasFinished() {
@@ -108,6 +111,15 @@ public final class Porelo {
         return names;
     }
 
+    /** Names of everything that the vault holds and of every credential that Porelo knows, since neither list has all. */
+    Set<String> allCredentials() throws IOException, InterruptedException, CommandFailedException {
+        final Set<String> names = new TreeSet<>(credentials());
+        for (final JsonNode entry : json("credentials", "list", "--json")) {
+            names.add(required(entry, "name").asText());
+        }
+        return names;
+    }
+
     /** What Porelo's own check says is missing for running a task. */
     List<String> missing() throws IOException, InterruptedException, CommandFailedException {
         final List<String> missing = new ArrayList<>();
@@ -126,7 +138,7 @@ public final class Porelo {
         for (final JsonNode entry : required(json("task", "list", "--json"), "tasks")) {
             tasks.add(new Task(required(entry, "name").asText(), required(entry, "project").asText(),
                     entry.path("repository").asText(), required(entry, "running").asBoolean(),
-                    required(entry, "activity").asText()));
+                    required(entry, "activity").asText(), entry.path("callerKey").asText()));
         }
         return tasks;
     }

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -14,13 +15,24 @@ import org.fuin.provewalk.surface.cli.CommandLine;
 /** Removes what a journey created. Everything may already be gone. */
 final class Cleanup {
 
+    /** A start of a task took up to half a minute. */
+    private static final Duration CLEAR_LIMIT = Duration.ofMinutes(1);
+
+    private static final long LOOK_AGAIN_MILLIS = 2000;
+
     private final Workstation workstation;
 
     private final Porelo porelo;
 
     private final Forge forge;
 
-    Cleanup(Workstation workstation, Porelo porelo, Forge forge) {
+    private final PlanBoard board;
+
+    private final Planner planner;
+
+    Cleanup(Workstation workstation, Porelo porelo, Forge forge, PlanBoard board, Planner planner) {
+        this.board = board;
+        this.planner = planner;
         this.forge = forge;
         this.workstation = workstation;
         this.porelo = porelo;
@@ -30,6 +42,62 @@ final class Cleanup {
         if (porelo.task(task).isPresent()) {
             // What waits at the gate would otherwise keep the task.
             run("task", "remove", workstation.container(task), "--force");
+        }
+    }
+
+    /**
+     * Ends the work on a planned project and takes it off this account. Its tasks go first, so that nothing is written to the
+     * forge any more when its repositories are put back. Porelo's planner goes on keeping the ended plan.
+     *
+     * @param name The address of its GitHub project and its own name.
+     */
+    void removePlannedProject(String name) throws Exception {
+        final String[] words = name.split(" ");
+        board.requireAddress(words[0]);
+        final String project = words[1];
+        if (Files.exists(workstation.projectFile(project))) {
+            planner.end(project, board.stories());
+            clearProject(project);
+        }
+        board.putBack(PlanStart.of(project));
+    }
+
+    void removeIssue(String name) throws IOException, InterruptedException {
+        board.remove(name);
+    }
+
+    /**
+     * Porelo does not clear a project while a start of a task is unfinished, as after the end of a plan that was starting one,
+     * and wants that task removed by itself. The start may still go on for a moment.
+     */
+    private void clearProject(String project) throws Exception {
+        final long end = System.nanoTime() + CLEAR_LIMIT.toNanos();
+        while (true) {
+            try {
+                for (final Porelo.Task task : porelo.tasks()) {
+                    if (task.project().equals(project)) {
+                        run("task", "remove", task.container(), "--force");
+                    }
+                }
+                run("project", "clear", project, "--yes", "--force");
+                return;
+            } catch (CommandFailedException ex) {
+                if (System.nanoTime() > end) {
+                    throw ex;
+                }
+                Thread.sleep(LOOK_AGAIN_MILLIS);
+            }
+        }
+    }
+
+    /** Porelo forgets a credential without deleting its value, so that is removed as well. */
+    void removeForgeToken(String name) throws IOException, InterruptedException, CommandFailedException {
+        if (porelo.allCredentials().contains(name)) {
+            run("credentials", "forget", name);
+        }
+        final String value = "credential/" + name;
+        if (porelo.credentials().contains(value)) {
+            run("vault", "remove", value);
         }
     }
 

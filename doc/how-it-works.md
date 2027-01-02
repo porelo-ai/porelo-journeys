@@ -80,7 +80,7 @@ Another model is chosen with the environment variable `PORELO_JOURNEYS_MODEL`, a
 
 ### With the simulated model
 
-With `PORELO_JOURNEYS_SIMULATED=yes`, *Work with an agent* runs without a real model. Claude Code itself is real, and so are its
+With `PORELO_JOURNEYS_SIMULATED=yes`, *Work with an agent* and *The deputy of a plan* run without a real model. Claude Code itself is real, and so are its
 commands, the tests, the commit, and the push. Only its model is replaced: a small test program of Porelo answers each request
 with a text from a file, so two runs take the same course and cost nothing. This proves Porelo's part of the journey, not that
 an agent solves the task.
@@ -93,11 +93,14 @@ an agent solves the task.
 - **A request without an answer stops the journey within seconds** and is named.
 - **Porelo's own logs of each task show** that no request reached a real provider or the agent's maker.
 - **Two runs are compared** by `model.requests` and `model.outcomes` in the saved run: what each agent asked, and the files it
-  handed in.
+  handed in. *The deputy of a plan* saves `plan.course` instead of the files: what happened in each story.
 
 The answers are in
 [work-with-agent.answers.yml](../modules/src/main/resources/org/fuin/porelo/journeys/work-with-agent.answers.yml). They are
-written by hand for this commit of `utils4j`. A change of the journey's requests needs a look at them.
+written by hand for this commit of `utils4j`. A change of the journey's requests needs a look at them. Those of the
+deputy's journey are in
+[deputy.answers.yml](../modules/src/main/resources/org/fuin/porelo/journeys/deputy.answers.yml). Its issues get new numbers in
+each run, so the answers name an issue by its title between two `@`, and the journey puts the number there before an agent asks.
 
 ### The account
 

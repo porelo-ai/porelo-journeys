@@ -152,6 +152,11 @@ public record Workstation(Path home, Path poreloData, Path packageSource, String
         return mirrors().resolve(repository + ".git");
     }
 
+    /** The file by which this account knows a project without an organization. */
+    Path projectFile(String project) {
+        return home.resolve(".config/porelo/projects").resolve(project).resolve("project.yml");
+    }
+
     /** Where Porelo keeps the logs of a running task. */
     Path taskState(String container) {
         return runtime.resolve("porelo").resolve(container);

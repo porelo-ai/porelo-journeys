@@ -19,6 +19,15 @@ final class Results {
     /** What the agents have handed in, to compare two runs. */
     static final String MODEL_OUTCOMES = "model.outcomes";
 
+    /** The project whose stories are planned. */
+    static final String PLANNED_PROJECT = "plan.project";
+
+    /** The plan, as the planner names it. */
+    static final String PLAN = "plan.id";
+
+    /** What has happened in each story of the plan, to compare two runs. */
+    static final String PLAN_COURSE = "plan.course";
+
     private Results() {
     }
 
@@ -30,6 +39,11 @@ final class Results {
     /** The single names of a result that holds several. */
     static Set<String> names(String result) {
         return new TreeSet<>(List.of(result.split(" ")));
+    }
+
+    /** An issue or story by its title, with the repository and the number that it got in this run. */
+    static String issue(String title) {
+        return "plan.issue." + title;
     }
 
     /** The commit a repository starts with. */

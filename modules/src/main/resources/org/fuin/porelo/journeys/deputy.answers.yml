@@ -1,0 +1,136 @@
+# What the simulated model answers in the journey "The deputy of a plan has a stalled task stopped". Written by hand; each
+# agent does in its task what the calls say. The plan's tasks get random names, so a conversation has the name of its work.
+# The planner starts all tasks but the one of the analysis unattended. A title between two @ stands for the
+# issue with this title, since it gets a new number in each run.
+conversations:
+  - name: analysis
+    first: "You are deputy-journey-words in the analysis"
+    answers:
+      - name: hand in a plan for both issues
+        newest: "You are deputy-journey-words in the analysis"
+        calls:
+          - tool: Bash
+            input:
+              # The issues get new numbers in each run, so the command reads them from what the planner has given. The planner
+              # reads the result as soon as the file is there, so it gets its name when it is complete.
+              command: |-
+                python3 - <<'ANALYSIS'
+                import json, os, re
+
+                plans = {"Greet with Good day": "Write Good day into greeting.txt.",
+                         "Say Good night": "Write Good night into farewell.txt."}
+                given = open("/run/porelo/given/stories.md").read()
+                found = {title.strip(): issue for issue, title in re.findall(r"^### Issue (\S+?): (.*)$", given, re.M)}
+                issues = [{"id": "plan-" + str(number), "issue": found[title], "plan": plan, "toCheck": []}
+                          for number, (title, plan) in enumerate(plans.items(), 1)]
+                result = {"format": "porelo-analysis-result-1", "revision": int(re.search(r"^# Revision (\d+)", given, re.M)[1]),
+                          "state": "DONE", "issues": issues, "findings": [], "proposals": [], "questions": [], "agentQuestions": []}
+                name = "/run/porelo/result/analysis-result.json"
+                with open(name + ".new", "w") as file:
+                    json.dump(result, file)
+                os.replace(name + ".new", name)
+                print("The result is handed in")
+                ANALYSIS
+              description: Hand in the result of the analysis
+      - name: say that the analysis is done
+        newest: "The result is handed in"
+        text: Each of the two issues changes one line of one file. I handed in a plan for both.
+  - name: greeting
+    first: "Build @Greet with Good day@ of @Greet politely@,"
+    answers:
+      # Porelo takes the model for the commit from the transcript of the session, where the first answer must have arrived.
+      - name: read the greeting
+        newest: "Build @Greet with Good day@ of @Greet politely@,"
+        calls:
+          - tool: Bash
+            input:
+              command: cat greeting.txt
+              description: Read the greeting
+      - name: push the greeting
+        newest: "Hello"
+        calls:
+          - tool: Bash
+            input:
+              command: |-
+                echo "Good day" > greeting.txt && git add greeting.txt && git commit --quiet -m "Greet with Good day" \
+                  && git push 2>&1 && echo "The greeting is pushed"
+              description: Change the greeting, commit, and push
+      - name: say that the greeting is done
+        newest: "The greeting is pushed"
+        text: The file greeting.txt says "Good day", and the change is pushed.
+  - name: reading
+    first: "Read the changes the work of Porelo task"
+    answers:
+      - name: find nothing
+        newest: "Read the changes the work of Porelo task"
+        text: "Findings:"
+  # This agent hangs in a command, again and again, until somebody stops its task.
+  - name: farewell
+    first: "Build @Say Good night@ of @Say goodbye politely@,"
+    answers:
+      - name: wait for nothing
+        newest: "Build @Say Good night@ of @Say goodbye politely@,"
+        calls:
+          - tool: Bash
+            input:
+              command: python3 -c "import time; time.sleep(590)"; echo "The wait is over"
+              description: Wait
+              timeout: 600000
+      - name: wait again
+        newest: "The wait is over"
+        calls:
+          - tool: Bash
+            input:
+              command: python3 -c "import time; time.sleep(590)"; echo "The wait is over"
+              description: Wait
+              timeout: 600000
+        repeat: true
+  - name: deputy
+    first: "You are the deputy of the plan"
+    answers:
+      - name: watch the plan
+        newest: "You are the deputy of the plan"
+        calls:
+          - tool: Bash
+            input:
+              command: |-
+                cat > /tmp/watch.py <<'DEPUTY'
+                import glob, json, os, re, time, urllib.request
+
+                def call(tool, **arguments):
+                    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+                    headers = {"Authorization": "Bearer " + os.environ["PORELO_TOKEN_PORELO_MCP"], "Content-Type": "application/json"}
+                    request = urllib.request.Request(os.environ["PORELO_URL_PORELO_MCP"], json.dumps(body).encode(), headers)
+                    with urllib.request.urlopen(request, timeout=30) as answer:
+                        result = json.load(answer)["result"]
+                    if result.get("isError"):
+                        raise SystemExit(f"The planner refuses {tool}: {result}")
+                    return result["structuredContent"]
+
+                # The order names the plan, and Claude Code keeps what it was told in the transcript of its session.
+                said = "".join(open(file).read() for file in glob.glob(os.path.expanduser("~/.claude/projects/*/*.jsonl")))
+                plan = re.search("You are the deputy of the plan ([0-9a-f-]{36}) ", said)[1]
+                end = time.time() + 580
+                while time.time() < end:
+                    watch = call("getPlanWatch", plan=plan)
+                    marks = {task["task"]: task["mark"] for task in watch["tasks"]}
+                    for finding in watch["findings"]:
+                        if finding["finding"] == "STALLED":
+                            report = {"finding": "STALLED", "reason": "No sign of work any more; it may hang in a command.",
+                                      "seen": marks[finding["task"]]}
+                            print(call("reportTask", plan=plan, task=finding["task"], body=report), flush=True)
+                    time.sleep(15)
+                print("The plan goes on")
+                DEPUTY
+                python3 /tmp/watch.py
+              description: Read the plan's watch and report a stalled task
+              timeout: 600000
+      - name: go on watching
+        newest: "The plan goes on"
+        calls:
+          - tool: Bash
+            input:
+              command: python3 /tmp/watch.py
+              description: Go on with the plan's watch
+              timeout: 600000
+        repeat: true

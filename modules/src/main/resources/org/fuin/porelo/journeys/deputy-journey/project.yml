@@ -1,0 +1,27 @@
+project:
+  name: deputy-journey
+  description: Two small programs for Porelo's journeys
+  security_class: online
+  central: https://github.com/@OWNER@/deputy-journey.git
+
+image:
+  from: docker.io/library/eclipse-temurin:25-jdk
+  env:
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+    CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: "1"
+
+repositories:
+  deputy-journey-words:
+    central: https://github.com/@OWNER@/deputy-journey-words.git
+
+signed: [planner]
+tools:
+  planner:
+    access: write
+    tools: [getPlanWatch, getPlanWork, answerNeedsYou, reportTask]
+parameters:
+  ISSUE:
+    description: "The issues the task owns, by their tracker references."
+    list: true
+  PHASE:
+    description: "The phase of the story's working state the task works in."

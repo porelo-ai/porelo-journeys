@@ -46,7 +46,7 @@ final class SimulatedModel {
             "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL", "1");
 
     /** The fixed answers of all journeys. */
-    private static final List<String> ANSWERS = List.of("work-with-agent.answers.yml");
+    private static final List<String> ANSWERS = List.of("work-with-agent.answers.yml", "deputy.answers.yml");
 
     private static final String MAIN = "org.fuin.porelo.simulated.model.Main";
 
@@ -107,13 +107,30 @@ final class SimulatedModel {
         Files.createDirectory(folder(), PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         Files.writeString(file("owner"), owner);
         makeCertificate();
-        final String address = startProgram();
+        final String address = startProgram(Map.of(), "0");
         final String authorities = Files.exists(authority()) ? Files.readString(authority()) + "\n" : "";
         replace(authority(), authorities + Files.readString(file("cert.pem")));
         replace(provider(), ownProvider(address));
         // The last one, since a key belongs to a provider at its address.
         Files.createFile(file("key-stored"));
         storeKey();
+    }
+
+    /**
+     * Starts the program anew with the names that issues have got in this run, which the answers give as titles between two
+     * {@code @}. Nobody may have asked it anything yet. Its address stays.
+     */
+    void nameIssues(Map<String, String> issues) throws Exception {
+        if (!received().isEmpty()) {
+            throw new IllegalStateException("The simulated model was asked something before the issues got their names: " + requests());
+        }
+        final String port = address().substring(address().lastIndexOf(':') + 1);
+        endProgram();
+        deleteAll(results());
+        for (final String name : ANSWERS) {
+            Files.delete(file(name));
+        }
+        startProgram(issues, port);
     }
 
     /**
@@ -132,7 +149,11 @@ final class SimulatedModel {
         putBack(provider());
         putBack(authority());
         endProgram();
-        try (Stream<Path> files = Files.walk(folder())) {
+        deleteAll(folder());
+    }
+
+    private static void deleteAll(Path folder) throws IOException {
+        try (Stream<Path> files = Files.walk(folder)) {
             for (final Path file : files.sorted(Comparator.reverseOrder()).toList()) {
                 Files.delete(file);
             }
@@ -220,7 +241,8 @@ final class SimulatedModel {
                 "-out", file("cert.pem").toString())).orThrow();
     }
 
-    private String startProgram() throws Exception {
+    /** The port {@code 0} lets the program choose one. */
+    private String startProgram(Map<String, String> issues, String port) throws Exception {
         // A terminal that closes or a Ctrl+C there must not end it, so it gets a session of its own.
         final List<String> words = new ArrayList<>(List.of("setsid", Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 MAIN, "--results", results().toString()));
@@ -230,11 +252,15 @@ final class SimulatedModel {
                 if (answers == null) {
                     throw new IllegalStateException("The answers " + name + " are missing on the class path");
                 }
-                Files.copy(answers, copy);
+                String text = new String(answers.readAllBytes(), StandardCharsets.UTF_8);
+                for (final Map.Entry<String, String> issue : issues.entrySet()) {
+                    text = text.replace("@" + issue.getKey() + "@", issue.getValue());
+                }
+                Files.writeString(copy, text);
             }
             words.addAll(List.of("--answers", copy.toString()));
         }
-        words.addAll(List.of("--certificate", file("cert.pem").toString(), "--key", file("key.pem").toString(), "--port", "0"));
+        words.addAll(List.of("--certificate", file("cert.pem").toString(), "--key", file("key.pem").toString(), "--port", port));
         final File output = file("output.txt").toFile();
         final ProcessBuilder builder = new ProcessBuilder(words).redirectErrorStream(true).redirectOutput(output);
         // Not among the arguments, where its length would hide the ones by which the program is found.

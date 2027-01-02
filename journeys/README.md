@@ -11,6 +11,7 @@ exactly what happens.
 | [One task, several repositories](#one-task-several-repositories) | Porelo's window and terminal | One change for three repositories waits at the gate |
 | [Have a pull request reviewed](#have-a-pull-request-reviewed) | Window, IntelliJ, and Firefox | One comment and a repair are at the pull request, each when the person decided it |
 | [Set up a server](#set-up-a-server) | Porelo's window | A rented server is ready for work, only a key opens it, and Porelo can be taken off again |
+| [The deputy of a plan](#the-deputy-of-a-plan) | Porelo's window | The planner has stopped a stalled task on the report of the deputy, and asks the person |
 
 The first three build on each other and run in this order.
 
@@ -103,6 +104,44 @@ the whole journey the server has the packages it had before, but its firewall an
 
 The address goes into the window through the clipboard, and neither it nor the passphrase of the new vault is saved with a
 run. **Look at every picture of a recording all the same before you show it to somebody.**
+
+## The deputy of a plan
+
+[deputy.feature](deputy.feature): *The deputy reports a stalled task, and the planner stops it and asks the person*
+
+A person makes a plan of two stories in Porelo's window, lets an agent analyze it, accepts the analysis, and releases the plan
+with a deputy. One agent does its work, which lands and is read. The other one hangs in a command. The deputy, itself an agent,
+reports that, the planner stops the task, and the person finds the question and the reason in the window. The stop is read from
+the planner and from Porelo's list of tasks, and the state of the issues from GitHub.
+
+**It runs only with the [simulated model](../doc/how-it-works.md#with-the-simulated-model)**, since no real agent hangs on
+request. So it proves that Porelo acts on the report of a deputy, not that a real deputy would notice the stalled task. A run
+takes about eight minutes.
+
+**It is started by hand and is no part of the run every night**, since no token that may write at GitHub goes into that run.
+
+**It needs** what *One task, several repositories* names for the window, but an empty vault, and no plan that has not ended. It also needs:
+
+- Porelo with the package `porelo-planner` and a Matrix homeserver on the same PC, over which the agents of a plan talk,
+- the person's SSH key in their SSH agent, with which they release the plan,
+- a GitHub project of an organization that is used for nothing else, whose address is in `PORELO_JOURNEYS_BOARD`, and
+- a token in `PORELO_JOURNEYS_BOARD_TOKEN` that may read and write this project, and the contents and issues of its two
+  repositories. Porelo gets it for the run as the person's token.
+
+**The GitHub project is made once by hand.** The file
+[`board.yml`](../modules/src/main/resources/org/fuin/porelo/journeys/deputy-journey/board.yml) says what a run puts there:
+
+1. Create the two private repositories `deputy-journey` and `deputy-journey-words` with a branch `main`, and turn GitHub Actions
+   off in both. The organization needs the issue type *Story*.
+2. Create a private project without issues, and give it the fields *Status*, *Size*, *Risk* and *Worker* with a single choice,
+   *Plan* for text, and *Rank*, *Estimate*, *Minutes*, *VM minutes*, *Tokens*, and *Stages* for numbers. *Status* needs the
+   states of Porelo's planner.
+
+Each run writes the files there and makes its own two stories and two issues, since Porelo's planner does not build an issue
+again that it has built once. It changes nothing when the project holds an issue already or a repository has a branch beside
+`main`. `clean` needs both variables as well, with the same GitHub project: it ends the plan, puts the files and branches
+back, closes the issues, takes them off the GitHub project, and takes the project and the token off this PC. The closed
+issues stay in the two repositories, and the ended plan stays in Porelo's planner.
 
 ## Files beside a journey
 

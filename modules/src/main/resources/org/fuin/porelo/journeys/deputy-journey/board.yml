@@ -1,0 +1,49 @@
+# The project in which a deputy has a stalled task stopped, as each run begins with it: what the files of its two
+# repositories say, and the issues that the run makes there, with what the GitHub project says about them. @OWNER@ is the
+# organization that holds the GitHub project, and @BOARD@ its address.
+project: deputy-journey
+files:
+  - repository: deputy-journey
+    path: project.yml
+    resource: project.yml
+  - repository: deputy-journey
+    path: planner.yml
+    text: |
+      tracker: {kind: adapter, adapter: github, board: @BOARD@}
+  - repository: deputy-journey
+    path: stories/work.yml
+    resource: work.yml
+  - repository: deputy-journey-words
+    path: greeting.txt
+    text: |
+      Hello
+  - repository: deputy-journey-words
+    path: farewell.txt
+    text: |
+      Bye
+issues:
+  - title: Greet politely
+    repository: deputy-journey
+    text: '**What a user gains.** The program greets with "Good day".'
+    fields: {Status: Backlog}
+  - title: Say goodbye politely
+    repository: deputy-journey
+    text: '**What a user gains.** The program says goodbye with "Good night".'
+    fields: {Status: Backlog}
+  - title: Greet with Good day
+    repository: deputy-journey-words
+    story: Greet politely
+    text: '**What must be true.** The file `greeting.txt` says "Good day".'
+    fields: {Status: Backlog, Size: XS, Risk: small, Worker: Agent, Estimate: 30, Rank: 1}
+    # Once the work has landed, it has its own branch in the repository, where the file says this.
+    landed:
+      repository: deputy-journey-words
+      path: greeting.txt
+      text: |
+        Good day
+  # Its time is over after one minute, so that the watch soon takes its silent agent for a stalled one.
+  - title: Say Good night
+    repository: deputy-journey-words
+    story: Say goodbye politely
+    text: '**What must be true.** The file `farewell.txt` says "Good night".'
+    fields: {Status: Backlog, Size: XS, Risk: small, Worker: Agent, Estimate: 1, Rank: 2}

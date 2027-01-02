@@ -60,6 +60,15 @@ public final class PoreloProject implements Project {
     /** The program that answers in place of a real model, and what the account has for it. */
     static final String SIMULATED_MODEL = "simulated-model";
 
+    /** A project with stories to plan, in this account and at the forge. */
+    static final String PLANNED_PROJECT = "planned-project";
+
+    /** A story or an issue that a run has made at the forge. */
+    static final String PLANNED_ISSUE = "planned-issue";
+
+    /** A token for a forge that Porelo has as the person's. */
+    static final String FORGE_TOKEN = "forge-token";
+
     private static final String SSH = "ssh";
 
     /** An agent can end its answer while its tests still run in the background. Then it commits and pushes by itself. */
@@ -67,6 +76,9 @@ public final class PoreloProject implements Project {
 
     /** The forge shows something new after about a second. The rest is for a PC that is busy. */
     private static final Duration FORGE_LIMIT = Duration.ofSeconds(30);
+
+    /** The planner stopped a silent task up to five minutes after the release of its plan. The rest is for a slow machine. */
+    private static final Duration STOP_LIMIT = Duration.ofMinutes(10);
 
     private final Workstation workstation;
 
@@ -90,6 +102,12 @@ public final class PoreloProject implements Project {
 
     private final SimulatedModel model;
 
+    private final PlanBoard board;
+
+    private final Planner planner;
+
+    private final Duration stopLimit;
+
     /** Uses the account this process runs in. */
     public PoreloProject() {
         this(Workstation.current(), Example.UTILS4J, Installer.APT, GATE_LIMIT, SimulatedModel.chosen(System.getenv()));
@@ -107,7 +125,8 @@ public final class PoreloProject implements Project {
     /** As above, and lets the simulated model answer the agents if that is chosen. */
     PoreloProject(Workstation workstation, Example example, Installer installer, Duration gateLimit, boolean simulated) {
         this(workstation, example, installer, IntelliJ.on(workstation), ControlTower.on(workstation), gateLimit,
-                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, SSH, simulated);
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, SSH, simulated,
+                PlanBoard.from(System.getenv()), STOP_LIMIT);
     }
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window) {
@@ -116,18 +135,29 @@ public final class PoreloProject implements Project {
 
     PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide, WindowProgram window,
             BrowserProgram browser, Forge forge, Duration forgeLimit) {
-        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit, SSH, false);
+        this(workstation, example, installer, ide, window, GATE_LIMIT, browser, forge, forgeLimit, SSH, false,
+                PlanBoard.from(System.getenv()), STOP_LIMIT);
     }
 
     /** Reaches the server with the given program {@code ssh}. */
     PoreloProject(Workstation workstation, WindowProgram window, String ssh) {
         this(workstation, Example.UTILS4J, Installer.APT, IntelliJ.on(workstation), window, GATE_LIMIT,
-                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, ssh, false);
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, ssh, false,
+                PlanBoard.from(System.getenv()), STOP_LIMIT);
+    }
+
+    /** Plans stories of the given GitHub project with the simulated model, and waits as long as given for a stop. */
+    PoreloProject(Workstation workstation, WindowProgram window, PlanBoard board, Duration stopLimit) {
+        this(workstation, Example.UTILS4J, Installer.APT, IntelliJ.on(workstation), window, GATE_LIMIT,
+                Firefox.on(workstation), Forge.of(workstation), FORGE_LIMIT, SSH, true, board, stopLimit);
     }
 
     private PoreloProject(Workstation workstation, Example example, Installer installer, IdeProgram ide,
             WindowProgram window, Duration gateLimit, BrowserProgram browser, Forge forge, Duration forgeLimit, String ssh,
-            boolean simulated) {
+            boolean simulated, PlanBoard board, Duration stopLimit) {
+        this.board = board;
+        this.planner = new Planner(workstation);
+        this.stopLimit = stopLimit;
         this.model = new SimulatedModel(workstation, simulated);
         this.forge = forge;
         this.forgeLimit = forgeLimit;
@@ -202,7 +232,16 @@ public final class PoreloProject implements Project {
                 new InstallOnServer(),
                 new CreateServerVault(window),
                 new ServerIsReady(),
-                new TakePoreloOff(workstation));
+                new TakePoreloOff(workstation),
+                new StoriesAreUnplanned(workstation, board),
+                new MakePlan(),
+                new AnalyzePlan(),
+                new AcceptAnalysis(),
+                new ReleasePlan(),
+                new DeputyStopsTask(stopLimit),
+                new WorkIsNotStopped(stopLimit),
+                new SeeStoppedTask(),
+                new ReadPlanReport());
     }
 
     @Override
@@ -223,12 +262,14 @@ public final class PoreloProject implements Project {
 
     private Bindings bindings(Function<Timeline, CommandLine> commandLine, Viewer viewer) {
         final Git git = new Git();
-        final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation), forge);
+        final Cleanup cleanup = new Cleanup(workstation, new Porelo(workstation), forge, board, planner);
         return Bindings.builder()
                 .reader(Porelo.class, new Porelo(workstation))
                 .reader(Pc.class, new Pc(workstation, installer))
                 .reader(Git.class, git)
                 .reader(Forge.class, forge)
+                .reader(Planner.class, planner)
+                .reader(PlanBoard.class, board)
                 .reader(Setup.class, new Setup())
                 .reader(SimulatedModel.class, model)
                 .reader(ModelTraffic.class, new ModelTraffic(workstation, model))
@@ -243,6 +284,9 @@ public final class PoreloProject implements Project {
                 .surface("browser", BrowserSurface.class,
                         timeline -> new BrowserPages(browser, timeline, viewer.at("browser")))
                 .cleaner(SIMULATED_MODEL, model::stop)
+                .cleaner(PLANNED_PROJECT, cleanup::removePlannedProject)
+                .cleaner(PLANNED_ISSUE, cleanup::removeIssue)
+                .cleaner(FORGE_TOKEN, cleanup::removeForgeToken)
                 .cleaner(BROWSER, name -> cleanup.removeBrowser())
                 .cleaner(IDE, name -> cleanup.removeIde())
                 .cleaner(IDE_SETTINGS, cleanup::removeIdeSettings)

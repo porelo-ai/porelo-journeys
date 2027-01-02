@@ -65,6 +65,9 @@ public interface WindowSurface {
     /** Lets the window suggest which server to rent, and comes back to the machines, which must be shown. */
     void suggestServer() throws Exception;
 
+    /** The pages on which the person plans and follows the work of agents. */
+    PlanPages plans() throws Exception;
+
     /** The pages on which the person sets up a new machine. */
     MachineSetup machineSetup() throws Exception;
 

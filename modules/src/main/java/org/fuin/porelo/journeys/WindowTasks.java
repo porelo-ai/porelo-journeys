@@ -389,6 +389,11 @@ final class WindowTasks implements WindowSurface, AutoCloseable {
     }
 
     @Override
+    public PlanPages plans() {
+        return new WindowPlans(app(), limit);
+    }
+
+    @Override
     public MachineSetup machineSetup() {
         return new WindowMachineSetup(app(), limit);
     }
